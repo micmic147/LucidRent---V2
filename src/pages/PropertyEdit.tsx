@@ -7,13 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { computeAllScores } from "@/lib/scoring";
-
+import YesNoSelector from "@/components/ui/yes-no-selector";
+import PropertyFeaturesSection from "@/components/property/PropertyFeaturesSection";
 const PropertyEdit = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -144,29 +144,7 @@ const PropertyEdit = () => {
       </Card>
 
       {/* Features */}
-      <Card>
-        <CardHeader><CardTitle className="text-base">מאפיינים</CardTitle></CardHeader>
-        <CardContent className="space-y-3">
-          {[
-            ["has_mamad", 'ממ"ד'], ["has_elevator", "מעלית"], ["has_parking", "חניה"],
-            ["has_storage", "מחסן"], ["has_bars", "סורגים"], ["has_bathtub", "אמבטיה"],
-            ["has_ac", "מזגן"], ["has_heating", "חימום"], ["double_glazed_windows", "חלונות כפולים"],
-          ].map(([key, label]) => (
-            <div key={key} className="flex items-center justify-between">
-              <Label>{label}</Label>
-              <Switch checked={boolVal(key)} onCheckedChange={v => set(key, v)} />
-            </div>
-          ))}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1"><Label>כמות מזגנים</Label><Input type="number" value={numVal("ac_count")} onChange={e => set("ac_count", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
-            <div className="space-y-1"><Label>מדרגות לכניסה</Label><Input type="number" value={numVal("steps_to_entrance")} onChange={e => set("steps_to_entrance", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
-          </div>
-          <div className="flex items-center justify-between">
-            <Label>מרפסת בטוחה</Label>
-            <Switch checked={boolVal("safe_balcony")} onCheckedChange={v => set("safe_balcony", v)} />
-          </div>
-        </CardContent>
-      </Card>
+      <PropertyFeaturesSection form={form} set={set} numVal={numVal} boolVal={boolVal} />
 
       {/* Ratings */}
       <Card>
@@ -195,9 +173,9 @@ const PropertyEdit = () => {
             ["park_nearby", "גינה/פארק קרוב"], ["schools_nearby", "מוסדות חינוך"],
             ["near_main_road", "ליד כביש ראשי"],
           ].map(([key, label]) => (
-            <div key={key} className="flex items-center justify-between">
+            <div key={key} className="flex items-center justify-between py-2">
               <Label>{label}</Label>
-              <Switch checked={boolVal(key)} onCheckedChange={v => set(key, v)} />
+              <YesNoSelector value={form[key]} onChange={v => set(key, v)} className="w-[130px]" />
             </div>
           ))}
           <div className="space-y-1">
@@ -230,13 +208,13 @@ const PropertyEdit = () => {
             <Label>סוג ערבות</Label>
             <Input value={form.guarantee_type ?? ""} onChange={e => set("guarantee_type", e.target.value || null)} />
           </div>
-          <div className="col-span-2 flex items-center justify-between">
+          <div className="col-span-2 flex items-center justify-between py-2">
             <Label>אופציית הארכה</Label>
-            <Switch checked={boolVal("has_extension_option")} onCheckedChange={v => set("has_extension_option", v)} />
+            <YesNoSelector value={form.has_extension_option} onChange={v => set("has_extension_option", v)} className="w-[130px]" />
           </div>
-          <div className="col-span-2 flex items-center justify-between">
+          <div className="col-span-2 flex items-center justify-between py-2">
             <Label>יציאה מוקדמת אפשרית</Label>
-            <Switch checked={boolVal("early_exit_possible")} onCheckedChange={v => set("early_exit_possible", v)} />
+            <YesNoSelector value={form.early_exit_possible} onChange={v => set("early_exit_possible", v)} className="w-[130px]" />
           </div>
         </CardContent>
       </Card>

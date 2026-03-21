@@ -108,9 +108,12 @@ export type Database = {
       properties: {
         Row: {
           ac_count: number | null
+          ac_other_text: string | null
+          ac_types: string[] | null
           address: string | null
           arnona_bimonthly: number | null
           asking_rent: number | null
+          balcony_area_unknown: boolean | null
           balcony_sqm: number | null
           bathrooms: number | null
           bedrooms: number | null
@@ -130,6 +133,7 @@ export type Database = {
           double_glazed_windows: boolean | null
           early_exit_possible: boolean | null
           electricity_estimate: number | null
+          elevator_count: number | null
           entry_date: string | null
           family_fit_notes: string | null
           family_score: number | null
@@ -144,6 +148,7 @@ export type Database = {
           guarantee_type: string | null
           handover_protocol_expected: boolean | null
           has_ac: boolean | null
+          has_balcony: boolean | null
           has_bars: boolean | null
           has_bathtub: boolean | null
           has_elevator: boolean | null
@@ -186,6 +191,7 @@ export type Database = {
           routine_repairs_responsibility: string | null
           safe_balcony: boolean | null
           schools_nearby: boolean | null
+          shabbat_elevator_count: number | null
           size_sqm: number | null
           source: string | null
           source_url: string | null
@@ -207,9 +213,12 @@ export type Database = {
         }
         Insert: {
           ac_count?: number | null
+          ac_other_text?: string | null
+          ac_types?: string[] | null
           address?: string | null
           arnona_bimonthly?: number | null
           asking_rent?: number | null
+          balcony_area_unknown?: boolean | null
           balcony_sqm?: number | null
           bathrooms?: number | null
           bedrooms?: number | null
@@ -229,6 +238,7 @@ export type Database = {
           double_glazed_windows?: boolean | null
           early_exit_possible?: boolean | null
           electricity_estimate?: number | null
+          elevator_count?: number | null
           entry_date?: string | null
           family_fit_notes?: string | null
           family_score?: number | null
@@ -243,6 +253,7 @@ export type Database = {
           guarantee_type?: string | null
           handover_protocol_expected?: boolean | null
           has_ac?: boolean | null
+          has_balcony?: boolean | null
           has_bars?: boolean | null
           has_bathtub?: boolean | null
           has_elevator?: boolean | null
@@ -285,6 +296,7 @@ export type Database = {
           routine_repairs_responsibility?: string | null
           safe_balcony?: boolean | null
           schools_nearby?: boolean | null
+          shabbat_elevator_count?: number | null
           size_sqm?: number | null
           source?: string | null
           source_url?: string | null
@@ -306,9 +318,12 @@ export type Database = {
         }
         Update: {
           ac_count?: number | null
+          ac_other_text?: string | null
+          ac_types?: string[] | null
           address?: string | null
           arnona_bimonthly?: number | null
           asking_rent?: number | null
+          balcony_area_unknown?: boolean | null
           balcony_sqm?: number | null
           bathrooms?: number | null
           bedrooms?: number | null
@@ -328,6 +343,7 @@ export type Database = {
           double_glazed_windows?: boolean | null
           early_exit_possible?: boolean | null
           electricity_estimate?: number | null
+          elevator_count?: number | null
           entry_date?: string | null
           family_fit_notes?: string | null
           family_score?: number | null
@@ -342,6 +358,7 @@ export type Database = {
           guarantee_type?: string | null
           handover_protocol_expected?: boolean | null
           has_ac?: boolean | null
+          has_balcony?: boolean | null
           has_bars?: boolean | null
           has_bathtub?: boolean | null
           has_elevator?: boolean | null
@@ -384,6 +401,7 @@ export type Database = {
           routine_repairs_responsibility?: string | null
           safe_balcony?: boolean | null
           schools_nearby?: boolean | null
+          shabbat_elevator_count?: number | null
           size_sqm?: number | null
           source?: string | null
           source_url?: string | null
