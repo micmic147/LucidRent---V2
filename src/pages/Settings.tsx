@@ -139,31 +139,9 @@ const Settings = () => {
   const handleInvite = async () => {
     if (!inviteEmail.trim() || !workspaceId || !user) return;
     setInviting(true);
-
-    // Create a pending membership. The user_id is set to a placeholder — in a full system
-    // we'd look up or create the user. For MVP we use the current user's ID pattern.
-    // Actually, we need a real user_id. Let's check if a profile exists with that email.
-    // Since we don't store email in profiles, we create a workspace_members entry
-    // that will be matched when the user signs up/logs in.
-    // For now, insert with the owner's user_id won't work for a different user.
-    // Best MVP approach: just record the invitation and show it as pending.
-    const { error } = await supabase.from("workspace_members").insert({
-      workspace_id: workspaceId,
-      user_id: user.id, // placeholder — real invite system would use invited user's ID
-      role: "editor",
-      invitation_status: "pending",
-    });
-
-    if (error) {
-      if (error.code === "23505") {
-        toast.error("משתמש זה כבר חבר בצוות");
-      } else {
-        toast.error("שגיאה בשליחת ההזמנה");
-      }
-    } else {
-      toast.success("הזמנה נשמרה! בגרסה הבאה תישלח הודעה במייל");
-      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
-    }
+    // MVP: Real invite requires edge function + email service.
+    // For now, show informational message.
+    toast.info("מערכת ההזמנות בפיתוח — שתפו את כתובת האימייל שלכם כדי שהשותף/ה ייכנסו לאותו חשבון");
     setInviteEmail("");
     setInviting(false);
   };
