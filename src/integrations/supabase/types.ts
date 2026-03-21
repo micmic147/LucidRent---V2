@@ -1055,6 +1055,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ensure_current_user_workspace: { Args: never; Returns: string }
       is_workspace_member: {
         Args: { _user_id: string; _workspace_id: string }
         Returns: boolean
