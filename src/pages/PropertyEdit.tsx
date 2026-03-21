@@ -1,0 +1,251 @@
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useWorkspace } from "@/hooks/useWorkspace";
+import { supabase } from "@/integrations/supabase/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ArrowRight } from "lucide-react";
+import { toast } from "sonner";
+import { computeAllScores } from "@/lib/scoring";
+
+const PropertyEdit = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { workspaceId } = useWorkspace();
+  const queryClient = useQueryClient();
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState<any>(null);
+
+  const { data: property } = useQuery({
+    queryKey: ["property", id],
+    queryFn: async () => {
+      const { data } = await supabase.from("properties").select("*").eq("id", id!).single();
+      return data;
+    },
+    enabled: !!id,
+  });
+
+  const { data: prefs } = useQuery({
+    queryKey: ["workspace-preferences", workspaceId],
+    queryFn: async () => {
+      const { data } = await supabase.from("workspace_preferences").select("*").eq("workspace_id", workspaceId!).single();
+      return data;
+    },
+    enabled: !!workspaceId,
+  });
+
+  const { data: redFlags } = useQuery({
+    queryKey: ["property-red-flags", id],
+    queryFn: async () => {
+      const { data } = await supabase.from("property_red_flags").select("*").eq("property_id", id!);
+      return data ?? [];
+    },
+    enabled: !!id,
+  });
+
+  useEffect(() => {
+    if (property) setForm({ ...property });
+  }, [property]);
+
+  const set = (key: string, val: any) => setForm((f: any) => ({ ...f, [key]: val }));
+  const numVal = (key: string) => form[key] ?? "";
+  const boolVal = (key: string) => form[key] === true;
+
+  const handleSave = async () => {
+    if (!form || !prefs) return;
+    setSaving(true);
+
+    const scores = computeAllScores(form, prefs, redFlags?.filter(f => !f.is_resolved).length ?? 0, redFlags);
+    const updated = { ...form, ...scores };
+
+    const { id: _id, created_at, workspace_id, ...updateData } = updated;
+
+    const { error } = await supabase.from("properties").update(updateData).eq("id", id!);
+    if (error) {
+      toast.error("שגיאה בשמירה");
+    } else {
+      toast.success("הנכס עודכן בהצלחה!");
+      queryClient.invalidateQueries({ queryKey: ["property", id] });
+      queryClient.invalidateQueries({ queryKey: ["properties"] });
+      navigate(`/properties/${id}`);
+    }
+    setSaving(false);
+  };
+
+  if (!form) return <p className="text-center text-muted-foreground py-8">טוען...</p>;
+
+  const statuses = ["חדש","ליצירת קשר","ביקור נקבע","בוקר","בבדיקה","במשא ומתן","מועמד מוביל","נחתם","נדחה"];
+  const decisions = ["להתקדם","להמתין","לוותר"];
+
+  return (
+    <div className="space-y-4 animate-slide-up pb-8">
+      <button onClick={() => navigate(`/properties/${id}`)} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors">
+        <ArrowRight className="w-4 h-4" />חזרה לנכס
+      </button>
+
+      <h1 className="text-xl font-bold">עריכת נכס</h1>
+
+      {/* Status & Decision */}
+      <Card>
+        <CardHeader><CardTitle className="text-base">סטטוס והחלטה</CardTitle></CardHeader>
+        <CardContent className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label>סטטוס</Label>
+            <Select value={form.status} onValueChange={v => set("status", v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{statuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>החלטה</Label>
+            <Select value={form.decision ?? ""} onValueChange={v => set("decision", v || null)}>
+              <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+              <SelectContent>{decisions.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Basic Details */}
+      <Card>
+        <CardHeader><CardTitle className="text-base">פרטים בסיסיים</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1"><Label>כותרת</Label><Input value={form.title ?? ""} onChange={e => set("title", e.target.value)} /></div>
+            <div className="space-y-1"><Label>כתובת</Label><Input value={form.address ?? ""} onChange={e => set("address", e.target.value)} /></div>
+            <div className="space-y-1"><Label>עיר</Label><Input value={form.city ?? ""} onChange={e => set("city", e.target.value)} /></div>
+            <div className="space-y-1"><Label>שכונה</Label><Input value={form.neighborhood ?? ""} onChange={e => set("neighborhood", e.target.value)} /></div>
+            <div className="space-y-1"><Label>חדרים</Label><Input type="number" value={numVal("rooms")} onChange={e => set("rooms", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
+            <div className="space-y-1"><Label>חדרי שינה</Label><Input type="number" value={numVal("bedrooms")} onChange={e => set("bedrooms", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
+            <div className="space-y-1"><Label>חדרי רחצה</Label><Input type="number" value={numVal("bathrooms")} onChange={e => set("bathrooms", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
+            <div className="space-y-1"><Label>שטח (מ"ר)</Label><Input type="number" value={numVal("size_sqm")} onChange={e => set("size_sqm", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
+            <div className="space-y-1"><Label>מרפסת (מ"ר)</Label><Input type="number" value={numVal("balcony_sqm")} onChange={e => set("balcony_sqm", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
+            <div className="space-y-1"><Label>קומה</Label><Input type="number" value={numVal("floor")} onChange={e => set("floor", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
+            <div className="space-y-1"><Label>סה"כ קומות</Label><Input type="number" value={numVal("total_floors_in_building")} onChange={e => set("total_floors_in_building", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
+            <div className="space-y-1"><Label>תאריך כניסה</Label><Input type="date" value={form.entry_date ?? ""} onChange={e => set("entry_date", e.target.value || null)} dir="ltr" /></div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Features */}
+      <Card>
+        <CardHeader><CardTitle className="text-base">מאפיינים</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          {[
+            ["has_mamad", 'ממ"ד'], ["has_elevator", "מעלית"], ["has_parking", "חניה"],
+            ["has_storage", "מחסן"], ["has_bars", "סורגים"], ["has_bathtub", "אמבטיה"],
+            ["has_ac", "מזגן"], ["has_heating", "חימום"], ["double_glazed_windows", "חלונות כפולים"],
+          ].map(([key, label]) => (
+            <div key={key} className="flex items-center justify-between">
+              <Label>{label}</Label>
+              <Switch checked={boolVal(key)} onCheckedChange={v => set(key, v)} />
+            </div>
+          ))}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1"><Label>כמות מזגנים</Label><Input type="number" value={numVal("ac_count")} onChange={e => set("ac_count", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
+            <div className="space-y-1"><Label>מדרגות לכניסה</Label><Input type="number" value={numVal("steps_to_entrance")} onChange={e => set("steps_to_entrance", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
+          </div>
+          <div className="flex items-center justify-between">
+            <Label>מרפסת בטוחה</Label>
+            <Switch checked={boolVal("safe_balcony")} onCheckedChange={v => set("safe_balcony", v)} />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Ratings */}
+      <Card>
+        <CardHeader><CardTitle className="text-base">דירוגי מצב ואיכות (1-5)</CardTitle></CardHeader>
+        <CardContent className="grid grid-cols-2 gap-3">
+          {[
+            ["overall_condition_rating", "מצב כללי"], ["building_condition_rating", "מצב בניין"],
+            ["hot_water_speed_rating", "מהירות מים חמים"], ["natural_light_rating", "אור טבעי"],
+            ["quiet_rating", "שקט"], ["privacy_rating", "פרטיות"],
+            ["ventilation_rating", "אוורור"], ["contract_flexibility_rating", "גמישות חוזה"],
+            ["public_transport_rating", "תח\"צ"], ["daily_convenience_rating", "נוחות יומית"],
+          ].map(([key, label]) => (
+            <div key={key} className="space-y-1">
+              <Label>{label}</Label>
+              <Input type="number" min={1} max={5} value={numVal(key)} onChange={e => set(key, e.target.value ? Number(e.target.value) : null)} dir="ltr" />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      {/* Environment */}
+      <Card>
+        <CardHeader><CardTitle className="text-base">סביבה</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          {[
+            ["park_nearby", "גינה/פארק קרוב"], ["schools_nearby", "מוסדות חינוך"],
+            ["near_main_road", "ליד כביש ראשי"],
+          ].map(([key, label]) => (
+            <div key={key} className="flex items-center justify-between">
+              <Label>{label}</Label>
+              <Switch checked={boolVal(key)} onCheckedChange={v => set(key, v)} />
+            </div>
+          ))}
+          <div className="space-y-1">
+            <Label>רעש מהרחוב (1-5)</Label>
+            <Input type="number" min={1} max={5} value={numVal("noise_from_street")} onChange={e => set("noise_from_street", e.target.value ? Number(e.target.value) : null)} dir="ltr" />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Financial */}
+      <Card>
+        <CardHeader><CardTitle className="text-base">פיננסי</CardTitle></CardHeader>
+        <CardContent className="grid grid-cols-2 gap-3">
+          {[
+            ["monthly_rent", "שכירות חודשית"], ["asking_rent", "שכירות מבוקשת"],
+            ["vaad_bayit", "ועד בית"], ["arnona_bimonthly", "ארנונה דו-חודשית"],
+            ["electricity_estimate", "חשמל (הערכה)"], ["water_gas_estimate", "מים/גז (הערכה)"],
+            ["parking_cost", "עלות חניה"], ["guarantee_amount", "סכום ערבות"],
+          ].map(([key, label]) => (
+            <div key={key} className="space-y-1">
+              <Label>{label} (₪)</Label>
+              <Input type="number" value={numVal(key)} onChange={e => set(key, e.target.value ? Number(e.target.value) : null)} dir="ltr" />
+            </div>
+          ))}
+          <div className="space-y-1">
+            <Label>משך חוזה (חודשים)</Label>
+            <Input type="number" value={numVal("contract_duration_months")} onChange={e => set("contract_duration_months", e.target.value ? Number(e.target.value) : null)} dir="ltr" />
+          </div>
+          <div className="space-y-1">
+            <Label>סוג ערבות</Label>
+            <Input value={form.guarantee_type ?? ""} onChange={e => set("guarantee_type", e.target.value || null)} />
+          </div>
+          <div className="col-span-2 flex items-center justify-between">
+            <Label>אופציית הארכה</Label>
+            <Switch checked={boolVal("has_extension_option")} onCheckedChange={v => set("has_extension_option", v)} />
+          </div>
+          <div className="col-span-2 flex items-center justify-between">
+            <Label>יציאה מוקדמת אפשרית</Label>
+            <Switch checked={boolVal("early_exit_possible")} onCheckedChange={v => set("early_exit_possible", v)} />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Notes */}
+      <Card>
+        <CardHeader><CardTitle className="text-base">הערות ופעולות</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <div className="space-y-1"><Label>הערות סיכום</Label><Textarea value={form.summary_notes ?? ""} onChange={e => set("summary_notes", e.target.value || null)} /></div>
+          <div className="space-y-1"><Label>פעולה הבאה</Label><Input value={form.next_action ?? ""} onChange={e => set("next_action", e.target.value || null)} /></div>
+          <div className="space-y-1"><Label>תאריך יעד</Label><Input type="date" value={form.next_action_due_date ?? ""} onChange={e => set("next_action_due_date", e.target.value || null)} dir="ltr" /></div>
+        </CardContent>
+      </Card>
+
+      <Button onClick={handleSave} disabled={saving} className="w-full h-12 text-base">
+        {saving ? "שומר..." : "שמור שינויים"}
+      </Button>
+    </div>
+  );
+};
+
+export default PropertyEdit;

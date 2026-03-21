@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Building2, TrendingUp, AlertTriangle, DollarSign, Star } from "lucide-react";
+import { Plus, Building2, AlertTriangle, DollarSign, Star, Calendar, ClipboardList } from "lucide-react";
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -27,7 +27,7 @@ const Dashboard = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("properties")
-        .select("id, status, title, city, monthly_rent, final_match_score, red_flag_count, within_budget_status, last_activity_at")
+        .select("id, status, title, city, monthly_rent, final_match_score, red_flag_count, within_budget_status, last_activity_at, data_completion_percent, next_action, next_action_due_date")
         .eq("workspace_id", workspaceId!)
         .order("last_activity_at", { ascending: false });
       return data ?? [];
@@ -35,13 +35,35 @@ const Dashboard = () => {
     enabled: !!workspaceId,
   });
 
+  const { data: visits } = useQuery({
+    queryKey: ["all-visits", workspaceId],
+    queryFn: async () => {
+      const { data } = await supabase.from("visits").select("property_id").eq("workspace_id", workspaceId!);
+      return data ?? [];
+    },
+    enabled: !!workspaceId,
+  });
+
+  const visitedPropertyIds = new Set((visits ?? []).map(v => v.property_id));
   const total = properties?.length ?? 0;
-  const overBudget = properties?.filter((p) => p.within_budget_status === "מעל התקציב").length ?? 0;
-  const risky = properties?.filter((p) => (p.red_flag_count ?? 0) > 0).length ?? 0;
+  const overBudget = properties?.filter(p => p.within_budget_status === "מעל התקציב").length ?? 0;
+  const risky = properties?.filter(p => (p.red_flag_count ?? 0) > 0).length ?? 0;
+  const noVisit = (properties ?? []).filter(p => !visitedPropertyIds.has(p.id) && p.status !== "נדחה").length;
+  const lowData = (properties ?? []).filter(p => (p.data_completion_percent ?? 0) < 50 && p.status !== "נדחה").length;
+
   const topCandidates = (properties ?? [])
-    .filter((p) => p.final_match_score != null && p.status !== "נדחה")
+    .filter(p => p.final_match_score != null && p.status !== "נדחה")
     .sort((a, b) => (b.final_match_score ?? 0) - (a.final_match_score ?? 0))
     .slice(0, 3);
+
+  const now = new Date();
+  const nextWeek = new Date(now.getTime() + 7 * 86400000);
+  const upcoming = (properties ?? []).filter(p => {
+    if (!p.next_action_due_date) return false;
+    const d = new Date(p.next_action_due_date);
+    return d >= now && d <= nextWeek;
+  });
+
   const recent = (properties ?? []).slice(0, 5);
 
   return (
@@ -76,13 +98,40 @@ const Dashboard = () => {
           </CardContent>
         </Card>
         {overBudget > 0 && (
-          <Card className="col-span-2">
+          <Card>
             <CardContent className="p-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-lg bg-warning/10 flex items-center justify-center">
                 <DollarSign className="w-5 h-5 text-warning" />
               </div>
               <div>
-                <p className="text-lg font-bold">{overBudget} נכסים מעל התקציב</p>
+                <p className="text-lg font-bold">{overBudget}</p>
+                <p className="text-xs text-muted-foreground">מעל התקציב</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+        {noVisit > 0 && (
+          <Card>
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
+                <Calendar className="w-5 h-5 text-muted-foreground" />
+              </div>
+              <div>
+                <p className="text-lg font-bold">{noVisit}</p>
+                <p className="text-xs text-muted-foreground">ללא ביקור</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+        {lowData > 0 && (
+          <Card className="col-span-2">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
+                <ClipboardList className="w-5 h-5 text-muted-foreground" />
+              </div>
+              <div>
+                <p className="text-lg font-bold">{lowData} דירות חסרות מידע</p>
+                <p className="text-xs text-muted-foreground">פחות מ-50% השלמת נתונים</p>
               </div>
             </CardContent>
           </Card>
@@ -93,6 +142,24 @@ const Dashboard = () => {
         <Plus className="w-5 h-5" />
         הוסיפו נכס חדש
       </Button>
+
+      {/* Upcoming actions */}
+      {upcoming.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="font-semibold text-sm text-muted-foreground">📅 פעולות קרובות</h2>
+          {upcoming.map(p => (
+            <Card key={p.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/properties/${p.id}`)}>
+              <CardContent className="p-3 flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium">{p.title}</p>
+                  <p className="text-xs text-muted-foreground">{p.next_action}</p>
+                </div>
+                <span className="text-xs text-muted-foreground">{new Date(p.next_action_due_date!).toLocaleDateString("he-IL")}</span>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
 
       {/* Top Candidates */}
       {topCandidates.length > 0 && (

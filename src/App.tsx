@@ -9,6 +9,7 @@ import Dashboard from "@/pages/Dashboard";
 import Properties from "@/pages/Properties";
 import AddProperty from "@/pages/AddProperty";
 import PropertyDetail from "@/pages/PropertyDetail";
+import PropertyEdit from "@/pages/PropertyEdit";
 import Contacts from "@/pages/Contacts";
 import Compare from "@/pages/Compare";
 import SettingsPage from "@/pages/Settings";
@@ -45,6 +46,7 @@ const App = () => (
               <Route path="/properties" element={<Properties />} />
               <Route path="/properties/new" element={<AddProperty />} />
               <Route path="/properties/:id" element={<PropertyDetail />} />
+              <Route path="/properties/:id/edit" element={<PropertyEdit />} />
               <Route path="/properties/:id/visit/new" element={<VisitForm />} />
               <Route path="/contacts" element={<Contacts />} />
               <Route path="/compare" element={<Compare />} />
