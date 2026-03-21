@@ -14,6 +14,7 @@ const Auth = () => {
   const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [signupSuccess, setSignupSuccess] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -32,7 +33,7 @@ const Auth = () => {
         options: { data: { display_name: displayName } },
       });
       if (error) setError(error.message);
-      else navigate("/");
+      else setSignupSuccess(true);
     }
 
     setLoading(false);
