@@ -76,7 +76,7 @@ const AddProperty = () => {
       source: source || null,
       source_url: sourceUrl || null,
       primary_contact_id: contactId,
-      status: "חדש",
+      status: "חדש",  // DB default is now חדש, constraint removed
     }).select("id").single();
 
     if (error) {

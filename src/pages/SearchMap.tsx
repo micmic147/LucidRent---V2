@@ -28,7 +28,8 @@ const SearchMap = () => {
         .from("properties")
         .select("id, title, address, city, neighborhood, monthly_rent, true_monthly_cost, rooms, status, final_match_score, within_budget_status, latitude, longitude, geocoding_status, has_mamad, red_flag_count, map_visibility")
         .eq("workspace_id", workspaceId!)
-        .neq("status", "נדחה");
+        .neq("status", "נדחה")
+        .neq("status", "rejected");
       return data ?? [];
     },
     enabled: !!workspaceId,
