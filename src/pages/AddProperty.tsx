@@ -42,11 +42,15 @@ const AddProperty = () => {
   const [savedId, setSavedId] = useState<string | null>(null);
 
   const handleSubmit = async (continueToEdit: boolean) => {
-    if (!workspaceId || !user || !city.trim() || !rooms || !address.trim() || !monthlyRent) {
-      toast.error("נא למלא את כל שדות החובה");
+    if (!workspaceId || !user) {
+      toast.error("שגיאת מערכת — לא נמצא מרחב עבודה. נסו לרענן את הדף.");
       return;
     }
-    setLoading(true);
+    if (!city.trim()) { toast.error("נא למלא עיר"); return; }
+    if (!rooms) { toast.error("נא למלא מספר חדרים"); return; }
+    if (!address.trim()) { toast.error("נא למלא כתובת"); return; }
+    if (!monthlyRent) { toast.error("נא למלא שכירות חודשית"); return; }
+    setSaving(true);
 
     let contactId: string | null = null;
     if (contactName.trim()) {
