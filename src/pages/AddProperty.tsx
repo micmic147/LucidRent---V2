@@ -207,7 +207,7 @@ const AddProperty = () => {
                 type="button"
                 onClick={() => handleSubmit(false)}
                 className="w-full h-12 gap-2 text-base"
-                disabled={saving || workspaceLoading}
+                disabled={saving}
               >
                 <Save className="w-4 h-4" />
                 {saving ? "שומר..." : "שמירה מהירה"}
