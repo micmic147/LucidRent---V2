@@ -64,7 +64,7 @@ const PropertyEdit = () => {
     const scores = computeAllScores(form, prefs, redFlags?.filter(f => !f.is_resolved).length ?? 0, redFlags);
     const updated = { ...form, ...scores };
 
-    const { id: _id, created_at, workspace_id, ...updateData } = updated;
+    const { id: _id, created_at, workspace_id, updated_at, created_by, created_by_user_id, date_added, ...updateData } = updated;
 
     const { error } = await supabase.from("properties").update(updateData).eq("id", id!);
     if (error) {

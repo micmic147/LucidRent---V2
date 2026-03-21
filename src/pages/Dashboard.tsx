@@ -93,11 +93,13 @@ const Dashboard = () => {
   });
 
   // Search health
-  const avgCost = active.length > 0
-    ? active.reduce((s, p) => s + (Number(p.true_monthly_cost) || 0), 0) / active.filter(p => p.true_monthly_cost).length || 0
+  const costItems = active.filter(p => p.true_monthly_cost != null);
+  const avgCost = costItems.length > 0
+    ? costItems.reduce((s, p) => s + Number(p.true_monthly_cost), 0) / costItems.length
     : 0;
-  const avgScore = active.length > 0
-    ? active.reduce((s, p) => s + (Number(p.final_match_score) || 0), 0) / active.filter(p => p.final_match_score).length || 0
+  const scoreItems = active.filter(p => p.final_match_score != null);
+  const avgScore = scoreItems.length > 0
+    ? scoreItems.reduce((s, p) => s + Number(p.final_match_score), 0) / scoreItems.length
     : 0;
   const withVisits = active.filter(p => visitedIds.has(p.id)).length;
 
@@ -278,7 +280,7 @@ const Dashboard = () => {
             <Progress value={activeCount > 0 ? (withVisits / activeCount) * 100 : 0} className="h-1.5" />
           </div>
           <div className="flex flex-wrap gap-1.5 text-xs">
-            {["חדש", "בבדיקה", "מתקדם", "סופי", "נדחה"].map(status => {
+            {["חדש", "ליצירת קשר", "ביקור נקבע", "בוקר", "בבדיקה", "במשא ומתן", "מועמד מוביל", "נחתם", "נדחה"].map(status => {
               const count = all.filter(p => p.status === status).length;
               if (count === 0) return null;
               return (
