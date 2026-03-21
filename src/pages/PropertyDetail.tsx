@@ -15,6 +15,8 @@ import PropertyQuestionsTab from "@/components/property/PropertyQuestionsTab";
 import PropertyRedFlagsTab from "@/components/property/PropertyRedFlagsTab";
 import PropertyRatingsTab from "@/components/property/PropertyRatingsTab";
 import PropertyDecisionTab from "@/components/property/PropertyDecisionTab";
+import PropertyMediaGallery from "@/components/property/PropertyMediaGallery";
+import CustomFieldsDisplay from "@/components/property/CustomFieldsDisplay";
 import { statusColors, budgetBadgeClass } from "@/lib/constants";
 
 const PropertyDetail = () => {
