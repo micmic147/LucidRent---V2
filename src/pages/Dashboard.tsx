@@ -4,9 +4,13 @@ import { useWorkspace } from "@/hooks/useWorkspace";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Building2, AlertTriangle, DollarSign, Star, Calendar, ClipboardList } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import {
+  Plus, Building2, AlertTriangle, DollarSign, Star, Calendar,
+  ClipboardList, TrendingUp, Eye, HelpCircle, Settings, ArrowLeft
+} from "lucide-react";
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -27,7 +31,7 @@ const Dashboard = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("properties")
-        .select("id, status, title, city, monthly_rent, final_match_score, red_flag_count, within_budget_status, last_activity_at, data_completion_percent, next_action, next_action_due_date")
+        .select("id, status, title, city, neighborhood, monthly_rent, true_monthly_cost, final_match_score, red_flag_count, within_budget_status, last_activity_at, data_completion_percent, next_action, next_action_due_date, decision, address")
         .eq("workspace_id", workspaceId!)
         .order("last_activity_at", { ascending: false });
       return data ?? [];
@@ -44,164 +48,264 @@ const Dashboard = () => {
     enabled: !!workspaceId,
   });
 
-  const visitedPropertyIds = new Set((visits ?? []).map(v => v.property_id));
-  const total = properties?.length ?? 0;
-  const overBudget = properties?.filter(p => p.within_budget_status === "מעל התקציב").length ?? 0;
-  const risky = properties?.filter(p => (p.red_flag_count ?? 0) > 0).length ?? 0;
-  const noVisit = (properties ?? []).filter(p => !visitedPropertyIds.has(p.id) && p.status !== "נדחה").length;
-  const lowData = (properties ?? []).filter(p => (p.data_completion_percent ?? 0) < 50 && p.status !== "נדחה").length;
+  const all = properties ?? [];
+  const visitedIds = new Set((visits ?? []).map(v => v.property_id));
+  const active = all.filter(p => p.status !== "נדחה");
+  const total = all.length;
+  const activeCount = active.length;
+  const topScore = active.filter(p => (p.final_match_score ?? 0) >= 70).length;
+  const overBudget = all.filter(p => p.within_budget_status === "מעל התקציב").length;
+  const criticalFlags = all.filter(p => (p.red_flag_count ?? 0) > 0).length;
+  const lowData = active.filter(p => (p.data_completion_percent ?? 0) < 50).length;
 
-  const topCandidates = (properties ?? [])
-    .filter(p => p.final_match_score != null && p.status !== "נדחה")
+  const topCandidates = active
+    .filter(p => p.final_match_score != null)
     .sort((a, b) => (b.final_match_score ?? 0) - (a.final_match_score ?? 0))
     .slice(0, 3);
 
   const now = new Date();
+  const twoWeeksAgo = new Date(now.getTime() - 14 * 86400000);
   const nextWeek = new Date(now.getTime() + 7 * 86400000);
-  const upcoming = (properties ?? []).filter(p => {
+
+  // Attention needed
+  const needsAttention = active.filter(p => {
+    if (!visitedIds.has(p.id)) return true;
+    if ((p.red_flag_count ?? 0) > 0) return true;
+    if (!p.decision) return true;
+    if ((p.data_completion_percent ?? 0) < 30) return true;
+    if (p.last_activity_at && new Date(p.last_activity_at) < twoWeeksAgo) return true;
+    return false;
+  }).slice(0, 5);
+
+  const getAttentionReason = (p: typeof all[0]): string => {
+    if (!visitedIds.has(p.id)) return "ללא ביקור";
+    if ((p.red_flag_count ?? 0) > 0) return `${p.red_flag_count} דגלים אדומים`;
+    if (!p.decision) return "ללא החלטה";
+    if ((p.data_completion_percent ?? 0) < 30) return "מידע חסר";
+    return "לא עודכן";
+  };
+
+  // Upcoming actions
+  const upcoming = active.filter(p => {
     if (!p.next_action_due_date) return false;
     const d = new Date(p.next_action_due_date);
     return d >= now && d <= nextWeek;
   });
 
-  const recent = (properties ?? []).slice(0, 5);
+  // Search health
+  const avgCost = active.length > 0
+    ? active.reduce((s, p) => s + (Number(p.true_monthly_cost) || 0), 0) / active.filter(p => p.true_monthly_cost).length || 0
+    : 0;
+  const avgScore = active.length > 0
+    ? active.reduce((s, p) => s + (Number(p.final_match_score) || 0), 0) / active.filter(p => p.final_match_score).length || 0
+    : 0;
+  const withVisits = active.filter(p => visitedIds.has(p.id)).length;
+
+  const recent = all.slice(0, 5);
+
+  const budgetBadge = (status: string | null) => {
+    if (status === "במסגרת התקציב") return <Badge className="bg-success/10 text-success border-success/20 text-xs">במסגרת</Badge>;
+    if (status === "גבולי") return <Badge className="bg-warning/10 text-warning border-warning/20 text-xs">גבולי</Badge>;
+    if (status === "מעל התקציב") return <Badge className="bg-destructive/10 text-destructive border-destructive/20 text-xs">מעל</Badge>;
+    return null;
+  };
+
+  // Empty state
+  if (total === 0) {
+    return (
+      <div className="space-y-6 animate-slide-up">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
+          <p className="text-muted-foreground mt-1">בואו נמצא את הדירה המושלמת</p>
+        </div>
+        <Card className="border-dashed border-2">
+          <CardContent className="p-8 text-center space-y-4">
+            <Building2 className="w-14 h-14 mx-auto text-muted-foreground/30" />
+            <div>
+              <p className="text-lg font-semibold text-foreground">עדיין אין נכסים</p>
+              <p className="text-sm text-muted-foreground mt-1">הוסיפו את הדירות שאתם בודקים ותתחילו לנהל את החיפוש</p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+              <Button onClick={() => navigate("/properties/new")} className="gap-2" size="lg">
+                <Plus className="w-5 h-5" />הוסף נכס ראשון
+              </Button>
+              <Button onClick={() => navigate("/settings")} variant="outline" className="gap-2" size="lg">
+                <Settings className="w-5 h-5" />הגדר העדפות חיפוש
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-6 animate-slide-up">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
-        <p className="text-muted-foreground mt-1">בואו נמצא את הדירה המושלמת</p>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 gap-3">
-        <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-              <Building2 className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{total}</p>
-              <p className="text-xs text-muted-foreground">נכסים במעקב</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-destructive/10 flex items-center justify-center">
-              <AlertTriangle className="w-5 h-5 text-destructive" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{risky}</p>
-              <p className="text-xs text-muted-foreground">עם דגלים אדומים</p>
-            </div>
-          </CardContent>
-        </Card>
-        {overBudget > 0 && (
-          <Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-warning/10 flex items-center justify-center">
-                <DollarSign className="w-5 h-5 text-warning" />
-              </div>
-              <div>
-                <p className="text-lg font-bold">{overBudget}</p>
-                <p className="text-xs text-muted-foreground">מעל התקציב</p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-        {noVisit > 0 && (
-          <Card>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
-                <Calendar className="w-5 h-5 text-muted-foreground" />
-              </div>
-              <div>
-                <p className="text-lg font-bold">{noVisit}</p>
-                <p className="text-xs text-muted-foreground">ללא ביקור</p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-        {lowData > 0 && (
-          <Card className="col-span-2">
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
-                <ClipboardList className="w-5 h-5 text-muted-foreground" />
-              </div>
-              <div>
-                <p className="text-lg font-bold">{lowData} דירות חסרות מידע</p>
-                <p className="text-xs text-muted-foreground">פחות מ-50% השלמת נתונים</p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-
-      <Button onClick={() => navigate("/properties/new")} className="w-full h-14 text-base gap-2" size="lg">
-        <Plus className="w-5 h-5" />
-        הוסיפו נכס חדש
-      </Button>
-
-      {/* Upcoming actions */}
-      {upcoming.length > 0 && (
-        <div className="space-y-2">
-          <h2 className="font-semibold text-sm text-muted-foreground">📅 פעולות קרובות</h2>
-          {upcoming.map(p => (
-            <Card key={p.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/properties/${p.id}`)}>
-              <CardContent className="p-3 flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium">{p.title}</p>
-                  <p className="text-xs text-muted-foreground">{p.next_action}</p>
-                </div>
-                <span className="text-xs text-muted-foreground">{new Date(p.next_action_due_date!).toLocaleDateString("he-IL")}</span>
-              </CardContent>
-            </Card>
-          ))}
+    <div className="space-y-5 animate-slide-up">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
+          <p className="text-muted-foreground text-sm mt-0.5">סטטוס החיפוש שלך</p>
         </div>
-      )}
+        <Button onClick={() => navigate("/properties/new")} size="sm" className="gap-1.5">
+          <Plus className="w-4 h-4" />הוסף נכס
+        </Button>
+      </div>
+
+      {/* Summary Strip */}
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+        {[
+          { label: "סה״כ", value: total, icon: Building2, color: "text-primary" },
+          { label: "פעילים", value: activeCount, icon: TrendingUp, color: "text-primary" },
+          { label: "חזקים", value: topScore, icon: Star, color: "text-success" },
+          { label: "מעל תקציב", value: overBudget, icon: DollarSign, color: "text-warning" },
+          { label: "דגלים", value: criticalFlags, icon: AlertTriangle, color: "text-destructive" },
+          { label: "חסר מידע", value: lowData, icon: ClipboardList, color: "text-muted-foreground" },
+        ].map(({ label, value, icon: Icon, color }) => (
+          <Card key={label}>
+            <CardContent className="p-3 text-center">
+              <Icon className={`w-4 h-4 mx-auto mb-1 ${color}`} />
+              <p className="text-xl font-bold">{value}</p>
+              <p className="text-[10px] text-muted-foreground leading-tight">{label}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
 
       {/* Top Candidates */}
       {topCandidates.length > 0 && (
         <div className="space-y-2">
-          <h2 className="font-semibold text-sm text-muted-foreground flex items-center gap-1">
-            <Star className="w-4 h-4" /> מועמדים מובילים
+          <h2 className="font-semibold text-sm text-muted-foreground flex items-center gap-1.5">
+            <Star className="w-4 h-4 text-primary" />מועמדים מובילים
           </h2>
-          {topCandidates.map((p) => (
+          {topCandidates.map(p => (
             <Card key={p.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/properties/${p.id}`)}>
-              <CardContent className="p-3 flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium">{p.title}</p>
-                  <p className="text-xs text-muted-foreground">{p.city} · ₪{Number(p.monthly_rent ?? 0).toLocaleString()}</p>
+              <CardContent className="p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium truncate">{p.title}</p>
+                    <p className="text-xs text-muted-foreground">{p.city}{p.neighborhood ? ` · ${p.neighborhood}` : ""}</p>
+                    {p.next_action && (
+                      <p className="text-xs text-muted-foreground mt-1">📋 {p.next_action}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {budgetBadge(p.within_budget_status)}
+                    {(p.red_flag_count ?? 0) > 0 && (
+                      <Badge variant="outline" className="text-destructive border-destructive/30 text-xs gap-0.5">
+                        <AlertTriangle className="w-3 h-3" />{p.red_flag_count}
+                      </Badge>
+                    )}
+                    <Badge className="bg-primary/10 text-primary border-primary/20 font-bold text-sm px-2">
+                      {Math.round(p.final_match_score!)}
+                    </Badge>
+                  </div>
                 </div>
-                <Badge variant="outline" className="font-bold text-primary">{Math.round(p.final_match_score!)}</Badge>
               </CardContent>
             </Card>
           ))}
         </div>
       )}
 
-      {/* Recent */}
-      {recent.length > 0 && (
+      {/* Attention Needed */}
+      {needsAttention.length > 0 && (
         <div className="space-y-2">
-          <h2 className="font-semibold text-sm text-muted-foreground">פעילות אחרונה</h2>
-          {recent.map((p) => (
-            <div key={p.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted transition-colors cursor-pointer" onClick={() => navigate(`/properties/${p.id}`)}>
-              <span className="text-sm truncate flex-1">{p.title}</span>
-              <Badge variant="outline" className="text-xs">{p.status}</Badge>
+          <h2 className="font-semibold text-sm text-muted-foreground flex items-center gap-1.5">
+            <Eye className="w-4 h-4 text-warning" />דורש תשומת לב
+          </h2>
+          {needsAttention.map(p => (
+            <div
+              key={p.id}
+              className="flex items-center justify-between p-3 rounded-lg border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors"
+              onClick={() => navigate(`/properties/${p.id}`)}
+            >
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium truncate">{p.title}</p>
+                <p className="text-xs text-muted-foreground">{p.city}</p>
+              </div>
+              <Badge variant="outline" className="text-warning border-warning/30 text-xs shrink-0">
+                {getAttentionReason(p)}
+              </Badge>
             </div>
           ))}
         </div>
       )}
 
-      {total === 0 && (
-        <Card className="border-dashed">
-          <CardContent className="p-8 text-center">
-            <Building2 className="w-12 h-12 mx-auto text-muted-foreground/40 mb-3" />
-            <p className="text-muted-foreground font-medium">עדיין אין נכסים</p>
-            <p className="text-sm text-muted-foreground/70 mt-1">התחילו להוסיף דירות שאתם בודקים</p>
-          </CardContent>
-        </Card>
+      {/* Next Actions */}
+      {upcoming.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="font-semibold text-sm text-muted-foreground flex items-center gap-1.5">
+            <Calendar className="w-4 h-4" />פעולות קרובות
+          </h2>
+          {upcoming.map(p => (
+            <Card key={p.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/properties/${p.id}`)}>
+              <CardContent className="p-3 flex items-center justify-between">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium truncate">{p.title}</p>
+                  <p className="text-xs text-muted-foreground">{p.next_action}</p>
+                </div>
+                <span className="text-xs text-muted-foreground shrink-0">
+                  {new Date(p.next_action_due_date!).toLocaleDateString("he-IL")}
+                </span>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* Search Health */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm text-muted-foreground flex items-center gap-1.5">
+            <TrendingUp className="w-4 h-4" />בריאות החיפוש
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-2 gap-3 text-center">
+            <div className="p-2 rounded-lg bg-muted">
+              <p className="text-lg font-bold">{avgScore > 0 ? Math.round(avgScore) : "—"}</p>
+              <p className="text-[10px] text-muted-foreground">ציון ממוצע</p>
+            </div>
+            <div className="p-2 rounded-lg bg-muted">
+              <p className="text-lg font-bold">{avgCost > 0 ? `₪${Math.round(avgCost).toLocaleString()}` : "—"}</p>
+              <p className="text-[10px] text-muted-foreground">עלות ממוצעת</p>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>ביקורים ({withVisits}/{activeCount})</span>
+              <span>{activeCount > 0 ? Math.round(withVisits / activeCount * 100) : 0}%</span>
+            </div>
+            <Progress value={activeCount > 0 ? (withVisits / activeCount) * 100 : 0} className="h-1.5" />
+          </div>
+          <div className="flex flex-wrap gap-1.5 text-xs">
+            {["חדש", "בבדיקה", "מתקדם", "סופי", "נדחה"].map(status => {
+              const count = all.filter(p => p.status === status).length;
+              if (count === 0) return null;
+              return (
+                <Badge key={status} variant="outline" className="text-xs font-normal">
+                  {status}: {count}
+                </Badge>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Recent Activity */}
+      {recent.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="font-semibold text-sm text-muted-foreground">פעילות אחרונה</h2>
+          {recent.map(p => (
+            <div
+              key={p.id}
+              className="flex items-center justify-between p-2 rounded-lg hover:bg-muted transition-colors cursor-pointer"
+              onClick={() => navigate(`/properties/${p.id}`)}
+            >
+              <span className="text-sm truncate flex-1">{p.title}</span>
+              <Badge variant="outline" className="text-xs shrink-0">{p.status}</Badge>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
