@@ -106,10 +106,9 @@ const Dashboard = () => {
   const recent = all.slice(0, 5);
 
   const budgetBadge = (status: string | null) => {
-    if (status === "במסגרת התקציב") return <Badge className="bg-success/10 text-success border-success/20 text-xs">במסגרת</Badge>;
-    if (status === "גבולי") return <Badge className="bg-warning/10 text-warning border-warning/20 text-xs">גבולי</Badge>;
-    if (status === "מעל התקציב") return <Badge className="bg-destructive/10 text-destructive border-destructive/20 text-xs">מעל</Badge>;
-    return null;
+    const label = budgetLabelFn(status);
+    if (!label) return null;
+    return <Badge variant="outline" className={`${budgetBadgeClassFn(status)} text-xs`}>{label}</Badge>;
   };
 
   // Empty state
