@@ -155,6 +155,20 @@ const Settings = () => {
     <div className="space-y-4 animate-slide-up">
       <h1 className="text-xl font-bold">הגדרות חיפוש</h1>
 
+      {/* Custom Fields Link */}
+      <Card className="cursor-pointer hover:border-primary/50 transition-colors" onClick={() => navigate("/settings/fields")}>
+        <CardContent className="p-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Settings2 className="w-5 h-5 text-primary" />
+            <div>
+              <p className="text-sm font-medium">ניהול שדות נכס</p>
+              <p className="text-xs text-muted-foreground">הגדרת שדות מותאמים אישית, סדר, ונראות</p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-muted-foreground rotate-180" />
+        </CardContent>
+      </Card>
+
       {/* Search Basics */}
       <Card>
         <CardHeader className="pb-2">
