@@ -1,15 +1,75 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { CheckCircle2, AlertTriangle } from "lucide-react";
+import { getStrengths, getWeaknesses, getHardConstraintFailures } from "@/lib/scoring";
 
 interface Props {
   property: any;
+  workspaceId: string;
 }
 
 const boolLabel = (val: boolean | null) => val === true ? "כן" : val === false ? "לא" : "—";
 
-const PropertyOverviewTab = ({ property }: Props) => {
+const PropertyOverviewTab = ({ property, workspaceId }: Props) => {
+  const { data: prefs } = useQuery({
+    queryKey: ["workspace-preferences", workspaceId],
+    queryFn: async () => {
+      const { data } = await supabase.from("workspace_preferences").select("*").eq("workspace_id", workspaceId).single();
+      return data;
+    },
+    enabled: !!workspaceId,
+  });
+
+  const strengths = getStrengths(property);
+  const weaknesses = getWeaknesses(property);
+  const failures = prefs ? getHardConstraintFailures(property, prefs) : [];
+
   return (
     <div className="space-y-4">
+      {/* Score Explanation Card */}
+      {(strengths.length > 0 || weaknesses.length > 0 || failures.length > 0) && (
+        <Card>
+          <CardContent className="p-4 space-y-3">
+            {failures.length > 0 && (
+              <div>
+                <p className="text-xs font-medium text-destructive flex items-center gap-1 mb-1.5">
+                  <AlertTriangle className="w-3 h-3" />חריגות חובה
+                </p>
+                <div className="flex flex-wrap gap-1">
+                  {failures.map((f, i) => (
+                    <Badge key={i} variant="outline" className="text-destructive border-destructive/30 text-xs">{f}</Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+            {strengths.length > 0 && (
+              <div>
+                <p className="text-xs font-medium text-success flex items-center gap-1 mb-1.5">
+                  <CheckCircle2 className="w-3 h-3" />יתרונות
+                </p>
+                <div className="flex flex-wrap gap-1">
+                  {strengths.map((s, i) => (
+                    <Badge key={i} variant="outline" className="text-success border-success/30 text-xs">{s}</Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+            {weaknesses.length > 0 && (
+              <div>
+                <p className="text-xs font-medium text-warning mb-1.5">חסרונות</p>
+                <div className="flex flex-wrap gap-1">
+                  {weaknesses.map((w, i) => (
+                    <Badge key={i} variant="outline" className="text-warning border-warning/30 text-xs">{w}</Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Key details */}
       <Card>
         <CardContent className="p-4 space-y-3">

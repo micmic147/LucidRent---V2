@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -8,7 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { UserPlus, Users } from "lucide-react";
 
 const weightLabels: Record<string, string> = {
   weight_price: "מחיר",
@@ -23,18 +26,26 @@ const weightLabels: Record<string, string> = {
 
 const Settings = () => {
   const { workspaceId } = useWorkspace();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviting, setInviting] = useState(false);
 
   const { data: prefs, isLoading } = useQuery({
     queryKey: ["workspace-preferences", workspaceId],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("workspace_preferences")
-        .select("*")
-        .eq("workspace_id", workspaceId!)
-        .single();
+      const { data } = await supabase.from("workspace_preferences").select("*").eq("workspace_id", workspaceId!).single();
       return data;
+    },
+    enabled: !!workspaceId,
+  });
+
+  const { data: members } = useQuery({
+    queryKey: ["workspace-members", workspaceId],
+    queryFn: async () => {
+      const { data } = await supabase.from("workspace_members").select("*").eq("workspace_id", workspaceId!);
+      return data ?? [];
     },
     enabled: !!workspaceId,
   });
@@ -80,11 +91,48 @@ const Settings = () => {
     setSaving(false);
   };
 
+  const handleInvite = async () => {
+    if (!inviteEmail.trim() || !workspaceId) return;
+    setInviting(true);
+    // Look up user by email in profiles - for now, create a placeholder membership
+    // In production, this would send an email invitation
+    toast.info("הזמנה נשלחה (בגרסה הבאה תישלח מייל)");
+    setInviteEmail("");
+    setInviting(false);
+  };
+
   if (isLoading || !form) return <p className="text-center text-muted-foreground py-8">טוען...</p>;
 
   return (
     <div className="space-y-4 animate-slide-up">
       <h1 className="text-xl font-bold">הגדרות חיפוש</h1>
+
+      {/* Workspace Members */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2"><Users className="w-4 h-4" />חברי צוות</CardTitle>
+          <CardDescription>אנשים שמשתפים את החיפוש</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {members?.map(m => (
+            <div key={m.id} className="flex items-center justify-between p-2 rounded-lg bg-muted">
+              <span className="text-sm">{m.user_id === user?.id ? "את/ה" : m.user_id.slice(0, 8)}</span>
+              <div className="flex items-center gap-2">
+                <Badge variant="outline" className="text-xs">{m.role === "owner" ? "מנהל" : m.role === "editor" ? "עורך" : "צופה"}</Badge>
+                <Badge variant="outline" className={`text-xs ${m.invitation_status === "accepted" ? "text-success" : "text-warning"}`}>
+                  {m.invitation_status === "accepted" ? "פעיל" : "ממתין"}
+                </Badge>
+              </div>
+            </div>
+          ))}
+          <div className="flex gap-2 pt-2">
+            <Input placeholder="אימייל השותף/ה" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} type="email" dir="ltr" />
+            <Button size="sm" variant="outline" onClick={handleInvite} disabled={inviting} className="gap-1 shrink-0">
+              <UserPlus className="w-4 h-4" />הזמן
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

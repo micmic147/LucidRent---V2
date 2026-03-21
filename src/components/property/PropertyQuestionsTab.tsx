@@ -4,7 +4,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { HelpCircle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { HelpCircle, MessageCircle } from "lucide-react";
+import { useState } from "react";
 
 interface Props {
   propertyId: string;
@@ -20,6 +23,8 @@ const stageLabels: Record<string, string> = {
 const PropertyQuestionsTab = ({ propertyId, workspaceId }: Props) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [answerInputs, setAnswerInputs] = useState<Record<string, string>>({});
+  const [followUpInputs, setFollowUpInputs] = useState<Record<string, string>>({});
 
   const { data: questions, isLoading } = useQuery({
     queryKey: ["property-questions", propertyId],
@@ -34,11 +39,34 @@ const PropertyQuestionsTab = ({ propertyId, workspaceId }: Props) => {
     },
   });
 
-  const toggleAnswered = async (questionId: string, currentVal: boolean) => {
+  const toggleAnswered = async (q: any) => {
+    const newAnswered = !q.answered;
+    const answerText = newAnswered ? (answerInputs[q.id] || q.answer_text || null) : q.answer_text;
     await supabase.from("property_questions").update({
-      answered: !currentVal,
-      answered_by_user_id: !currentVal ? user?.id : null,
-    }).eq("id", questionId);
+      answered: newAnswered,
+      answered_by_user_id: newAnswered ? user?.id : null,
+      answer_text: answerText,
+    }).eq("id", q.id);
+    queryClient.invalidateQueries({ queryKey: ["property-questions", propertyId] });
+  };
+
+  const saveAnswer = async (qId: string) => {
+    const text = answerInputs[qId];
+    if (!text) return;
+    await supabase.from("property_questions").update({
+      answer_text: text,
+      answered: true,
+      answered_by_user_id: user?.id,
+    }).eq("id", qId);
+    queryClient.invalidateQueries({ queryKey: ["property-questions", propertyId] });
+  };
+
+  const toggleFollowUp = async (q: any) => {
+    const note = followUpInputs[q.id] || q.follow_up_note;
+    await supabase.from("property_questions").update({
+      needs_follow_up: !q.needs_follow_up,
+      follow_up_note: !q.needs_follow_up ? note : q.follow_up_note,
+    }).eq("id", q.id);
     queryClient.invalidateQueries({ queryKey: ["property-questions", propertyId] });
   };
 
@@ -66,22 +94,45 @@ const PropertyQuestionsTab = ({ propertyId, workspaceId }: Props) => {
         <Card key={stage}>
           <CardContent className="p-4">
             <h4 className="text-sm font-medium text-muted-foreground mb-3">{stageLabels[stage] ?? stage}</h4>
-            <div className="space-y-3">
+            <div className="space-y-4">
               {qs!.map((q: any) => (
-                <div key={q.id} className="flex items-start gap-3">
-                  <Checkbox
-                    checked={q.answered}
-                    onCheckedChange={() => toggleAnswered(q.id, q.answered)}
-                    className="mt-0.5"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm ${q.answered ? "line-through text-muted-foreground" : "text-foreground"}`}>
-                      {q.question_text_he}
-                    </p>
-                    {q.answer_text && (
-                      <p className="text-xs text-muted-foreground mt-1">תשובה: {q.answer_text}</p>
-                    )}
+                <div key={q.id} className="space-y-2">
+                  <div className="flex items-start gap-3">
+                    <Checkbox
+                      checked={q.answered}
+                      onCheckedChange={() => toggleAnswered(q)}
+                      className="mt-0.5"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-sm ${q.answered ? "line-through text-muted-foreground" : "text-foreground"}`}>
+                        {q.question_text_he}
+                      </p>
+                      {q.answer_text && q.answered && (
+                        <p className="text-xs text-muted-foreground mt-1">תשובה: {q.answer_text}</p>
+                      )}
+                      {q.needs_follow_up && (
+                        <Badge variant="outline" className="text-warning border-warning/30 text-xs mt-1">דורש מעקב</Badge>
+                      )}
+                    </div>
+                    <button onClick={() => toggleFollowUp(q)} className="p-1 hover:bg-muted rounded" title="סמן מעקב">
+                      <MessageCircle className={`w-4 h-4 ${q.needs_follow_up ? "text-warning" : "text-muted-foreground/40"}`} />
+                    </button>
                   </div>
+
+                  {/* Answer input (shown when not yet answered) */}
+                  {!q.answered && (
+                    <div className="flex gap-2 mr-8">
+                      <Input
+                        placeholder="הקלד תשובה..."
+                        value={answerInputs[q.id] ?? ""}
+                        onChange={e => setAnswerInputs(prev => ({ ...prev, [q.id]: e.target.value }))}
+                        className="text-sm h-8"
+                      />
+                      <Button size="sm" variant="outline" className="h-8 text-xs shrink-0" onClick={() => saveAnswer(q.id)}>
+                        שמור
+                      </Button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

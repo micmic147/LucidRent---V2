@@ -6,12 +6,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowRight, MapPin, CalendarPlus, AlertTriangle, HelpCircle } from "lucide-react";
+import { ArrowRight, MapPin, CalendarPlus, Edit } from "lucide-react";
 import PropertyOverviewTab from "@/components/property/PropertyOverviewTab";
 import PropertyFinancialsTab from "@/components/property/PropertyFinancialsTab";
 import PropertyVisitsTab from "@/components/property/PropertyVisitsTab";
 import PropertyQuestionsTab from "@/components/property/PropertyQuestionsTab";
 import PropertyRedFlagsTab from "@/components/property/PropertyRedFlagsTab";
+import PropertyRatingsTab from "@/components/property/PropertyRatingsTab";
+import PropertyDecisionTab from "@/components/property/PropertyDecisionTab";
 
 const statusColors: Record<string, string> = {
   "חדש": "bg-primary/10 text-primary border-primary/20",
@@ -76,10 +78,19 @@ const PropertyDetail = () => {
                 </p>
               )}
             </div>
-            <Badge variant="outline" className={statusClass}>{property.status}</Badge>
+            <div className="flex flex-col items-end gap-1">
+              <Badge variant="outline" className={statusClass}>{property.status}</Badge>
+              {property.final_match_score != null && (
+                <Badge variant="outline" className="font-bold text-primary border-primary/30">{Math.round(property.final_match_score)}</Badge>
+              )}
+            </div>
           </div>
 
           <div className="flex gap-2 mt-3">
+            <Button size="sm" variant="outline" onClick={() => navigate(`/properties/${id}/edit`)} className="gap-1">
+              <Edit className="w-4 h-4" />
+              ערוך
+            </Button>
             <Button size="sm" variant="outline" onClick={() => navigate(`/properties/${id}/visit/new`)} className="gap-1">
               <CalendarPlus className="w-4 h-4" />
               הוסף ביקור
@@ -90,15 +101,23 @@ const PropertyDetail = () => {
 
       {/* Tabs */}
       <Tabs defaultValue="overview" dir="rtl">
-        <TabsList className="w-full grid grid-cols-5">
+        <TabsList className="w-full grid grid-cols-4 lg:grid-cols-7">
           <TabsTrigger value="overview">סקירה</TabsTrigger>
           <TabsTrigger value="financials">פיננסי</TabsTrigger>
           <TabsTrigger value="visits">ביקורים</TabsTrigger>
           <TabsTrigger value="questions">שאלות</TabsTrigger>
+          <TabsTrigger value="flags" className="hidden lg:flex">דגלים</TabsTrigger>
+          <TabsTrigger value="ratings" className="hidden lg:flex">דירוג</TabsTrigger>
+          <TabsTrigger value="decision" className="hidden lg:flex">החלטה</TabsTrigger>
+        </TabsList>
+        {/* Mobile-only second row */}
+        <TabsList className="w-full grid grid-cols-3 mt-1 lg:hidden">
           <TabsTrigger value="flags">דגלים</TabsTrigger>
+          <TabsTrigger value="ratings">דירוג</TabsTrigger>
+          <TabsTrigger value="decision">החלטה</TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
-          <PropertyOverviewTab property={property} />
+          <PropertyOverviewTab property={property} workspaceId={property.workspace_id} />
         </TabsContent>
         <TabsContent value="financials">
           <PropertyFinancialsTab property={property} />
@@ -111,6 +130,12 @@ const PropertyDetail = () => {
         </TabsContent>
         <TabsContent value="flags">
           <PropertyRedFlagsTab propertyId={property.id} workspaceId={property.workspace_id} />
+        </TabsContent>
+        <TabsContent value="ratings">
+          <PropertyRatingsTab propertyId={property.id} workspaceId={property.workspace_id} />
+        </TabsContent>
+        <TabsContent value="decision">
+          <PropertyDecisionTab property={property} workspaceId={property.workspace_id} />
         </TabsContent>
       </Tabs>
     </div>
