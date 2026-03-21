@@ -28,12 +28,13 @@ const Auth = () => {
       if (error) setError(translateAuthError(error.message));
       else navigate("/");
     } else {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: { data: { display_name: displayName } },
       });
       if (error) setError(translateAuthError(error.message));
+      else if (data.session) navigate("/");
       else setSignupSuccess(true);
     }
 
