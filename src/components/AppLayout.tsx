@@ -1,6 +1,8 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { LayoutDashboard, Building2, Users, Settings, GitCompare, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useWorkspace } from "@/hooks/useWorkspace";
+import { Button } from "@/components/ui/button";
 import logo from "@/assets/logo.png";
 
 const navItems = [
@@ -15,11 +17,33 @@ const navItems = [
 const AppLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { workspaceId, loading: wsLoading, error: wsError, refresh } = useWorkspace();
 
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";
     return location.pathname.startsWith(path);
   };
+
+  // Block all child routes until workspace is ready
+  if (wsLoading) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-3">
+        <img src={logo} alt="LucidRent" className="h-10 w-auto animate-pulse" />
+        <p className="text-muted-foreground text-sm">מכינים את סביבת העבודה...</p>
+      </div>
+    );
+  }
+
+  if (wsError || !workspaceId) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4 px-4 text-center">
+        <img src={logo} alt="LucidRent" className="h-10 w-auto" />
+        <p className="text-foreground font-semibold">שגיאה בטעינת סביבת העבודה</p>
+        <p className="text-sm text-muted-foreground">{wsError || "לא נמצאה סביבת עבודה"}</p>
+        <Button onClick={refresh} variant="outline">נסו שוב</Button>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
