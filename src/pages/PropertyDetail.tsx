@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowRight, MapPin, CalendarPlus, Edit, AlertTriangle, BarChart3 } from "lucide-react";
+import { ArrowRight, MapPin, CalendarPlus, Edit, AlertTriangle, BarChart3, Camera } from "lucide-react";
 import PropertyOverviewTab from "@/components/property/PropertyOverviewTab";
 import PropertyBasicDetailsTab from "@/components/property/PropertyBasicDetailsTab";
 import PropertyFinancialsTab from "@/components/property/PropertyFinancialsTab";
@@ -15,6 +15,8 @@ import PropertyQuestionsTab from "@/components/property/PropertyQuestionsTab";
 import PropertyRedFlagsTab from "@/components/property/PropertyRedFlagsTab";
 import PropertyRatingsTab from "@/components/property/PropertyRatingsTab";
 import PropertyDecisionTab from "@/components/property/PropertyDecisionTab";
+import PropertyMediaGallery from "@/components/property/PropertyMediaGallery";
+import CustomFieldsDisplay from "@/components/property/CustomFieldsDisplay";
 import { statusColors, budgetBadgeClass } from "@/lib/constants";
 
 const PropertyDetail = () => {
@@ -119,10 +121,11 @@ const PropertyDetail = () => {
 
       {/* Tabs */}
       <Tabs defaultValue="overview" dir="rtl">
-        <TabsList className="w-full grid grid-cols-4 lg:grid-cols-8">
+        <TabsList className="w-full grid grid-cols-5 lg:grid-cols-9">
           <TabsTrigger value="overview">סקירה</TabsTrigger>
           <TabsTrigger value="details">פרטים</TabsTrigger>
           <TabsTrigger value="financials">פיננסי</TabsTrigger>
+          <TabsTrigger value="media">תמונות</TabsTrigger>
           <TabsTrigger value="visits">ביקורים</TabsTrigger>
           <TabsTrigger value="questions" className="hidden lg:flex">שאלות</TabsTrigger>
           <TabsTrigger value="flags" className="hidden lg:flex">דגלים</TabsTrigger>
@@ -140,9 +143,13 @@ const PropertyDetail = () => {
         </TabsContent>
         <TabsContent value="details">
           <PropertyBasicDetailsTab property={property} />
+          <CustomFieldsDisplay propertyId={property.id} />
         </TabsContent>
         <TabsContent value="financials">
           <PropertyFinancialsTab property={property} />
+        </TabsContent>
+        <TabsContent value="media">
+          <PropertyMediaGallery propertyId={property.id} workspaceId={property.workspace_id} />
         </TabsContent>
         <TabsContent value="visits">
           <PropertyVisitsTab propertyId={property.id} workspaceId={property.workspace_id} />

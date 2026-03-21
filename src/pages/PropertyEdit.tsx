@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { computeAllScores } from "@/lib/scoring";
 import YesNoSelector from "@/components/ui/yes-no-selector";
 import PropertyFeaturesSection from "@/components/property/PropertyFeaturesSection";
+import CustomFieldsSection from "@/components/property/CustomFieldsSection";
 const PropertyEdit = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -71,8 +72,13 @@ const PropertyEdit = () => {
       toast.error("שגיאה בשמירה");
     } else {
       toast.success("הנכס עודכן בהצלחה!");
+      // Save custom field values
+      if ((window as any).__saveCustomFields) {
+        await (window as any).__saveCustomFields();
+      }
       queryClient.invalidateQueries({ queryKey: ["property", id] });
       queryClient.invalidateQueries({ queryKey: ["properties"] });
+      queryClient.invalidateQueries({ queryKey: ["field-values", id] });
 
       // Re-geocode if address changed
       const addressChanged = property?.address !== form.address || property?.city !== form.city;
@@ -144,6 +150,9 @@ const PropertyEdit = () => {
 
       {/* Features */}
       <PropertyFeaturesSection form={form} set={set} numVal={numVal} boolVal={boolVal} />
+
+      {/* Custom Fields */}
+      {id && <CustomFieldsSection propertyId={id} />}
 
       {/* Ratings */}
       <Card>

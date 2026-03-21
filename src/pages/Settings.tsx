@@ -12,7 +12,8 @@ import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { UserPlus, Users, Info, Shield, SlidersHorizontal, Home, DollarSign } from "lucide-react";
+import { UserPlus, Users, Info, Shield, SlidersHorizontal, Home, DollarSign, Settings2, ChevronLeft } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const weightLabels: Record<string, string> = {
   weight_price: "מחיר",
@@ -26,6 +27,7 @@ const weightLabels: Record<string, string> = {
 };
 
 const Settings = () => {
+  const navigate = useNavigate();
   const { workspaceId } = useWorkspaceContext();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -152,6 +154,20 @@ const Settings = () => {
   return (
     <div className="space-y-4 animate-slide-up">
       <h1 className="text-xl font-bold">הגדרות חיפוש</h1>
+
+      {/* Custom Fields Link */}
+      <Card className="cursor-pointer hover:border-primary/50 transition-colors" onClick={() => navigate("/settings/fields")}>
+        <CardContent className="p-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Settings2 className="w-5 h-5 text-primary" />
+            <div>
+              <p className="text-sm font-medium">ניהול שדות נכס</p>
+              <p className="text-xs text-muted-foreground">הגדרת שדות מותאמים אישית, סדר, ונראות</p>
+            </div>
+          </div>
+          <ChevronLeft className="w-4 h-4 text-muted-foreground" />
+        </CardContent>
+      </Card>
 
       {/* Search Basics */}
       <Card>

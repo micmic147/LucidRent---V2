@@ -14,6 +14,7 @@ import PropertyEdit from "@/pages/PropertyEdit";
 import Contacts from "@/pages/Contacts";
 import Compare from "@/pages/Compare";
 import SettingsPage from "@/pages/Settings";
+import FieldSettings from "@/pages/FieldSettings";
 import Profile from "@/pages/Profile";
 import VisitForm from "@/pages/VisitForm";
 import SearchMap from "@/pages/SearchMap";
@@ -55,6 +56,7 @@ const App = () => (
               <Route path="/map" element={<SearchMap />} />
               <Route path="/compare" element={<Compare />} />
               <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/settings/fields" element={<FieldSettings />} />
               <Route path="/profile" element={<Profile />} />
             </Route>
             <Route path="*" element={<NotFound />} />
