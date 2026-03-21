@@ -27,6 +27,7 @@ const weightLabels: Record<string, string> = {
 };
 
 const Settings = () => {
+  const navigate = useNavigate();
   const { workspaceId } = useWorkspaceContext();
   const { user } = useAuth();
   const queryClient = useQueryClient();
