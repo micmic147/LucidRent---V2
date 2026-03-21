@@ -1,5 +1,7 @@
 // Shared status colors, budget utilities, severity colors
 
+export const GOOGLE_MAPS_API_KEY = "AIzaSyBuNCNnwYAqCvXfRmFvL76DUaHV3FUxieQ";
+
 export const statusColors: Record<string, string> = {
   "חדש": "bg-primary/10 text-primary border-primary/20",
   "ליצירת קשר": "bg-warning/10 text-warning border-warning/20",

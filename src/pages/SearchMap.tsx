@@ -6,8 +6,9 @@ import { AlertTriangle } from "lucide-react";
 import PropertyMap from "@/components/map/PropertyMap";
 import MapFilters, { type MapFilterState } from "@/components/map/MapFilters";
 import PropertyInfoCard from "@/components/map/PropertyInfoCard";
+import { GOOGLE_MAPS_API_KEY } from "@/lib/constants";
 
-const GOOGLE_MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
+const GOOGLE_MAPS_KEY = GOOGLE_MAPS_API_KEY;
 
 const SearchMap = () => {
   const { workspaceId } = useWorkspace();
