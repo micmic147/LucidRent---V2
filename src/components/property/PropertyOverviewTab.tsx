@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, AlertTriangle, Info } from "lucide-react";
 import { getStrengths, getWeaknesses, getHardConstraintFailures } from "@/lib/scoring";
+import { budgetBadgeClass } from "@/lib/constants";
 
 interface Props {
   property: any;
