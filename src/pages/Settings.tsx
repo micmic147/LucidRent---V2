@@ -12,7 +12,8 @@ import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { UserPlus, Users, Info, Shield, SlidersHorizontal, Home, DollarSign } from "lucide-react";
+import { UserPlus, Users, Info, Shield, SlidersHorizontal, Home, DollarSign, Settings2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const weightLabels: Record<string, string> = {
   weight_price: "מחיר",
