@@ -82,7 +82,7 @@ const AddProperty = () => {
     if (error) {
       toast.error("שגיאה בהוספת הנכס");
       console.error(error);
-      setLoading(false);
+      setSaving(false);
       return;
     }
 
