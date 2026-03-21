@@ -43,7 +43,7 @@ const AddProperty = () => {
 
   const handleSubmit = async (continueToEdit: boolean) => {
     if (!workspaceId || !user) {
-      toast.error("שגיאת מערכת — לא נמצא מרחב עבודה. נסו לרענן את הדף.");
+      toast.error("שגיאת מערכת — נסו לרענן את הדף.");
       return;
     }
     if (!city.trim()) { toast.error("נא למלא עיר"); return; }
