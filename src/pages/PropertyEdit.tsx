@@ -144,29 +144,7 @@ const PropertyEdit = () => {
       </Card>
 
       {/* Features */}
-      <Card>
-        <CardHeader><CardTitle className="text-base">מאפיינים</CardTitle></CardHeader>
-        <CardContent className="space-y-3">
-          {[
-            ["has_mamad", 'ממ"ד'], ["has_elevator", "מעלית"], ["has_parking", "חניה"],
-            ["has_storage", "מחסן"], ["has_bars", "סורגים"], ["has_bathtub", "אמבטיה"],
-            ["has_ac", "מזגן"], ["has_heating", "חימום"], ["double_glazed_windows", "חלונות כפולים"],
-          ].map(([key, label]) => (
-            <div key={key} className="flex items-center justify-between">
-              <Label>{label}</Label>
-              <Switch checked={boolVal(key)} onCheckedChange={v => set(key, v)} />
-            </div>
-          ))}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1"><Label>כמות מזגנים</Label><Input type="number" value={numVal("ac_count")} onChange={e => set("ac_count", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
-            <div className="space-y-1"><Label>מדרגות לכניסה</Label><Input type="number" value={numVal("steps_to_entrance")} onChange={e => set("steps_to_entrance", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
-          </div>
-          <div className="flex items-center justify-between">
-            <Label>מרפסת בטוחה</Label>
-            <Switch checked={boolVal("safe_balcony")} onCheckedChange={v => set("safe_balcony", v)} />
-          </div>
-        </CardContent>
-      </Card>
+      <PropertyFeaturesSection form={form} set={set} numVal={numVal} boolVal={boolVal} />
 
       {/* Ratings */}
       <Card>
