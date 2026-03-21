@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { useWorkspace } from "@/hooks/useWorkspace";
+import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { allStatuses, budgetBadgeClass as budgetBadgeClassFn, budgetLabel as bud
 
 const Dashboard = () => {
   const { user } = useAuth();
-  const { workspaceId } = useWorkspace();
+  const { workspaceId } = useWorkspaceContext();
   const navigate = useNavigate();
 
   const { data: profile } = useQuery({

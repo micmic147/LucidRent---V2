@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useWorkspace } from "@/hooks/useWorkspace";
+import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,7 +12,7 @@ import { Plus, Users, Phone, Mail } from "lucide-react";
 import { toast } from "sonner";
 
 const Contacts = () => {
-  const { workspaceId } = useWorkspace();
+  const { workspaceId } = useWorkspaceContext();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");

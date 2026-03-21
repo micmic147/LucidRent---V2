@@ -1,4 +1,4 @@
-import { useWorkspace } from "@/hooks/useWorkspace";
+import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
@@ -11,7 +11,7 @@ import { GitCompare, AlertTriangle, Star, TrendingDown, HelpCircle, CheckCircle2
 type Property = Record<string, any>;
 
 const Compare = () => {
-  const { workspaceId } = useWorkspace();
+  const { workspaceId } = useWorkspaceContext();
   const { user } = useAuth();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 

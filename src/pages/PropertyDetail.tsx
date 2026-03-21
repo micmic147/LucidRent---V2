@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { useWorkspace } from "@/hooks/useWorkspace";
+import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,7 +20,7 @@ import { statusColors, budgetBadgeClass } from "@/lib/constants";
 const PropertyDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { workspaceId } = useWorkspace();
+  const { workspaceId } = useWorkspaceContext();
 
   const { data: property, isLoading } = useQuery({
     queryKey: ["property", id],

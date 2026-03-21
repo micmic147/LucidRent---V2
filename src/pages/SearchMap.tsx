@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { useWorkspace } from "@/hooks/useWorkspace";
+import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
@@ -11,7 +11,7 @@ import { GOOGLE_MAPS_API_KEY } from "@/lib/constants";
 const GOOGLE_MAPS_KEY = GOOGLE_MAPS_API_KEY;
 
 const SearchMap = () => {
-  const { workspaceId } = useWorkspace();
+  const { workspaceId } = useWorkspaceContext();
 
   const [filters, setFilters] = useState<MapFilterState>({
     status: "all",

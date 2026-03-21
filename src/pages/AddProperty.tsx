@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { useWorkspace } from "@/hooks/useWorkspace";
+import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +24,7 @@ const sourceOptions = [
 
 const AddProperty = () => {
   const { user } = useAuth();
-  const { workspaceId, loading: workspaceLoading } = useWorkspace();
+  const { workspaceId } = useWorkspaceContext();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -43,7 +43,7 @@ const AddProperty = () => {
 
   const handleSubmit = async (continueToEdit: boolean) => {
     if (!workspaceId || !user) {
-      toast.error("שגיאת מערכת — לא נמצא מרחב עבודה. נסו לרענן את הדף.");
+      toast.error("שגיאת מערכת — נסו לרענן את הדף.");
       return;
     }
     if (!city.trim()) { toast.error("נא למלא עיר"); return; }
@@ -207,7 +207,7 @@ const AddProperty = () => {
                 type="button"
                 onClick={() => handleSubmit(false)}
                 className="w-full h-12 gap-2 text-base"
-                disabled={saving || workspaceLoading}
+                disabled={saving}
               >
                 <Save className="w-4 h-4" />
                 {saving ? "שומר..." : "שמירה מהירה"}
@@ -217,7 +217,7 @@ const AddProperty = () => {
                 variant="outline"
                 onClick={() => handleSubmit(true)}
                 className="w-full h-12 gap-2 text-base"
-                disabled={saving || workspaceLoading}
+                disabled={saving}
               >
                 <ArrowLeft className="w-4 h-4" />
                 שמור והמשך לעריכה
