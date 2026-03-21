@@ -66,6 +66,7 @@ const Auth = () => {
               </Button>
             </div>
           ) : (
+          <>
           <form onSubmit={handleSubmit} className="space-y-4">
             {!isLogin && (
               <div className="space-y-2">
@@ -121,6 +122,7 @@ const Auth = () => {
               {isLogin ? "אין לכם חשבון? הירשמו כאן" : "כבר יש לכם חשבון? התחברו"}
             </button>
           </div>
+          </>
           )}
         </CardContent>
       </Card>
