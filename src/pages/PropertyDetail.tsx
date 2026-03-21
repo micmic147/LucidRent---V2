@@ -143,9 +143,13 @@ const PropertyDetail = () => {
         </TabsContent>
         <TabsContent value="details">
           <PropertyBasicDetailsTab property={property} />
+          <CustomFieldsDisplay propertyId={property.id} />
         </TabsContent>
         <TabsContent value="financials">
           <PropertyFinancialsTab property={property} />
+        </TabsContent>
+        <TabsContent value="media">
+          <PropertyMediaGallery propertyId={property.id} workspaceId={property.workspace_id} />
         </TabsContent>
         <TabsContent value="visits">
           <PropertyVisitsTab propertyId={property.id} workspaceId={property.workspace_id} />
