@@ -1,34 +1,32 @@
 
 
-# Fix: "נא למלא את כל שדות החובה" Error on Add Property
+# Fix: Missing `on_auth_user_created` Trigger
 
 ## Root Cause
 
-The `AddProperty` component uses `useWorkspace()` which fetches the workspace ID asynchronously. But the component:
+The trigger `on_auth_user_created` (which fires `handle_new_user()` on new signups) was created in migration `20260321190734` but the later migration `20260321191947` replaced the function without re-creating the trigger on `auth.users`. The trigger is now missing from the database entirely.
 
-1. **Never waits for workspace loading to complete** — it destructures only `{ workspaceId }` and ignores the `loading` flag from `useWorkspace`
-2. **Shadows the `loading` variable** with its own `const [loading, setLoading] = useState(false)` on line 40, so even if it tried to use the workspace loading state, it couldn't
-3. When the user fills in all fields and hits save, `workspaceId` is still `null` because the async fetch hasn't resolved yet (or resolved but the component didn't re-check), triggering the generic "נא למלא את כל שדות החובה" error
-
-The validation lumps all checks into one condition, so the user has no idea that the *real* problem is the workspace context — not the form fields.
+This means:
+- New signups → no workspace, no profile, no workspace_members, no preferences created
+- `useWorkspace` returns `null` → "לא נמצא מרחב עבודה" error everywhere
+- Settings page shows "טוען..." forever (workspace_preferences query never returns data)
 
 ## Fix
 
-### In `src/pages/AddProperty.tsx`:
+### Database Migration
+Create a new migration that re-attaches the trigger:
 
-1. **Rename the local `loading` state** to `saving` to avoid shadowing `useWorkspace().loading`
-2. **Destructure `loading` from `useWorkspace()`** as `workspaceLoading`
-3. **Show a loading spinner** while workspace is loading — don't let the user interact with the form until workspace is resolved
-4. **Improve validation** — provide specific error messages for each missing field instead of one generic message, and separate the workspace/user check from field validation
-5. **Disable the save buttons** while workspace is still loading
+```sql
+CREATE OR REPLACE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+```
 
-### Changes summary:
-- `const [loading, setLoading]` → `const [saving, setSaving]`
-- `const { workspaceId } = useWorkspace()` → `const { workspaceId, loading: workspaceLoading } = useWorkspace()`
-- Add early return with spinner if `workspaceLoading`
-- Split validation: if `!workspaceId || !user` → show system error; if fields missing → show specific field error
-- Update all `loading` references in buttons to `saving`
+This is the only change needed. The function `handle_new_user()` already exists and is correct.
 
-## Files to Modify
-- `src/pages/AddProperty.tsx` — fix workspace loading handling and validation
+### Manual fix for the existing user
+The existing user (d60bcfa9...) already has workspace data from when the trigger briefly existed, so no data repair is needed for them. Any new users created while the trigger was missing would need workspace data created manually, but based on the auth logs only this one user signed up.
+
+## Files
+- New database migration only (no code changes)
 
