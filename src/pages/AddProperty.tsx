@@ -217,7 +217,7 @@ const AddProperty = () => {
                 variant="outline"
                 onClick={() => handleSubmit(true)}
                 className="w-full h-12 gap-2 text-base"
-                disabled={loading}
+                disabled={saving || workspaceLoading}
               >
                 <ArrowLeft className="w-4 h-4" />
                 שמור והמשך לעריכה
