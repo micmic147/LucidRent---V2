@@ -24,7 +24,7 @@ const sourceOptions = [
 
 const AddProperty = () => {
   const { user } = useAuth();
-  const { workspaceId } = useWorkspace();
+  const { workspaceId, loading: workspaceLoading } = useWorkspace();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -37,16 +37,20 @@ const AddProperty = () => {
   const [sourceUrl, setSourceUrl] = useState("");
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
 
   const handleSubmit = async (continueToEdit: boolean) => {
-    if (!workspaceId || !user || !city.trim() || !rooms || !address.trim() || !monthlyRent) {
-      toast.error("נא למלא את כל שדות החובה");
+    if (!workspaceId || !user) {
+      toast.error("שגיאת מערכת — לא נמצא מרחב עבודה. נסו לרענן את הדף.");
       return;
     }
-    setLoading(true);
+    if (!city.trim()) { toast.error("נא למלא עיר"); return; }
+    if (!rooms) { toast.error("נא למלא מספר חדרים"); return; }
+    if (!address.trim()) { toast.error("נא למלא כתובת"); return; }
+    if (!monthlyRent) { toast.error("נא למלא שכירות חודשית"); return; }
+    setSaving(true);
 
     let contactId: string | null = null;
     if (contactName.trim()) {
@@ -78,7 +82,7 @@ const AddProperty = () => {
     if (error) {
       toast.error("שגיאה בהוספת הנכס");
       console.error(error);
-      setLoading(false);
+      setSaving(false);
       return;
     }
 
@@ -101,7 +105,7 @@ const AddProperty = () => {
         navigate("/properties");
       }, 1200);
     }
-    setLoading(false);
+    setSaving(false);
   };
 
   if (saved) {
@@ -203,17 +207,17 @@ const AddProperty = () => {
                 type="button"
                 onClick={() => handleSubmit(false)}
                 className="w-full h-12 gap-2 text-base"
-                disabled={loading}
+                disabled={saving || workspaceLoading}
               >
                 <Save className="w-4 h-4" />
-                {loading ? "שומר..." : "שמירה מהירה"}
+                {saving ? "שומר..." : "שמירה מהירה"}
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => handleSubmit(true)}
                 className="w-full h-12 gap-2 text-base"
-                disabled={loading}
+                disabled={saving || workspaceLoading}
               >
                 <ArrowLeft className="w-4 h-4" />
                 שמור והמשך לעריכה
