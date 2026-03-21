@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, CheckCircle2, Save, ArrowLeft } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -30,6 +30,7 @@ const AddProperty = () => {
 
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
+  const [neighborhood, setNeighborhood] = useState("");
   const [rooms, setRooms] = useState("");
   const [monthlyRent, setMonthlyRent] = useState("");
   const [source, setSource] = useState("");
@@ -37,13 +38,16 @@ const AddProperty = () => {
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [loading, setLoading] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [savedId, setSavedId] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!workspaceId || !user) return;
+  const handleSubmit = async (continueToEdit: boolean) => {
+    if (!workspaceId || !user || !city.trim() || !rooms || !address.trim() || !monthlyRent) {
+      toast.error("נא למלא את כל שדות החובה");
+      return;
+    }
     setLoading(true);
 
-    // Create contact if provided
     let contactId: string | null = null;
     if (contactName.trim()) {
       const { data: contactData } = await supabase.from("contacts").insert({
@@ -56,33 +60,57 @@ const AddProperty = () => {
 
     const title = `${rooms} חד׳ ב${city || address}`;
 
-    const { error } = await supabase.from("properties").insert({
+    const { data, error } = await supabase.from("properties").insert({
       workspace_id: workspaceId,
       created_by_user_id: user.id,
       title,
       address: address || null,
       city: city || null,
+      neighborhood: neighborhood || null,
       rooms: rooms ? Number(rooms) : null,
       monthly_rent: monthlyRent ? Number(monthlyRent) : null,
       source: source || null,
       source_url: sourceUrl || null,
       primary_contact_id: contactId,
       status: "חדש",
-    });
+    }).select("id").single();
 
     if (error) {
       toast.error("שגיאה בהוספת הנכס");
       console.error(error);
+      setLoading(false);
+      return;
+    }
+
+    queryClient.invalidateQueries({ queryKey: ["properties"] });
+
+    if (continueToEdit && data?.id) {
+      toast.success("הנכס נוסף! ממשיכים לעריכה...");
+      navigate(`/properties/${data.id}/edit`);
     } else {
-      toast.success("הנכס נוסף בהצלחה!");
-      queryClient.invalidateQueries({ queryKey: ["properties"] });
-      navigate("/properties");
+      setSaved(true);
+      setSavedId(data?.id ?? null);
+      setTimeout(() => {
+        navigate("/properties");
+      }, 1200);
     }
     setLoading(false);
   };
 
+  if (saved) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 animate-slide-up">
+        <div className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center mb-4">
+          <CheckCircle2 className="w-8 h-8 text-success" />
+        </div>
+        <h2 className="text-lg font-bold text-foreground mb-1">הנכס נוסף בהצלחה!</h2>
+        <p className="text-sm text-muted-foreground">מעביר לרשימת הנכסים...</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="animate-slide-up">
+    <div className="animate-slide-up pb-6">
       <button
         onClick={() => navigate(-1)}
         className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
@@ -92,38 +120,48 @@ const AddProperty = () => {
       </button>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="pb-3">
           <CardTitle>הוספה מהירה</CardTitle>
-          <CardDescription>הוסיפו דירה חדשה – רק הפרטים הבסיסיים. תוכלו להשלים אחר כך.</CardDescription>
+          <CardDescription>תפסו עכשיו, תשלימו אחר כך. רק הפרטים הבסיסיים.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="city">עיר *</Label>
-                <Input id="city" placeholder="תל אביב" value={city} onChange={(e) => setCity(e.target.value)} required />
+          <div className="space-y-5">
+            {/* Location */}
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="city" className="text-sm">עיר *</Label>
+                  <Input id="city" placeholder="תל אביב" value={city} onChange={(e) => setCity(e.target.value)} className="h-12" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="rooms" className="text-sm">חדרים *</Label>
+                  <Input id="rooms" type="number" step="0.5" placeholder="3.5" value={rooms} onChange={(e) => setRooms(e.target.value)} dir="ltr" className="h-12" />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="rooms">חדרים *</Label>
-                <Input id="rooms" type="number" step="0.5" placeholder="3.5" value={rooms} onChange={(e) => setRooms(e.target.value)} required dir="ltr" />
+
+              <div className="space-y-1.5">
+                <Label htmlFor="address" className="text-sm">כתובת *</Label>
+                <Input id="address" placeholder="רחוב הרצל 15" value={address} onChange={(e) => setAddress(e.target.value)} className="h-12" />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="neighborhood" className="text-sm">שכונה</Label>
+                <Input id="neighborhood" placeholder="פלורנטין" value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} className="h-12" />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="address">כתובת *</Label>
-              <Input id="address" placeholder="רחוב הרצל 15" value={address} onChange={(e) => setAddress(e.target.value)} required />
+            {/* Cost */}
+            <div className="space-y-1.5">
+              <Label htmlFor="rent" className="text-sm">שכירות חודשית (₪) *</Label>
+              <Input id="rent" type="number" placeholder="5,000" value={monthlyRent} onChange={(e) => setMonthlyRent(e.target.value)} dir="ltr" className="h-12" />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="rent">שכירות חודשית (₪) *</Label>
-              <Input id="rent" type="number" placeholder="5,000" value={monthlyRent} onChange={(e) => setMonthlyRent(e.target.value)} required dir="ltr" />
-            </div>
-
+            {/* Source */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>מקור</Label>
+              <div className="space-y-1.5">
+                <Label className="text-sm">מקור</Label>
                 <Select value={source} onValueChange={setSource}>
-                  <SelectTrigger><SelectValue placeholder="בחרו מקור" /></SelectTrigger>
+                  <SelectTrigger className="h-12"><SelectValue placeholder="בחרו מקור" /></SelectTrigger>
                   <SelectContent>
                     {sourceOptions.map(opt => (
                       <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
@@ -131,30 +169,50 @@ const AddProperty = () => {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="sourceUrl">קישור למודעה</Label>
-                <Input id="sourceUrl" type="url" placeholder="https://..." value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} dir="ltr" />
+              <div className="space-y-1.5">
+                <Label htmlFor="sourceUrl" className="text-sm">קישור למודעה</Label>
+                <Input id="sourceUrl" type="url" placeholder="https://..." value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} dir="ltr" className="h-12" />
               </div>
             </div>
 
-            <div className="border-t border-border pt-4 mt-4">
+            {/* Contact */}
+            <div className="border-t border-border pt-4">
               <p className="text-sm text-muted-foreground mb-3">איש קשר (אופציונלי)</p>
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label htmlFor="contactName">שם</Label>
-                  <Input id="contactName" placeholder="שם המתווך/בעלים" value={contactName} onChange={(e) => setContactName(e.target.value)} />
+                <div className="space-y-1.5">
+                  <Label htmlFor="contactName" className="text-sm">שם</Label>
+                  <Input id="contactName" placeholder="שם המתווך/בעלים" value={contactName} onChange={(e) => setContactName(e.target.value)} className="h-12" />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="contactPhone">טלפון</Label>
-                  <Input id="contactPhone" type="tel" placeholder="050-1234567" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} dir="ltr" />
+                <div className="space-y-1.5">
+                  <Label htmlFor="contactPhone" className="text-sm">טלפון</Label>
+                  <Input id="contactPhone" type="tel" placeholder="050-1234567" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} dir="ltr" className="h-12" />
                 </div>
               </div>
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "שומר..." : "הוסף נכס"}
-            </Button>
-          </form>
+            {/* Actions */}
+            <div className="flex flex-col gap-2 pt-2">
+              <Button
+                type="button"
+                onClick={() => handleSubmit(false)}
+                className="w-full h-12 gap-2 text-base"
+                disabled={loading}
+              >
+                <Save className="w-4 h-4" />
+                {loading ? "שומר..." : "שמירה מהירה"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleSubmit(true)}
+                className="w-full h-12 gap-2 text-base"
+                disabled={loading}
+              >
+                <ArrowLeft className="w-4 h-4" />
+                שמור והמשך לעריכה
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>

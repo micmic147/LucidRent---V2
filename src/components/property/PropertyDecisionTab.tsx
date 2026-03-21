@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, CheckCircle2, XCircle, TrendingUp } from "lucide-react";
+import { AlertTriangle, CheckCircle2, XCircle, TrendingUp, HelpCircle } from "lucide-react";
 import { getStrengths, getWeaknesses, getHardConstraintFailures } from "@/lib/scoring";
 
 interface Props {
@@ -28,6 +28,22 @@ const PropertyDecisionTab = ({ property, workspaceId }: Props) => {
     property.within_budget_status === "במסגרת התקציב" ? "text-success border-success/30" :
     property.within_budget_status === "גבולי" ? "text-warning border-warning/30" :
     property.within_budget_status === "מעל התקציב" ? "text-destructive border-destructive/30" : "";
+
+  // Generate prose explanation
+  const getProseExplanation = () => {
+    const parts: string[] = [];
+    if (property.final_match_score != null) {
+      const score = Math.round(property.final_match_score);
+      if (score >= 75) parts.push("הדירה קיבלה ציון גבוה — היא מתאימה היטב להעדפות שלכם.");
+      else if (score >= 50) parts.push("הדירה קיבלה ציון בינוני — יש נקודות חוזק אך גם חסרונות.");
+      else parts.push("הדירה קיבלה ציון נמוך — כדאי לבחון חלופות.");
+    }
+    if (strengths.length > 0) parts.push(`מה עובד טוב: ${strengths.slice(0, 3).join(", ")}.`);
+    if (weaknesses.length > 0) parts.push(`מה פוגע בציון: ${weaknesses.slice(0, 3).join(", ")}.`);
+    if (failures.length > 0) parts.push(`תנאי חובה שלא מתקיימים: ${failures.join(", ")}.`);
+    if (property.risk_score != null && property.risk_score > 40) parts.push("יש סיכון מיוחד שדורש תשומת לב.");
+    return parts.length > 0 ? parts.join(" ") : null;
+  };
 
   return (
     <div className="space-y-4">
@@ -62,6 +78,18 @@ const PropertyDecisionTab = ({ property, workspaceId }: Props) => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Prose explanation */}
+      {getProseExplanation() && (
+        <Card className="bg-muted/30">
+          <CardContent className="p-4">
+            <h3 className="font-semibold text-sm text-muted-foreground flex items-center gap-1 mb-2">
+              <HelpCircle className="w-4 h-4" />למה הציון יצא כך
+            </h3>
+            <p className="text-sm text-foreground leading-relaxed">{getProseExplanation()}</p>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Hard Constraint Failures */}
       {failures.length > 0 && (
@@ -116,7 +144,7 @@ const PropertyDecisionTab = ({ property, workspaceId }: Props) => {
 
       {/* Decision & Status */}
       <Card>
-        <CardContent className="p-4 space-y-2">
+        <CardContent className="p-4 space-y-3">
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">סטטוס</span>
             <span className="font-medium">{property.status}</span>
@@ -131,6 +159,12 @@ const PropertyDecisionTab = ({ property, workspaceId }: Props) => {
               <span className="font-medium">{property.next_action}</span>
             </div>
           )}
+
+          {/* Helper prompts */}
+          <div className="border-t border-border pt-3 mt-3 space-y-2">
+            <p className="text-xs text-muted-foreground italic">💡 מה עדיין חסר כדי לקבל החלטה?</p>
+            <p className="text-xs text-muted-foreground italic">💡 מה הסיבה המרכזית להתקדם או לוותר?</p>
+          </div>
         </CardContent>
       </Card>
     </div>

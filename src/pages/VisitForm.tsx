@@ -10,7 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowRight } from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { ArrowRight, AlertTriangle } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -22,12 +23,13 @@ const VisitForm = () => {
   const queryClient = useQueryClient();
 
   const [visitDate, setVisitDate] = useState(new Date().toISOString().split("T")[0]);
+  const [visitTime, setVisitTime] = useState("");
   const [visitType, setVisitType] = useState("first");
   const [overallImpression, setOverallImpression] = useState("");
   const [visitNotes, setVisitNotes] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Checklist
+  // Checklist states
   const [checkedWaterPressure, setCheckedWaterPressure] = useState(false);
   const [waterPressureResult, setWaterPressureResult] = useState("");
   const [checkedToiletFlush, setCheckedToiletFlush] = useState(false);
@@ -60,6 +62,7 @@ const VisitForm = () => {
       property_id: propertyId,
       visited_by_user_id: user.id,
       visit_date: visitDate,
+      visit_time: visitTime || null,
       visit_type: visitType,
       overall_impression: overallImpression ? Number(overallImpression) : null,
       visit_notes: visitNotes || null,
@@ -93,6 +96,20 @@ const VisitForm = () => {
       toast.success("הביקור נשמר!");
       queryClient.invalidateQueries({ queryKey: ["visits", propertyId] });
       queryClient.invalidateQueries({ queryKey: ["property", propertyId] });
+
+      // Suggest status update
+      toast("רוצה לעדכן את הסטטוס ל'בבדיקה'?", {
+        action: {
+          label: "עדכן",
+          onClick: async () => {
+            await supabase.from("properties").update({ status: "בבדיקה" }).eq("id", propertyId);
+            queryClient.invalidateQueries({ queryKey: ["property", propertyId] });
+            toast.success("הסטטוס עודכן!");
+          },
+        },
+        duration: 8000,
+      });
+
       navigate(`/properties/${propertyId}`);
     }
     setLoading(false);
@@ -100,7 +117,7 @@ const VisitForm = () => {
 
   const CheckItem = ({ label, checked, onCheck, children }: { label: string; checked: boolean; onCheck: (v: boolean) => void; children?: React.ReactNode }) => (
     <div className="space-y-2 py-3 border-b border-border last:border-0">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between min-h-[44px]">
         <Label className="text-sm font-medium">{label}</Label>
         <Switch checked={checked} onCheckedChange={onCheck} />
       </div>
@@ -109,28 +126,41 @@ const VisitForm = () => {
   );
 
   return (
-    <div className="animate-slide-up">
+    <div className="animate-slide-up pb-24">
       <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
         <ArrowRight className="w-4 h-4" />
         חזרה
       </button>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>טופס ביקור</CardTitle>
-            <CardDescription>מלאו את הפרטים במהלך הביקור בדירה</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>תאריך</Label>
-                <Input type="date" value={visitDate} onChange={(e) => setVisitDate(e.target.value)} dir="ltr" />
+      <Card className="mb-4">
+        <CardHeader className="pb-2">
+          <CardTitle>טופס ביקור</CardTitle>
+          <CardDescription>מלאו את הפרטים במהלך הביקור בדירה</CardDescription>
+        </CardHeader>
+      </Card>
+
+      <form onSubmit={handleSubmit}>
+        <Accordion type="multiple" defaultValue={["visit-details"]} className="space-y-3">
+          {/* 1. Visit Details */}
+          <AccordionItem value="visit-details" className="border rounded-lg bg-card">
+            <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
+              פרטי ביקור
+            </AccordionTrigger>
+            <AccordionContent className="px-4 pb-4 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-sm">תאריך</Label>
+                  <Input type="date" value={visitDate} onChange={(e) => setVisitDate(e.target.value)} dir="ltr" className="h-12" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm">שעה</Label>
+                  <Input type="time" value={visitTime} onChange={(e) => setVisitTime(e.target.value)} dir="ltr" className="h-12" />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label>סוג ביקור</Label>
+              <div className="space-y-1.5">
+                <Label className="text-sm">סוג ביקור</Label>
                 <Select value={visitType} onValueChange={setVisitType}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-12"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="first">ביקור ראשון</SelectItem>
                     <SelectItem value="second">ביקור שני</SelectItem>
@@ -139,83 +169,126 @@ const VisitForm = () => {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>רושם כללי (1-5)</Label>
-              <Select value={overallImpression} onValueChange={setOverallImpression}>
-                <SelectTrigger><SelectValue placeholder="בחרו" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1">😞 1 - גרוע</SelectItem>
-                  <SelectItem value="2">😐 2 - בינוני</SelectItem>
-                  <SelectItem value="3">🙂 3 - סביר</SelectItem>
-                  <SelectItem value="4">😊 4 - טוב</SelectItem>
-                  <SelectItem value="5">🤩 5 - מעולה</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">צ׳קליסט בדיקות</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <CheckItem label="לחץ מים" checked={checkedWaterPressure} onCheck={setCheckedWaterPressure}>
-              <Input placeholder="תוצאה..." value={waterPressureResult} onChange={(e) => setWaterPressureResult(e.target.value)} />
-            </CheckItem>
-            <CheckItem label="הורדת מים בשירותים" checked={checkedToiletFlush} onCheck={setCheckedToiletFlush} />
-            <CheckItem label="מים חמים" checked={checkedHotWater} onCheck={setCheckedHotWater}>
-              <Input type="number" placeholder="שניות עד מים חמים" value={secondsUntilHotWater} onChange={(e) => setSecondsUntilHotWater(e.target.value)} dir="ltr" />
-            </CheckItem>
-            <CheckItem label="מזגנים" checked={checkedAcUnits} onCheck={setCheckedAcUnits}>
-              <Input placeholder="מצב / כמות..." value={acResult} onChange={(e) => setAcResult(e.target.value)} />
-            </CheckItem>
-            <CheckItem label="חלונות ובידוד" checked={checkedWindows} onCheck={setCheckedWindows}>
-              <Input placeholder="מצב חלונות..." value={windowsResult} onChange={(e) => setWindowsResult(e.target.value)} />
-            </CheckItem>
-            <CheckItem label="קליטה סלולרית" checked={checkedCellReception} onCheck={setCheckedCellReception}>
-              <Input placeholder="איכות קליטה..." value={cellReceptionResult} onChange={(e) => setCellReceptionResult(e.target.value)} />
-            </CheckItem>
-            <CheckItem label="רעש (עמידה בשקט)" checked={checkedNoiseStanding} onCheck={setCheckedNoiseStanding}>
-              <Input placeholder="רמת רעש..." value={noiseResult} onChange={(e) => setNoiseResult(e.target.value)} />
-            </CheckItem>
-            <CheckItem label="בדיקת רטיבות" checked={checkedMoisture} onCheck={setCheckedMoisture}>
-              <div className="space-y-2">
-                <div className="flex items-center gap-3">
-                  <Label className="text-sm text-destructive">נמצאה רטיבות?</Label>
-                  <Switch checked={moistureFound} onCheckedChange={setMoistureFound} />
-                </div>
-                {moistureFound && <Input placeholder="פירוט..." value={moistureNotes} onChange={(e) => setMoistureNotes(e.target.value)} />}
+              <div className="space-y-1.5">
+                <Label className="text-sm">רושם כללי (1-5)</Label>
+                <Select value={overallImpression} onValueChange={setOverallImpression}>
+                  <SelectTrigger className="h-12"><SelectValue placeholder="בחרו" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">😞 1 - גרוע</SelectItem>
+                    <SelectItem value="2">😐 2 - בינוני</SelectItem>
+                    <SelectItem value="3">🙂 3 - סביר</SelectItem>
+                    <SelectItem value="4">😊 4 - טוב</SelectItem>
+                    <SelectItem value="5">🤩 5 - מעולה</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-            </CheckItem>
-            <CheckItem label='בדיקת ממ"ד' checked={checkedMamad} onCheck={setCheckedMamad}>
-              <Input placeholder="מצב הממ״ד..." value={mamadResult} onChange={(e) => setMamadResult(e.target.value)} />
-            </CheckItem>
-            <CheckItem label="גלאי עשן" checked={checkedSmokeDetector} onCheck={setCheckedSmokeDetector} />
+              <div className="space-y-1.5">
+                <Label className="text-sm">הערות כלליות</Label>
+                <Textarea rows={3} placeholder="רשמים ראשוניים..." value={visitNotes} onChange={(e) => setVisitNotes(e.target.value)} />
+              </div>
+            </AccordionContent>
+          </AccordionItem>
 
-            <div className="flex items-center justify-between py-3 border-b border-border">
-              <Label className="text-sm">צילמתי תמונות</Label>
-              <Switch checked={photosTaken} onCheckedChange={setPhotosTaken} />
-            </div>
-            <div className="flex items-center justify-between py-3">
-              <Label className="text-sm">ביקשתי טיוטת חוזה</Label>
-              <Switch checked={draftContractRequested} onCheckedChange={setDraftContractRequested} />
-            </div>
-          </CardContent>
-        </Card>
+          {/* 2. Water */}
+          <AccordionItem value="water" className="border rounded-lg bg-card">
+            <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
+              בדיקות מים ואינסטלציה
+            </AccordionTrigger>
+            <AccordionContent className="px-4 pb-4">
+              <CheckItem label="לחץ מים" checked={checkedWaterPressure} onCheck={setCheckedWaterPressure}>
+                <Input placeholder="תוצאה..." value={waterPressureResult} onChange={(e) => setWaterPressureResult(e.target.value)} className="h-11" />
+              </CheckItem>
+              <CheckItem label="הורדת מים בשירותים" checked={checkedToiletFlush} onCheck={setCheckedToiletFlush} />
+              <CheckItem label="מים חמים" checked={checkedHotWater} onCheck={setCheckedHotWater}>
+                <Input type="number" placeholder="שניות עד מים חמים" value={secondsUntilHotWater} onChange={(e) => setSecondsUntilHotWater(e.target.value)} dir="ltr" className="h-11" />
+              </CheckItem>
+            </AccordionContent>
+          </AccordionItem>
 
-        <Card>
-          <CardContent className="p-4">
-            <Label className="text-sm">הערות חופשיות</Label>
-            <Textarea className="mt-2" rows={4} placeholder="רשמים, תחושות, דברים לבדוק..." value={visitNotes} onChange={(e) => setVisitNotes(e.target.value)} />
-          </CardContent>
-        </Card>
+          {/* 3. Windows */}
+          <AccordionItem value="windows" className="border rounded-lg bg-card">
+            <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
+              חלונות, בידוד ואוורור
+            </AccordionTrigger>
+            <AccordionContent className="px-4 pb-4">
+              <CheckItem label="חלונות ובידוד" checked={checkedWindows} onCheck={setCheckedWindows}>
+                <Input placeholder="מצב חלונות..." value={windowsResult} onChange={(e) => setWindowsResult(e.target.value)} className="h-11" />
+              </CheckItem>
+            </AccordionContent>
+          </AccordionItem>
 
-        <Button type="submit" className="w-full" disabled={loading}>
-          {loading ? "שומר..." : "שמור ביקור"}
-        </Button>
+          {/* 4. Electricity */}
+          <AccordionItem value="electricity" className="border rounded-lg bg-card">
+            <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
+              חשמל, מיזוג וקליטה
+            </AccordionTrigger>
+            <AccordionContent className="px-4 pb-4">
+              <CheckItem label="מזגנים" checked={checkedAcUnits} onCheck={setCheckedAcUnits}>
+                <Input placeholder="מצב / כמות..." value={acResult} onChange={(e) => setAcResult(e.target.value)} className="h-11" />
+              </CheckItem>
+              <CheckItem label="קליטה סלולרית" checked={checkedCellReception} onCheck={setCheckedCellReception}>
+                <Input placeholder="איכות קליטה..." value={cellReceptionResult} onChange={(e) => setCellReceptionResult(e.target.value)} className="h-11" />
+              </CheckItem>
+            </AccordionContent>
+          </AccordionItem>
+
+          {/* 5. Risks */}
+          <AccordionItem value="risks" className="border rounded-lg bg-card">
+            <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
+              רעש, רטיבות וסיכונים
+            </AccordionTrigger>
+            <AccordionContent className="px-4 pb-4">
+              <CheckItem label="רעש (עמידה בשקט)" checked={checkedNoiseStanding} onCheck={setCheckedNoiseStanding}>
+                <Input placeholder="רמת רעש..." value={noiseResult} onChange={(e) => setNoiseResult(e.target.value)} className="h-11" />
+              </CheckItem>
+              <CheckItem label="בדיקת רטיבות" checked={checkedMoisture} onCheck={setCheckedMoisture}>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3 min-h-[44px]">
+                    <Label className="text-sm text-destructive font-medium">נמצאה רטיבות?</Label>
+                    <Switch checked={moistureFound} onCheckedChange={setMoistureFound} />
+                  </div>
+                  {moistureFound && (
+                    <div className="bg-destructive/5 border border-destructive/20 rounded-lg p-3 space-y-2">
+                      <p className="text-xs text-destructive flex items-center gap-1">
+                        <AlertTriangle className="w-3 h-3" />
+                        רטיבות נמצאה — דגל אדום ייווצר אוטומטית
+                      </p>
+                      <Input placeholder="פירוט מיקום ומצב הרטיבות..." value={moistureNotes} onChange={(e) => setMoistureNotes(e.target.value)} className="h-11" />
+                    </div>
+                  )}
+                </div>
+              </CheckItem>
+              <CheckItem label='בדיקת ממ"ד' checked={checkedMamad} onCheck={setCheckedMamad}>
+                <Input placeholder="מצב הממ״ד..." value={mamadResult} onChange={(e) => setMamadResult(e.target.value)} className="h-11" />
+              </CheckItem>
+              <CheckItem label="גלאי עשן" checked={checkedSmokeDetector} onCheck={setCheckedSmokeDetector} />
+            </AccordionContent>
+          </AccordionItem>
+
+          {/* 6. Next steps */}
+          <AccordionItem value="next-steps" className="border rounded-lg bg-card">
+            <AccordionTrigger className="px-4 py-3 text-sm font-semibold hover:no-underline">
+              המשך תהליך
+            </AccordionTrigger>
+            <AccordionContent className="px-4 pb-4 space-y-3">
+              <div className="flex items-center justify-between min-h-[44px] py-2">
+                <Label className="text-sm">צילמתי תמונות</Label>
+                <Switch checked={photosTaken} onCheckedChange={setPhotosTaken} />
+              </div>
+              <div className="flex items-center justify-between min-h-[44px] py-2">
+                <Label className="text-sm">ביקשתי טיוטת חוזה</Label>
+                <Switch checked={draftContractRequested} onCheckedChange={setDraftContractRequested} />
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+
+        {/* Sticky save button */}
+        <div className="fixed bottom-16 left-0 right-0 p-4 bg-background/95 backdrop-blur border-t border-border z-30 lg:static lg:border-0 lg:bg-transparent lg:backdrop-blur-none lg:p-0 lg:mt-4">
+          <Button type="submit" className="w-full h-12 text-base" disabled={loading}>
+            {loading ? "שומר..." : "שמור ביקור"}
+          </Button>
+        </div>
       </form>
     </div>
   );
