@@ -73,6 +73,15 @@ const PropertyEdit = () => {
       toast.success("הנכס עודכן בהצלחה!");
       queryClient.invalidateQueries({ queryKey: ["property", id] });
       queryClient.invalidateQueries({ queryKey: ["properties"] });
+
+      // Re-geocode if address changed
+      const addressChanged = property?.address !== form.address || property?.city !== form.city;
+      if (addressChanged && (form.address || form.city)) {
+        supabase.functions.invoke("geocode-address", {
+          body: { propertyId: id, address: form.address, city: form.city },
+        }).catch(() => {});
+      }
+
       navigate(`/properties/${id}`);
     }
     setSaving(false);
