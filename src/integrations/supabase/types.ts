@@ -486,6 +486,198 @@ export type Database = {
           },
         ]
       }
+      property_field_definitions: {
+        Row: {
+          affects_scoring: boolean
+          category: string
+          created_at: string
+          field_type: string
+          id: string
+          is_active: boolean
+          is_builtin: boolean
+          is_comparable: boolean
+          is_filterable: boolean
+          is_required: boolean
+          is_visible: boolean
+          key_name: string
+          label_he: string
+          options_json: Json | null
+          order_index: number
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          affects_scoring?: boolean
+          category?: string
+          created_at?: string
+          field_type?: string
+          id?: string
+          is_active?: boolean
+          is_builtin?: boolean
+          is_comparable?: boolean
+          is_filterable?: boolean
+          is_required?: boolean
+          is_visible?: boolean
+          key_name: string
+          label_he: string
+          options_json?: Json | null
+          order_index?: number
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          affects_scoring?: boolean
+          category?: string
+          created_at?: string
+          field_type?: string
+          id?: string
+          is_active?: boolean
+          is_builtin?: boolean
+          is_comparable?: boolean
+          is_filterable?: boolean
+          is_required?: boolean
+          is_visible?: boolean
+          key_name?: string
+          label_he?: string
+          options_json?: Json | null
+          order_index?: number
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_field_definitions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      property_field_values: {
+        Row: {
+          created_at: string
+          field_definition_id: string
+          id: string
+          property_id: string
+          updated_at: string
+          value_boolean: boolean | null
+          value_date: string | null
+          value_json: Json | null
+          value_number: number | null
+          value_text: string | null
+        }
+        Insert: {
+          created_at?: string
+          field_definition_id: string
+          id?: string
+          property_id: string
+          updated_at?: string
+          value_boolean?: boolean | null
+          value_date?: string | null
+          value_json?: Json | null
+          value_number?: number | null
+          value_text?: string | null
+        }
+        Update: {
+          created_at?: string
+          field_definition_id?: string
+          id?: string
+          property_id?: string
+          updated_at?: string
+          value_boolean?: boolean | null
+          value_date?: string | null
+          value_json?: Json | null
+          value_number?: number | null
+          value_text?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_field_values_field_definition_id_fkey"
+            columns: ["field_definition_id"]
+            isOneToOne: false
+            referencedRelation: "property_field_definitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_field_values_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      property_media: {
+        Row: {
+          caption: string | null
+          created_at: string
+          file_name: string
+          file_path: string
+          file_size: number | null
+          id: string
+          is_cover: boolean
+          mime_type: string
+          order_index: number
+          property_id: string
+          uploaded_by: string | null
+          visit_id: string | null
+          workspace_id: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          file_name: string
+          file_path: string
+          file_size?: number | null
+          id?: string
+          is_cover?: boolean
+          mime_type: string
+          order_index?: number
+          property_id: string
+          uploaded_by?: string | null
+          visit_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number | null
+          id?: string
+          is_cover?: boolean
+          mime_type?: string
+          order_index?: number
+          property_id?: string
+          uploaded_by?: string | null
+          visit_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_media_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_media_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_media_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       property_questions: {
         Row: {
           answer_text: string | null
