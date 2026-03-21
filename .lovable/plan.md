@@ -1,32 +1,32 @@
 
 
-# Fix: Missing `on_auth_user_created` Trigger
+# Add Google Maps API Key to Frontend
 
-## Root Cause
+## What's Needed
+The Google Maps API key (`AIzaSyBuNCNnwYAqCvXfRmFvL76DUaHV3FUxieQ`) is a **publishable client-side key** (domain-restricted). It needs to be available at build time as `VITE_GOOGLE_MAPS_API_KEY` for the map to load.
 
-The trigger `on_auth_user_created` (which fires `handle_new_user()` on new signups) was created in migration `20260321190734` but the later migration `20260321191947` replaced the function without re-creating the trigger on `auth.users`. The trigger is now missing from the database entirely.
+## Current State
+- `SearchMap.tsx` reads `import.meta.env.VITE_GOOGLE_MAPS_API_KEY` — currently empty, so the map shows "מפתח Google Maps לא הוגדר"
+- The edge function `geocode-address` already uses the server-side `GOOGLE_MAPS_API_KEY` secret (already configured) for geocoding — this is secure and stays as-is
 
-This means:
-- New signups → no workspace, no profile, no workspace_members, no preferences created
-- `useWorkspace` returns `null` → "לא נמצא מרחב עבודה" error everywhere
-- Settings page shows "טוען..." forever (workspace_preferences query never returns data)
+## Plan
 
-## Fix
-
-### Database Migration
-Create a new migration that re-attaches the trigger:
-
-```sql
-CREATE OR REPLACE TRIGGER on_auth_user_created
-  AFTER INSERT ON auth.users
-  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+### 1. Store the key in `src/lib/constants.ts`
+Since this is a **public, domain-restricted** API key, it's safe to store directly in the codebase. Add:
+```typescript
+export const GOOGLE_MAPS_API_KEY = "AIzaSyBuNCNnwYAqCvXfRmFvL76DUaHV3FUxieQ";
 ```
 
-This is the only change needed. The function `handle_new_user()` already exists and is correct.
+### 2. Update `SearchMap.tsx`
+Import the key from constants instead of reading from `import.meta.env`:
+```typescript
+import { GOOGLE_MAPS_API_KEY } from "@/lib/constants";
+const GOOGLE_MAPS_KEY = GOOGLE_MAPS_API_KEY;
+```
 
-### Manual fix for the existing user
-The existing user (d60bcfa9...) already has workspace data from when the trigger briefly existed, so no data repair is needed for them. Any new users created while the trigger was missing would need workspace data created manually, but based on the auth logs only this one user signed up.
+No other changes needed. The geocoding edge function already works server-side with its own secret.
 
-## Files
-- New database migration only (no code changes)
+## Files to Modify
+- `src/lib/constants.ts` — add the API key
+- `src/pages/SearchMap.tsx` — import from constants
 
