@@ -124,7 +124,7 @@ const Dashboard = () => {
           <CardContent className="p-8 text-center space-y-4">
             <Building2 className="w-14 h-14 mx-auto text-muted-foreground/30" />
             <div>
-              <p className="text-lg font-semibold text-foreground">עדיין אין נכסים</p>
+              <p className="text-lg font-semibold text-foreground">עדיין לא הוספת נכסים ל־LucidRent</p>
               <p className="text-sm text-muted-foreground mt-1">הוסיפו את הדירות שאתם בודקים ותתחילו לנהל את החיפוש</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
