@@ -135,7 +135,6 @@ const PropertyEdit = () => {
             <div className="space-y-1"><Label>חדרי שינה</Label><Input type="number" value={numVal("bedrooms")} onChange={e => set("bedrooms", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
             <div className="space-y-1"><Label>חדרי רחצה</Label><Input type="number" value={numVal("bathrooms")} onChange={e => set("bathrooms", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
             <div className="space-y-1"><Label>שטח (מ"ר)</Label><Input type="number" value={numVal("size_sqm")} onChange={e => set("size_sqm", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
-            <div className="space-y-1"><Label>מרפסת (מ"ר)</Label><Input type="number" value={numVal("balcony_sqm")} onChange={e => set("balcony_sqm", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
             <div className="space-y-1"><Label>קומה</Label><Input type="number" value={numVal("floor")} onChange={e => set("floor", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
             <div className="space-y-1"><Label>סה"כ קומות</Label><Input type="number" value={numVal("total_floors_in_building")} onChange={e => set("total_floors_in_building", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
             <div className="space-y-1"><Label>תאריך כניסה</Label><Input type="date" value={form.entry_date ?? ""} onChange={e => set("entry_date", e.target.value || null)} dir="ltr" /></div>
