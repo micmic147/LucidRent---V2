@@ -121,10 +121,11 @@ const PropertyDetail = () => {
 
       {/* Tabs */}
       <Tabs defaultValue="overview" dir="rtl">
-        <TabsList className="w-full grid grid-cols-4 lg:grid-cols-8">
+        <TabsList className="w-full grid grid-cols-5 lg:grid-cols-9">
           <TabsTrigger value="overview">סקירה</TabsTrigger>
           <TabsTrigger value="details">פרטים</TabsTrigger>
           <TabsTrigger value="financials">פיננסי</TabsTrigger>
+          <TabsTrigger value="media">תמונות</TabsTrigger>
           <TabsTrigger value="visits">ביקורים</TabsTrigger>
           <TabsTrigger value="questions" className="hidden lg:flex">שאלות</TabsTrigger>
           <TabsTrigger value="flags" className="hidden lg:flex">דגלים</TabsTrigger>

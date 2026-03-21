@@ -72,8 +72,13 @@ const PropertyEdit = () => {
       toast.error("שגיאה בשמירה");
     } else {
       toast.success("הנכס עודכן בהצלחה!");
+      // Save custom field values
+      if ((window as any).__saveCustomFields) {
+        await (window as any).__saveCustomFields();
+      }
       queryClient.invalidateQueries({ queryKey: ["property", id] });
       queryClient.invalidateQueries({ queryKey: ["properties"] });
+      queryClient.invalidateQueries({ queryKey: ["field-values", id] });
 
       // Re-geocode if address changed
       const addressChanged = property?.address !== form.address || property?.city !== form.city;
