@@ -83,10 +83,16 @@ const Contacts = () => {
       {isLoading && <p className="text-center text-muted-foreground py-8">טוען...</p>}
 
       {!isLoading && contacts?.length === 0 && (
-        <Card className="border-dashed">
-          <CardContent className="p-8 text-center">
-            <Users className="w-12 h-12 mx-auto text-muted-foreground/40 mb-3" />
-            <p className="text-muted-foreground">אין אנשי קשר עדיין</p>
+        <Card className="border-dashed border-2">
+          <CardContent className="p-8 text-center space-y-3">
+            <Users className="w-12 h-12 mx-auto text-muted-foreground/30" />
+            <div>
+              <p className="text-lg font-semibold text-foreground">אין אנשי קשר עדיין</p>
+              <p className="text-sm text-muted-foreground mt-1">הוסיפו מתווכים, בעלי דירות ואנשי קשר רלוונטיים לחיפוש</p>
+            </div>
+            <Button size="sm" onClick={() => setOpen(true)} className="gap-1">
+              <Plus className="w-4 h-4" />הוסף איש קשר
+            </Button>
           </CardContent>
         </Card>
       )}

@@ -11,6 +11,7 @@ import {
   Plus, Building2, AlertTriangle, DollarSign, Star, Calendar,
   ClipboardList, TrendingUp, Eye, HelpCircle, Settings, ArrowLeft
 } from "lucide-react";
+import { allStatuses, budgetBadgeClass as budgetBadgeClassFn, budgetLabel as budgetLabelFn } from "@/lib/constants";
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -106,10 +107,9 @@ const Dashboard = () => {
   const recent = all.slice(0, 5);
 
   const budgetBadge = (status: string | null) => {
-    if (status === "במסגרת התקציב") return <Badge className="bg-success/10 text-success border-success/20 text-xs">במסגרת</Badge>;
-    if (status === "גבולי") return <Badge className="bg-warning/10 text-warning border-warning/20 text-xs">גבולי</Badge>;
-    if (status === "מעל התקציב") return <Badge className="bg-destructive/10 text-destructive border-destructive/20 text-xs">מעל</Badge>;
-    return null;
+    const label = budgetLabelFn(status);
+    if (!label) return null;
+    return <Badge variant="outline" className={`${budgetBadgeClassFn(status)} text-xs`}>{label}</Badge>;
   };
 
   // Empty state
@@ -124,7 +124,7 @@ const Dashboard = () => {
           <CardContent className="p-8 text-center space-y-4">
             <Building2 className="w-14 h-14 mx-auto text-muted-foreground/30" />
             <div>
-              <p className="text-lg font-semibold text-foreground">עדיין אין נכסים</p>
+              <p className="text-lg font-semibold text-foreground">עדיין לא הוספת נכסים ל־LucidRent</p>
               <p className="text-sm text-muted-foreground mt-1">הוסיפו את הדירות שאתם בודקים ותתחילו לנהל את החיפוש</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
@@ -280,7 +280,7 @@ const Dashboard = () => {
             <Progress value={activeCount > 0 ? (withVisits / activeCount) * 100 : 0} className="h-1.5" />
           </div>
           <div className="flex flex-wrap gap-1.5 text-xs">
-            {["חדש", "ליצירת קשר", "ביקור נקבע", "בוקר", "בבדיקה", "במשא ומתן", "מועמד מוביל", "נחתם", "נדחה"].map(status => {
+            {allStatuses.map(status => {
               const count = all.filter(p => p.status === status).length;
               if (count === 0) return null;
               return (

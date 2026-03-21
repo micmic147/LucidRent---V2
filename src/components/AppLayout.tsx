@@ -1,6 +1,7 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Building2, User, Users, Settings, GitCompare } from "lucide-react";
+import { LayoutDashboard, Building2, Users, Settings, GitCompare } from "lucide-react";
 import { cn } from "@/lib/utils";
+import logo from "@/assets/logo.png";
 
 const navItems = [
   { path: "/", label: "ראשי", icon: LayoutDashboard },
@@ -21,9 +22,23 @@ const AppLayout = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <main className="flex-1 pb-20 px-4 pt-6 max-w-4xl mx-auto w-full">
+      {/* Top brand bar */}
+      <header className="sticky top-0 z-50 bg-card border-b border-border">
+        <div className="max-w-4xl mx-auto flex items-center justify-between h-12 px-4">
+          <div
+            className="flex items-center gap-2 cursor-pointer"
+            onClick={() => navigate("/")}
+          >
+            <img src={logo} alt="LucidRent" className="h-7 w-auto" />
+            <span className="text-base font-bold text-foreground tracking-tight">LucidRent</span>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1 pb-20 px-4 pt-5 max-w-4xl mx-auto w-full">
         <Outlet />
       </main>
+
       <nav className="fixed bottom-0 inset-x-0 bg-card border-t border-border shadow-lg z-50">
         <div className="max-w-4xl mx-auto flex justify-around items-center h-16">
           {navItems.map((item) => {

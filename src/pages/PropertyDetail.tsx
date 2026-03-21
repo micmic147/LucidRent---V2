@@ -15,25 +15,7 @@ import PropertyQuestionsTab from "@/components/property/PropertyQuestionsTab";
 import PropertyRedFlagsTab from "@/components/property/PropertyRedFlagsTab";
 import PropertyRatingsTab from "@/components/property/PropertyRatingsTab";
 import PropertyDecisionTab from "@/components/property/PropertyDecisionTab";
-
-const statusColors: Record<string, string> = {
-  "חדש": "bg-primary/10 text-primary border-primary/20",
-  "ליצירת קשר": "bg-warning/10 text-warning border-warning/20",
-  "ביקור נקבע": "bg-accent/10 text-accent border-accent/20",
-  "בוקר": "bg-accent/10 text-accent border-accent/20",
-  "בבדיקה": "bg-primary/10 text-primary border-primary/20",
-  "במשא ומתן": "bg-warning/10 text-warning border-warning/20",
-  "מועמד מוביל": "bg-success/10 text-success border-success/20",
-  "נחתם": "bg-success/10 text-success border-success/20",
-  "נדחה": "bg-destructive/10 text-destructive border-destructive/20",
-};
-
-const budgetBadgeClass = (status: string | null) => {
-  if (!status) return "";
-  if (status === "במסגרת התקציב") return "text-success border-success/30 bg-success/5";
-  if (status === "גבולי") return "text-warning border-warning/30 bg-warning/5";
-  return "text-destructive border-destructive/30 bg-destructive/5";
-};
+import { statusColors, budgetBadgeClass } from "@/lib/constants";
 
 const PropertyDetail = () => {
   const { id } = useParams<{ id: string }>();
