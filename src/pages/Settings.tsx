@@ -330,9 +330,11 @@ const Settings = () => {
         </CardContent>
       </Card>
 
-      <Button onClick={handleSave} className="w-full h-12 text-base" disabled={saving}>
-        {saving ? "שומר..." : "שמור הגדרות"}
-      </Button>
+      <div className="sticky bottom-20 z-10 bg-background/95 backdrop-blur-sm py-3 -mx-4 px-4 border-t border-border/50">
+        <Button onClick={handleSave} className="w-full h-12 text-base" disabled={saving}>
+          {saving ? "שומר..." : "שמור הגדרות"}
+        </Button>
+      </div>
     </div>
   );
 };

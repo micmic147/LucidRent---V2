@@ -43,6 +43,9 @@ const Profile = () => {
     enabled: !!profile?.workspace_id,
   });
 
+  const isLoading = !user;
+  if (isLoading) return <ProfileSkeleton />;
+
   return (
     <div className="space-y-4 animate-slide-up">
       <h1 className="text-xl font-bold">פרופיל</h1>

@@ -1,19 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Info } from "lucide-react";
-
-interface Props {
-  property: any;
-}
-
-const fmt = (val: number | null) => val != null ? `₪${Number(val).toLocaleString()}` : "—";
-
-const budgetBadgeClass = (status: string | null) => {
-  if (!status) return "";
-  if (status === "במסגרת התקציב") return "text-success border-success/30";
-  if (status === "גבולי") return "text-warning border-warning/30";
-  return "text-destructive border-destructive/30";
-};
+import { budgetBadgeClass } from "@/lib/constants";
 
 const PropertyFinancialsTab = ({ property }: Props) => {
   return (
