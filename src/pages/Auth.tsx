@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Home } from "lucide-react";
+import { translateAuthError } from "@/lib/constants";
+import logo from "@/assets/logo.png";
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -24,7 +25,7 @@ const Auth = () => {
 
     if (isLogin) {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) setError(error.message);
+      if (error) setError(translateAuthError(error.message));
       else navigate("/");
     } else {
       const { error } = await supabase.auth.signUp({
@@ -32,7 +33,7 @@ const Auth = () => {
         password,
         options: { data: { display_name: displayName } },
       });
-      if (error) setError(error.message);
+      if (error) setError(translateAuthError(error.message));
       else setSignupSuccess(true);
     }
 
@@ -43,21 +44,23 @@ const Auth = () => {
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md animate-slide-up">
         <CardHeader className="text-center space-y-2">
-          <div className="mx-auto w-12 h-12 rounded-xl bg-primary flex items-center justify-center mb-2">
-            <Home className="w-6 h-6 text-primary-foreground" />
+          <div className="mx-auto mb-2">
+            <img src={logo} alt="LucidRent" className="h-14 w-auto mx-auto" />
           </div>
           <CardTitle className="text-2xl font-bold">
             {isLogin ? "התחברות" : "הרשמה"}
           </CardTitle>
           <CardDescription>
-            {isLogin ? "ברוכים הבאים למנוע ההחלטות לשוכרים" : "צרו חשבון חדש והתחילו לחפש דירה"}
+            {isLogin
+              ? "ברוכים הבאים ל־LucidRent"
+              : "צרו חשבון חדש והתחילו לנהל את חיפוש הדירה"}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {signupSuccess ? (
             <div className="text-center space-y-3 py-4">
               <div className="mx-auto w-12 h-12 rounded-full bg-success/10 flex items-center justify-center">
-                <Home className="w-6 h-6 text-success" />
+                <svg className="w-6 h-6 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
               </div>
               <p className="text-lg font-semibold">ההרשמה הושלמה!</p>
               <p className="text-sm text-muted-foreground">בדקו את האימייל שלכם לאימות החשבון</p>
