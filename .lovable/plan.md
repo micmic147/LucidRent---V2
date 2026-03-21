@@ -1,31 +1,30 @@
 
 
-# Add Loading Skeletons to Dashboard & Properties + End-to-End Testing
+# Root Cause Found: Property Insert Fails Due to Status Check Constraint
 
-## Changes
+## The Problem
+The `properties` table has a **CHECK constraint** (`properties_status_check`) that only allows these English values for `status`:
+```
+'new', 'visited', 'applied', 'rejected', 'accepted'
+```
 
-### 1. Dashboard Loading Skeleton — `src/pages/Dashboard.tsx`
-- Destructure `isLoading` from the properties query
-- When `isLoading` is true, render a skeleton layout that mirrors the dashboard structure:
-  - Skeleton header bar (greeting + button)
-  - 6 skeleton stat cards in a grid (matching the summary strip)
-  - 3 skeleton property cards (matching top candidates)
-- Use the existing `Skeleton` component from `src/components/ui/skeleton.tsx`
+But `AddProperty.tsx` line 79 inserts `status: "חדש"` (Hebrew), which **always violates** this constraint. Every property insert fails.
 
-### 2. Properties Loading Skeleton — `src/pages/Properties.tsx`
-- Replace the plain `"טוען..."` text (line 109) with skeleton cards:
-  - 4 skeleton property cards matching the property card layout (title line, address line, badges)
-- Keep the filters visible above the skeletons (they're already rendered before the loading check)
+Additionally, there are **duplicate triggers** (`on_property_created` and `trg_auto_create_property_questions`) that both call `auto_create_property_questions`, causing duplicate question rows. This should be cleaned up.
 
-### 3. End-to-End Verification
-After implementing skeletons, test the full flow:
-- Sign up with a new user
-- Verify workspace is created
-- Add a property
-- Check Settings page loads
-- Navigate between screens
+## Fix
 
-## Files to Modify
-- `src/pages/Dashboard.tsx` — add isLoading destructuring + skeleton UI
-- `src/pages/Properties.tsx` — replace line 109 text with skeleton cards
+### 1. `src/pages/AddProperty.tsx`
+Change line 79 from `status: "חדש"` to `status: "new"`.
+
+### 2. Database migration
+Drop the duplicate trigger `trg_auto_create_property_questions` (keep `on_property_created`).
+
+### 3. Audit other files
+Check all property status references across the codebase to ensure they use the English enum values consistently, and map to Hebrew only in the UI display layer.
+
+## Files to modify
+- `src/pages/AddProperty.tsx` — fix status value
+- Migration — drop duplicate trigger
+- Any other files that write Hebrew status values to the DB
 
