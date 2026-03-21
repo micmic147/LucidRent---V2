@@ -145,6 +145,9 @@ const PropertyEdit = () => {
       {/* Features */}
       <PropertyFeaturesSection form={form} set={set} numVal={numVal} boolVal={boolVal} />
 
+      {/* Custom Fields */}
+      {id && <CustomFieldsSection propertyId={id} />}
+
       {/* Ratings */}
       <Card>
         <CardHeader><CardTitle className="text-base">דירוגי מצב ואיכות (1-5)</CardTitle></CardHeader>
