@@ -1,5 +1,5 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Building2, Users, Settings, GitCompare, MapPin } from "lucide-react";
+import { LayoutDashboard, Building2, Users, Settings, GitCompare, MapPin, Mail, Linkedin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
@@ -65,6 +65,31 @@ const AppLayout = () => {
         <main className="flex-1 pb-20 px-4 pt-5 max-w-4xl mx-auto w-full">
           <Outlet />
         </main>
+
+        {/* Footer */}
+        <footer className="border-t border-border bg-card/50 pb-20" dir="rtl">
+          <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between text-xs text-muted-foreground">
+            <span>© {new Date().getFullYear()} כל הזכויות שמורות, LucidRent Maps</span>
+            <div className="flex items-center gap-2">
+              <a
+                href="mailto:michaelpalmor@gmail.com"
+                className="hover:text-foreground transition-colors p-1 rounded-md"
+                title="שלח אימייל"
+              >
+                <Mail className="w-4 h-4" />
+              </a>
+              <a
+                href="https://www.linkedin.com/in/michaelpalmor/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-foreground transition-colors p-1 rounded-md"
+                title="LinkedIn"
+              >
+                <Linkedin className="w-4 h-4" />
+              </a>
+            </div>
+          </div>
+        </footer>
 
         <nav className="fixed bottom-0 inset-x-0 bg-card border-t border-border shadow-lg z-50">
           <div className="max-w-4xl mx-auto flex justify-around items-center h-16">
