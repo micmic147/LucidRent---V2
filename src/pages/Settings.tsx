@@ -26,7 +26,7 @@ const weightLabels: Record<string, string> = {
 };
 
 const Settings = () => {
-  const { workspaceId } = useWorkspace();
+  const { workspaceId } = useWorkspaceContext();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);

@@ -18,7 +18,7 @@ import { toast } from "sonner";
 const VisitForm = () => {
   const { id: propertyId } = useParams<{ id: string }>();
   const { user } = useAuth();
-  const { workspaceId } = useWorkspace();
+  const { workspaceId } = useWorkspaceContext();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 

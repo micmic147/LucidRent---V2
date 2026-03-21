@@ -34,7 +34,7 @@ const sortOptions = [
 ];
 
 const Properties = () => {
-  const { workspaceId } = useWorkspace();
+  const { workspaceId } = useWorkspaceContext();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");

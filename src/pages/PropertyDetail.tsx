@@ -20,7 +20,7 @@ import { statusColors, budgetBadgeClass } from "@/lib/constants";
 const PropertyDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { workspaceId } = useWorkspace();
+  const { workspaceId } = useWorkspaceContext();
 
   const { data: property, isLoading } = useQuery({
     queryKey: ["property", id],

@@ -17,7 +17,7 @@ import { computeAllScores } from "@/lib/scoring";
 const PropertyEdit = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { workspaceId } = useWorkspace();
+  const { workspaceId } = useWorkspaceContext();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<any>(null);

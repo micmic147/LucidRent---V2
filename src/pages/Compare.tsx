@@ -11,7 +11,7 @@ import { GitCompare, AlertTriangle, Star, TrendingDown, HelpCircle, CheckCircle2
 type Property = Record<string, any>;
 
 const Compare = () => {
-  const { workspaceId } = useWorkspace();
+  const { workspaceId } = useWorkspaceContext();
   const { user } = useAuth();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 

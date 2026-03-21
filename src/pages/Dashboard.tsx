@@ -15,7 +15,7 @@ import { allStatuses, budgetBadgeClass as budgetBadgeClassFn, budgetLabel as bud
 
 const Dashboard = () => {
   const { user } = useAuth();
-  const { workspaceId } = useWorkspace();
+  const { workspaceId } = useWorkspaceContext();
   const navigate = useNavigate();
 
   const { data: profile } = useQuery({

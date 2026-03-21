@@ -12,7 +12,7 @@ import { Plus, Users, Phone, Mail } from "lucide-react";
 import { toast } from "sonner";
 
 const Contacts = () => {
-  const { workspaceId } = useWorkspace();
+  const { workspaceId } = useWorkspaceContext();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
