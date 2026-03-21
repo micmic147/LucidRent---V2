@@ -121,6 +121,7 @@ const Auth = () => {
               {isLogin ? "אין לכם חשבון? הירשמו כאן" : "כבר יש לכם חשבון? התחברו"}
             </button>
           </div>
+          )}
         </CardContent>
       </Card>
     </div>

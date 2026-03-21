@@ -269,8 +269,8 @@ const Compare = () => {
                   </td>
                 </tr>
                 {uniqueRaterIds.map(userId => (
-                  <>
-                    <tr key={`${userId}-gut`} className="border-b border-border/50">
+                  <Fragment key={userId}>
+                    <tr className="border-b border-border/50">
                       <td className="p-2 text-muted-foreground text-xs sticky right-0 bg-background z-10">
                         תחושת בטן ({getUserName(userId)})
                       </td>
@@ -283,7 +283,7 @@ const Compare = () => {
                         );
                       })}
                     </tr>
-                    <tr key={`${userId}-sign`} className="border-b border-border/50">
+                    <tr className="border-b border-border/50">
                       <td className="p-2 text-muted-foreground text-xs sticky right-0 bg-background z-10">
                         חותם/ת היום? ({getUserName(userId)})
                       </td>
@@ -298,7 +298,7 @@ const Compare = () => {
                         );
                       })}
                     </tr>
-                  </>
+                  </Fragment>
                 ))}
               </tbody>
             )}
