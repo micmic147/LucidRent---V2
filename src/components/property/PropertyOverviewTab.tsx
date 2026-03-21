@@ -63,11 +63,7 @@ const PropertyOverviewTab = ({ property, workspaceId }: Props) => {
             </div>
             <div className="flex flex-col gap-1.5 items-end">
               {property.within_budget_status && (
-                <Badge variant="outline" className={
-                  property.within_budget_status === "במסגרת התקציב" ? "text-success border-success/30" :
-                  property.within_budget_status === "גבולי" ? "text-warning border-warning/30" :
-                  "text-destructive border-destructive/30"
-                }>
+                <Badge variant="outline" className={budgetBadgeClass(property.within_budget_status)}>
                   {property.within_budget_status}
                 </Badge>
               )}
