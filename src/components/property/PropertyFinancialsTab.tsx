@@ -3,6 +3,12 @@ import { Badge } from "@/components/ui/badge";
 import { Info } from "lucide-react";
 import { budgetBadgeClass } from "@/lib/constants";
 
+interface Props {
+  property: any;
+}
+
+const fmt = (val: number | null) => val != null ? `₪${Number(val).toLocaleString()}` : "—";
+
 const PropertyFinancialsTab = ({ property }: Props) => {
   return (
     <div className="space-y-4">
