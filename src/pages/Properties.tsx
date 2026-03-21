@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { supabase } from "@/integrations/supabase/client";
@@ -5,19 +6,48 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Building2, MapPin } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Plus, Building2, MapPin, Search, AlertTriangle } from "lucide-react";
 
-const statusMap: Record<string, { label: string; className: string }> = {
-  new: { label: "חדש", className: "bg-primary/10 text-primary border-primary/20" },
-  visited: { label: "בוקר", className: "bg-accent/10 text-accent border-accent/20" },
-  applied: { label: "הוגשה בקשה", className: "bg-warning/10 text-warning border-warning/20" },
-  rejected: { label: "נדחה", className: "bg-destructive/10 text-destructive border-destructive/20" },
-  accepted: { label: "התקבל!", className: "bg-success/10 text-success border-success/20" },
+const statusOptions = [
+  { value: "all", label: "כל הסטטוסים" },
+  { value: "חדש", label: "חדש" },
+  { value: "ליצירת קשר", label: "ליצירת קשר" },
+  { value: "ביקור נקבע", label: "ביקור נקבע" },
+  { value: "בוקר", label: "בוקר" },
+  { value: "בבדיקה", label: "בבדיקה" },
+  { value: "במשא ומתן", label: "במשא ומתן" },
+  { value: "מועמד מוביל", label: "מועמד מוביל" },
+  { value: "נחתם", label: "נחתם" },
+  { value: "נדחה", label: "נדחה" },
+];
+
+const statusColors: Record<string, string> = {
+  "חדש": "bg-primary/10 text-primary border-primary/20",
+  "ליצירת קשר": "bg-warning/10 text-warning border-warning/20",
+  "ביקור נקבע": "bg-accent/10 text-accent border-accent/20",
+  "בוקר": "bg-accent/10 text-accent border-accent/20",
+  "בבדיקה": "bg-primary/10 text-primary border-primary/20",
+  "במשא ומתן": "bg-warning/10 text-warning border-warning/20",
+  "מועמד מוביל": "bg-success/10 text-success border-success/20",
+  "נחתם": "bg-success/10 text-success border-success/20",
+  "נדחה": "bg-destructive/10 text-destructive border-destructive/20",
 };
+
+const sortOptions = [
+  { value: "newest", label: "חדש ביותר" },
+  { value: "rent_asc", label: "שכירות ↑" },
+  { value: "rent_desc", label: "שכירות ↓" },
+  { value: "score", label: "ציון ↓" },
+];
 
 const Properties = () => {
   const { workspaceId } = useWorkspace();
   const navigate = useNavigate();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("newest");
 
   const { data: properties, isLoading } = useQuery({
     queryKey: ["properties", workspaceId],
@@ -32,51 +62,108 @@ const Properties = () => {
     enabled: !!workspaceId,
   });
 
+  let filtered = (properties ?? [])
+    .filter((p) => statusFilter === "all" || p.status === statusFilter)
+    .filter((p) => {
+      if (!search) return true;
+      const s = search.toLowerCase();
+      return (p.title?.toLowerCase().includes(s) || p.address?.toLowerCase().includes(s) || p.city?.toLowerCase().includes(s));
+    });
+
+  filtered = [...filtered].sort((a, b) => {
+    switch (sortBy) {
+      case "rent_asc": return (a.monthly_rent ?? Infinity) - (b.monthly_rent ?? Infinity);
+      case "rent_desc": return (b.monthly_rent ?? 0) - (a.monthly_rent ?? 0);
+      case "score": return (b.final_match_score ?? 0) - (a.final_match_score ?? 0);
+      default: return 0;
+    }
+  });
+
   return (
     <div className="space-y-4 animate-slide-up">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">הנכסים שלי</h1>
+        <h1 className="text-xl font-bold">נכסים</h1>
         <Button size="sm" onClick={() => navigate("/properties/new")} className="gap-1">
           <Plus className="w-4 h-4" />
           הוסף
         </Button>
       </div>
 
+      {/* Filters */}
+      <div className="space-y-2">
+        <div className="relative">
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input placeholder="חיפוש לפי כתובת, עיר..." value={search} onChange={(e) => setSearch(e.target.value)} className="pr-9" />
+        </div>
+        <div className="flex gap-2">
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {statusOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={sortBy} onValueChange={setSortBy}>
+            <SelectTrigger className="w-[130px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {sortOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
       {isLoading && <p className="text-muted-foreground text-center py-8">טוען...</p>}
 
-      {!isLoading && properties?.length === 0 && (
+      {!isLoading && filtered.length === 0 && (
         <Card className="border-dashed">
           <CardContent className="p-8 text-center">
             <Building2 className="w-12 h-12 mx-auto text-muted-foreground/40 mb-3" />
-            <p className="text-muted-foreground">אין נכסים עדיין</p>
+            <p className="text-muted-foreground">אין נכסים{statusFilter !== "all" ? " בסטטוס זה" : " עדיין"}</p>
           </CardContent>
         </Card>
       )}
 
       <div className="space-y-3">
-        {properties?.map((property) => {
-          const status = statusMap[property.status] ?? statusMap.new;
+        {filtered.map((property) => {
+          const statusClass = statusColors[property.status] ?? statusColors["חדש"];
           return (
-            <Card key={property.id} className="cursor-pointer hover:shadow-md transition-shadow">
+            <Card
+              key={property.id}
+              className="cursor-pointer hover:shadow-md transition-shadow"
+              onClick={() => navigate(`/properties/${property.id}`)}
+            >
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="space-y-1 flex-1">
-                    <h3 className="font-semibold text-foreground">{property.title}</h3>
-                    {property.address && (
+                  <div className="space-y-1 flex-1 min-w-0">
+                    <h3 className="font-semibold text-foreground truncate">{property.title}</h3>
+                    {(property.address || property.city) && (
                       <p className="text-sm text-muted-foreground flex items-center gap-1">
-                        <MapPin className="w-3 h-3" />
-                        {property.address}
+                        <MapPin className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{property.address}{property.city ? `, ${property.city}` : ""}</span>
                       </p>
                     )}
-                    {property.asking_rent && (
-                      <p className="text-sm font-medium text-foreground">
-                        ₪{Number(property.asking_rent).toLocaleString()} / חודש
-                      </p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {property.monthly_rent && (
+                        <span className="text-sm font-medium text-foreground">₪{Number(property.monthly_rent).toLocaleString()}</span>
+                      )}
+                      {property.rooms && <span className="text-xs text-muted-foreground">{property.rooms} חד׳</span>}
+                      {property.size_sqm && <span className="text-xs text-muted-foreground">{property.size_sqm} מ"ר</span>}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <Badge variant="outline" className={statusClass}>{property.status}</Badge>
+                    {property.final_match_score != null && (
+                      <Badge variant="outline" className="font-bold">{Math.round(property.final_match_score)}</Badge>
+                    )}
+                    {(property.red_flag_count ?? 0) > 0 && (
+                      <Badge variant="outline" className="text-destructive border-destructive/30 gap-0.5">
+                        <AlertTriangle className="w-3 h-3" />{property.red_flag_count}
+                      </Badge>
                     )}
                   </div>
-                  <Badge variant="outline" className={status.className}>
-                    {status.label}
-                  </Badge>
                 </div>
               </CardContent>
             </Card>
