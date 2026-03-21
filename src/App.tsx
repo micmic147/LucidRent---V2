@@ -9,6 +9,7 @@ import Dashboard from "@/pages/Dashboard";
 import Properties from "@/pages/Properties";
 import AddProperty from "@/pages/AddProperty";
 import PropertyDetail from "@/pages/PropertyDetail";
+import PropertyEdit from "@/pages/PropertyEdit";
 import Contacts from "@/pages/Contacts";
 import Compare from "@/pages/Compare";
 import SettingsPage from "@/pages/Settings";
