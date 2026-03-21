@@ -189,12 +189,7 @@ const PropertyOverviewTab = ({ property, workspaceId }: Props) => {
           {property.next_action_due_date && (
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">תאריך יעד</span>
-            </div>
-          )}
-          {property.next_action_due_date && (
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">תאריך יעד</span>
-              <span className="font-medium">{property.next_action_due_date}</span>
+              <span className="font-medium">{new Date(property.next_action_due_date).toLocaleDateString("he-IL")}</span>
             </div>
           )}
         </CardContent>
