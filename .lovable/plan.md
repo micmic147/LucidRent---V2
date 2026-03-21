@@ -1,126 +1,104 @@
 
 
-# MVP Refinement Plan — Audit Results & Improvements
+# Upgrade Plan: Quick Add, Property Detail, Visit Form
 
-## Audit Findings
+## Current State Assessment
 
-### What's solid (keep as-is)
-- All 13 tables with proper RLS and workspace-scoped security
-- 25 Hebrew question templates + 15 red flag templates seeded
-- DB triggers: auto-create questions on property insert, auto-flag moisture on visit, handle_new_user with workspace+members+preferences
-- Quick Add Property form, Properties list with filters/sort, Visit Form with full checklist
-- Contacts CRUD, workspace_members table with roles
-- Full Hebrew RTL layout with Heebo font, bottom nav
+The 3 screens are functional but need UX refinement for production use:
 
-### Critical Gaps Found
+**Quick Add**: Works but missing neighborhood field, no "save & continue editing" option, no success animation, single submit button only.
 
-| Gap | Severity |
-|-----|----------|
-| No scoring engine — all score columns are always null | Critical |
-| No property edit capability (70+ columns can't be edited after creation) | Critical |
-| No score explanation UI (strengths/weaknesses/hard constraints) | High |
-| No manual red flag creation from templates | High |
-| No answer text input on questions (only toggle) | High |
-| No personal ratings tab (user_property_ratings) | High |
-| No decision/summary tab on property detail | High |
-| No property status editing from detail page | Medium |
-| Dashboard missing decision-support widgets | Medium |
-| Comparison lacks visual best/worst highlighting | Medium |
+**Property Detail**: Has 7 tabs with dual-row mobile layout. Missing: "פרטים בסיסיים" tab (edit-like basic details view), data completion indicator in header, status/decision quick-change from header, red flag count badge in header, stronger overview with next action visibility.
+
+**Visit Form**: Functional checklist but flat structure — all checks in one card, no sectioned grouping, no visit time field, no sticky save button, no progressive disclosure of sections.
 
 ---
 
-## Implementation Plan (6 work items)
+## Changes
 
-### 1. Scoring Engine — `src/lib/scoring.ts`
+### 1. Quick Add Property (`AddProperty.tsx`)
 
-Create a TypeScript module with pure functions:
-- `computeTrueMonthlyCost(property)` — rent + vaad + arnona/2 + electricity + water + parking
-- `computeCostPerSqm(property)` — true_monthly_cost / size_sqm  
-- `computeWithinBudgetStatus(trueCost, maxBudget)` — returns "במסגרת התקציב" / "גבולי" / "מעל התקציב"
-- `computeWinterScore(property)` — 0-100 from heating, windows, insulation, moisture, hot water, boiler, ventilation
-- `computeFamilyScore(property)` — 0-100 from mamad, elevator, steps, bathtub, bars, quiet, parks, schools, safe balcony
-- `computeRiskScore(property, redFlagCount, redFlags)` — 0-100 from flags, severity, moisture, building condition, contract flexibility
-- `computeFinalMatchScore(property, preferences)` — weighted sum using workspace preference weights
-- `getStrengths(property)` — returns Hebrew string[] of major strengths
-- `getWeaknesses(property)` — returns Hebrew string[] of major weaknesses  
-- `getHardConstraintFailures(property, preferences)` — returns Hebrew string[] of hard constraint mismatches (no mamad when required, over budget, etc.)
+- Add neighborhood (שכונה) optional field
+- Add two submit buttons: "שמירה מהירה" (→ properties list) and "שמור והמשך לעריכה" (→ edit page)
+- Add animated success state with checkmark before redirect
+- Larger touch targets (h-12 inputs on mobile)
+- Better spacing and visual grouping
+- Helper text under title: "תפסו עכשיו, תשלימו אחר כך"
 
-Scores are computed client-side and saved to the properties table on property save/edit.
+### 2. Property Detail (`PropertyDetail.tsx` + sub-components)
 
-### 2. Property Edit & Detail Enhancement
+**Header card upgrade:**
+- Add data completion percent badge
+- Add red flag count warning badge
+- Add quick status selector dropdown directly in header
+- Add next action display if set
+- Show budget status badge alongside score
 
-**New component: `PropertyEditPage.tsx`** (route `/properties/:id/edit`)
-- Full form for all 70+ property columns, organized in sections:
-  - פרטים בסיסיים (rooms, size, floor, entry date, furnished level)
-  - מאפיינים (mamad, elevator, parking, storage, bars, bathtub, AC, heating)
-  - מצב ואיכות (condition ratings, insulation, windows, boiler, light, quiet, ventilation, privacy)
-  - סביבה ומיקום (transport, parking area, main road, noise, daily convenience, park, schools, safety)
-  - פיננסי (all cost fields, contract terms, guarantee)
-  - הערות ופעולות (summary notes, next action, next action due date, decision)
-- On save: compute all scores via scoring engine, save to DB
+**Tab structure — add "פרטים" tab:**
+- Add 8th tab "פרטים" that shows key property details in read-only grouped cards (location, specs, amenities, environment) with an "ערוך" link to the edit page
+- Reorder tabs: סקירה | פרטים | פיננסי | ביקורים | שאלות | דגלים | דירוג | החלטה
 
-**Enhanced PropertyDetail tabs** — add 3 missing tabs:
-- **דירוג אישי** (`PropertyRatingsTab.tsx`) — gut feeling, daily life, family, winter (1-5 stars each), would_sign_today toggle, personal notes. Uses user_property_ratings table with upsert.
-- **סיכום והחלטה** (`PropertyDecisionTab.tsx`) — shows score breakdown with Hebrew explanations, strengths list, weaknesses list, hard-constraint failures with warning icons, budget status badge, current decision selector (להתקדם/להמתין/לוותר), status selector with all Hebrew statuses.
-- **Score explanation card** on Overview tab — visual breakdown of final_match_score showing each dimension's contribution, color-coded strengths/weaknesses.
+**Overview tab upgrade (`PropertyOverviewTab.tsx`):**
+- Add score explanation section: "למה הציון יצא כך" with short Hebrew text
+- Show next action + due date prominently
+- Show status + decision prominently
+- Consolidate score + budget + strengths/weaknesses into a single smart summary card
 
-**Add edit button** on PropertyDetail header linking to edit page.
-**Add status change** dropdown on PropertyDetail header.
+**Financials tab upgrade (`PropertyFinancialsTab.tsx`):**
+- Add budget status badge with color
+- Add visual emphasis on true_monthly_cost (larger font, highlighted)
+- Add a "tip" helper: "זו העלות החודשית האמיתית שלך"
 
-### 3. Questions & Red Flags Enhancements
+**Questions tab (`PropertyQuestionsTab.tsx`):**
+- Add stage progress indicators (e.g., "3/8 נענו")
+- Improve follow-up note input visibility
 
-**Questions tab improvements:**
-- Add inline `Input` for answer text (shown when marking as answered)
-- Add "needs follow-up" toggle per question
-- Add follow-up note input
-- Show stage labels correctly (the current code maps `phone`/`visit`/`pre_sign` — works)
+**Decision tab (`PropertyDecisionTab.tsx`):**
+- Add helper prompts: "מה עדיין חסר?", "מה הסיבה המרכזית?"
+- Show scoring explanation in Hebrew prose, not just numbers
 
-**Red flags tab improvements:**
-- Add "הוסף דגל" button that opens a dialog
-- Dialog shows list of red_flag_templates to pick from, with severity pre-filled
-- Also allow custom free-text red flag
-- Add "resolve" toggle per flag with resolved_note input
+### 3. Visit Form (`VisitForm.tsx`)
 
-### 4. Enhanced Dashboard
+**Structure into 6 collapsible sections:**
+1. פרטי ביקור (date, time, type, impression, notes)
+2. בדיקות מים ואינסטלציה (water pressure, toilet, hot water)
+3. חלונות, בידוד ואוורור (windows, ventilation, insulation feel)
+4. חשמל, מיזוג וקליטה (AC, cell reception)
+5. רעש, רטיבות וסיכונים (noise, moisture, mamad, smoke detector)
+6. המשך תהליך (photos, draft contract, summary notes)
 
-Add these widgets to Dashboard:
-- **דירות ללא ביקור** — properties with 0 visits (query visits table grouped by property)
-- **חסרות מידע** — properties with data_completion_percent < 50 (computed by scoring engine)
-- **פעולות המשך קרובות** — properties with next_action_due_date approaching (within 7 days)
-- Keep existing: total properties, top candidates, over-budget, risky, recent activity
+**UX improvements:**
+- Add visit_time field
+- Add Collapsible sections (Accordion) — each section expandable/collapsible
+- Sticky save button at bottom on mobile (fixed position)
+- Moisture found → prominent red warning + notes field auto-opens
+- Larger toggle touch targets
+- Add a "suggest status change" toast after save: "רוצה לעדכן את הסטטוס ל'בבדיקה'?"
 
-### 5. Comparison View Enhancement
+### 4. New Component: `PropertyBasicDetailsTab.tsx`
 
-- Add visual highlighting: green background for best value per row, red for worst
-- Add budget status row and hard-constraint failure markers (⚠️ icon)
-- Add personal ratings row (if available)
-- Show within_budget_status as colored badge per property
+Read-only view of property details grouped into:
+- מיקום (address, city, neighborhood, floor)
+- מפרט (rooms, bedrooms, bathrooms, size, balcony)
+- מאפיינים (mamad, elevator, parking, storage, AC, heating, etc.)
+- סביבה (transport, parks, schools, noise)
+- מצב (condition ratings, insulation, windows)
 
-### 6. Collaboration Foundation on Settings/Profile
-
-- Add "הזמן שותף" section to Settings page with email input
-- Insert into workspace_members with invitation_status='pending'
-- Show current workspace members list on Settings page
-- Note: actual email sending is Phase 2, but the data structure works now
+Each section is a Card with clean grid layout. "ערוך פרטים" button links to edit page.
 
 ---
 
 ## Files to Create
-- `src/lib/scoring.ts` — scoring engine
-- `src/pages/PropertyEdit.tsx` — full property edit form
-- `src/components/property/PropertyRatingsTab.tsx` — personal ratings
-- `src/components/property/PropertyDecisionTab.tsx` — decision summary + score explanation
+- `src/components/property/PropertyBasicDetailsTab.tsx`
 
 ## Files to Modify
-- `src/App.tsx` — add PropertyEdit route
-- `src/pages/PropertyDetail.tsx` — add tabs, edit button, status dropdown
-- `src/components/property/PropertyOverviewTab.tsx` — add score explanation card
-- `src/components/property/PropertyQuestionsTab.tsx` — add answer input, follow-up
-- `src/components/property/PropertyRedFlagsTab.tsx` — add manual flag creation, resolve
-- `src/pages/Dashboard.tsx` — add decision-support widgets
-- `src/pages/Compare.tsx` — add visual highlighting
-- `src/pages/Settings.tsx` — add invite member section
+- `src/pages/AddProperty.tsx` — 2-button flow, neighborhood, helper text, larger inputs
+- `src/pages/PropertyDetail.tsx` — enhanced header, 8 tabs, badges
+- `src/pages/VisitForm.tsx` — 6 accordion sections, time field, sticky save, status suggestion
+- `src/components/property/PropertyOverviewTab.tsx` — smart summary card with scoring explanation
+- `src/components/property/PropertyFinancialsTab.tsx` — budget badge, visual emphasis
+- `src/components/property/PropertyDecisionTab.tsx` — helper prompts, prose explanation
+- `src/components/property/PropertyQuestionsTab.tsx` — stage progress indicators
 
 ## No schema changes needed
-All tables and columns already exist. This is purely a frontend/logic pass.
 
