@@ -208,13 +208,13 @@ const PropertyEdit = () => {
             <Label>סוג ערבות</Label>
             <Input value={form.guarantee_type ?? ""} onChange={e => set("guarantee_type", e.target.value || null)} />
           </div>
-          <div className="col-span-2 flex items-center justify-between">
+          <div className="col-span-2 flex items-center justify-between py-2">
             <Label>אופציית הארכה</Label>
-            <Switch checked={boolVal("has_extension_option")} onCheckedChange={v => set("has_extension_option", v)} />
+            <YesNoSelector value={form.has_extension_option} onChange={v => set("has_extension_option", v)} className="w-[130px]" />
           </div>
-          <div className="col-span-2 flex items-center justify-between">
+          <div className="col-span-2 flex items-center justify-between py-2">
             <Label>יציאה מוקדמת אפשרית</Label>
-            <Switch checked={boolVal("early_exit_possible")} onCheckedChange={v => set("early_exit_possible", v)} />
+            <YesNoSelector value={form.early_exit_possible} onChange={v => set("early_exit_possible", v)} className="w-[130px]" />
           </div>
         </CardContent>
       </Card>
