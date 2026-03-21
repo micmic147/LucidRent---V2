@@ -24,7 +24,7 @@ const sourceOptions = [
 
 const AddProperty = () => {
   const { user } = useAuth();
-  const { workspaceId, loading: workspaceLoading } = useWorkspace();
+  const { workspaceId } = useWorkspaceContext();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
