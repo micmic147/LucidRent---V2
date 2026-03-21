@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, AlertTriangle, Info } from "lucide-react";
 import { getStrengths, getWeaknesses, getHardConstraintFailures } from "@/lib/scoring";
+import { budgetBadgeClass } from "@/lib/constants";
 
 interface Props {
   property: any;
@@ -62,11 +63,7 @@ const PropertyOverviewTab = ({ property, workspaceId }: Props) => {
             </div>
             <div className="flex flex-col gap-1.5 items-end">
               {property.within_budget_status && (
-                <Badge variant="outline" className={
-                  property.within_budget_status === "במסגרת התקציב" ? "text-success border-success/30" :
-                  property.within_budget_status === "גבולי" ? "text-warning border-warning/30" :
-                  "text-destructive border-destructive/30"
-                }>
+                <Badge variant="outline" className={budgetBadgeClass(property.within_budget_status)}>
                   {property.within_budget_status}
                 </Badge>
               )}
@@ -192,7 +189,7 @@ const PropertyOverviewTab = ({ property, workspaceId }: Props) => {
           {property.next_action_due_date && (
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">תאריך יעד</span>
-              <span className="font-medium">{property.next_action_due_date}</span>
+              <span className="font-medium">{new Date(property.next_action_due_date).toLocaleDateString("he-IL")}</span>
             </div>
           )}
         </CardContent>

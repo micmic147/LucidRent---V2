@@ -3,7 +3,16 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { LogOut, User } from "lucide-react";
+
+const ProfileSkeleton = () => (
+  <div className="space-y-4">
+    <Skeleton className="h-7 w-24" />
+    <Skeleton className="h-32 w-full rounded-xl" />
+    <Skeleton className="h-10 w-full" />
+  </div>
+);
 
 const Profile = () => {
   const { user, signOut } = useAuth();
@@ -33,6 +42,9 @@ const Profile = () => {
     },
     enabled: !!profile?.workspace_id,
   });
+
+  const isLoading = !user;
+  if (isLoading) return <ProfileSkeleton />;
 
   return (
     <div className="space-y-4 animate-slide-up">
