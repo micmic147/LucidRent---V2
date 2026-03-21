@@ -15,6 +15,7 @@ import Compare from "@/pages/Compare";
 import SettingsPage from "@/pages/Settings";
 import Profile from "@/pages/Profile";
 import VisitForm from "@/pages/VisitForm";
+import SearchMap from "@/pages/SearchMap";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -49,6 +50,7 @@ const App = () => (
               <Route path="/properties/:id/edit" element={<PropertyEdit />} />
               <Route path="/properties/:id/visit/new" element={<VisitForm />} />
               <Route path="/contacts" element={<Contacts />} />
+              <Route path="/map" element={<SearchMap />} />
               <Route path="/compare" element={<Compare />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/profile" element={<Profile />} />

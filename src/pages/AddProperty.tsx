@@ -84,6 +84,13 @@ const AddProperty = () => {
 
     queryClient.invalidateQueries({ queryKey: ["properties"] });
 
+    // Fire-and-forget geocoding
+    if (data?.id && (address || city)) {
+      supabase.functions.invoke("geocode-address", {
+        body: { propertyId: data.id, address, city },
+      }).catch(() => {});
+    }
+
     if (continueToEdit && data?.id) {
       toast.success("הנכס נוסף! ממשיכים לעריכה...");
       navigate(`/properties/${data.id}/edit`);

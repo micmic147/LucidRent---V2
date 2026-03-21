@@ -1,5 +1,5 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Building2, Users, Settings, GitCompare } from "lucide-react";
+import { LayoutDashboard, Building2, Users, Settings, GitCompare, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/logo.png";
 
@@ -7,6 +7,7 @@ const navItems = [
   { path: "/", label: "ראשי", icon: LayoutDashboard },
   { path: "/properties", label: "נכסים", icon: Building2 },
   { path: "/contacts", label: "אנשי קשר", icon: Users },
+  { path: "/map", label: "מפה", icon: MapPin },
   { path: "/compare", label: "השוואה", icon: GitCompare },
   { path: "/settings", label: "הגדרות", icon: Settings },
 ];
