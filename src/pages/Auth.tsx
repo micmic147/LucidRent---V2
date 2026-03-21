@@ -54,6 +54,18 @@ const Auth = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {signupSuccess ? (
+            <div className="text-center space-y-3 py-4">
+              <div className="mx-auto w-12 h-12 rounded-full bg-success/10 flex items-center justify-center">
+                <Home className="w-6 h-6 text-success" />
+              </div>
+              <p className="text-lg font-semibold">ההרשמה הושלמה!</p>
+              <p className="text-sm text-muted-foreground">בדקו את האימייל שלכם לאימות החשבון</p>
+              <Button variant="outline" onClick={() => { setSignupSuccess(false); setIsLogin(true); }}>
+                חזרה להתחברות
+              </Button>
+            </div>
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             {!isLogin && (
               <div className="space-y-2">
