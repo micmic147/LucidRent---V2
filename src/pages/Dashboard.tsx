@@ -27,7 +27,7 @@ const Dashboard = () => {
     enabled: !!user,
   });
 
-  const { data: properties } = useQuery({
+  const { data: properties, isLoading } = useQuery({
     queryKey: ["properties", workspaceId],
     queryFn: async () => {
       const { data } = await supabase
