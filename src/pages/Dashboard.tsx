@@ -280,7 +280,7 @@ const Dashboard = () => {
             <Progress value={activeCount > 0 ? (withVisits / activeCount) * 100 : 0} className="h-1.5" />
           </div>
           <div className="flex flex-wrap gap-1.5 text-xs">
-            {["חדש", "ליצירת קשר", "ביקור נקבע", "בוקר", "בבדיקה", "במשא ומתן", "מועמד מוביל", "נחתם", "נדחה"].map(status => {
+            {allStatuses.map(status => {
               const count = all.filter(p => p.status === status).length;
               if (count === 0) return null;
               return (

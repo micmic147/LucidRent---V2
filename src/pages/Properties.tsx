@@ -24,17 +24,7 @@ const statusOptions = [
   { value: "נדחה", label: "נדחה" },
 ];
 
-const statusColors: Record<string, string> = {
-  "חדש": "bg-primary/10 text-primary border-primary/20",
-  "ליצירת קשר": "bg-warning/10 text-warning border-warning/20",
-  "ביקור נקבע": "bg-accent/10 text-accent border-accent/20",
-  "בוקר": "bg-accent/10 text-accent border-accent/20",
-  "בבדיקה": "bg-primary/10 text-primary border-primary/20",
-  "במשא ומתן": "bg-warning/10 text-warning border-warning/20",
-  "מועמד מוביל": "bg-success/10 text-success border-success/20",
-  "נחתם": "bg-success/10 text-success border-success/20",
-  "נדחה": "bg-destructive/10 text-destructive border-destructive/20",
-};
+// statusColors imported from @/lib/constants
 
 const sortOptions = [
   { value: "newest", label: "חדש ביותר" },
