@@ -1,5 +1,5 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Building2, Users, Settings, GitCompare } from "lucide-react";
+import { LayoutDashboard, Building2, Users, Settings, GitCompare, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/logo.png";
 
