@@ -105,7 +105,7 @@ const AddProperty = () => {
         navigate("/properties");
       }, 1200);
     }
-    setLoading(false);
+    setSaving(false);
   };
 
   if (saved) {
