@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,7 +28,7 @@ const Dashboard = () => {
     enabled: !!user,
   });
 
-  const { data: properties } = useQuery({
+  const { data: properties, isLoading } = useQuery({
     queryKey: ["properties", workspaceId],
     queryFn: async () => {
       const { data } = await supabase
@@ -48,6 +49,35 @@ const Dashboard = () => {
     },
     enabled: !!workspaceId,
   });
+
+  if (isLoading) {
+    return (
+      <div className="space-y-5 animate-slide-up">
+        <div className="flex items-center justify-between">
+          <div className="space-y-1">
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-4 w-32" />
+          </div>
+          <Skeleton className="h-9 w-24" />
+        </div>
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Card key={i}><CardContent className="p-3 text-center space-y-1.5">
+              <Skeleton className="h-4 w-4 mx-auto" />
+              <Skeleton className="h-6 w-8 mx-auto" />
+              <Skeleton className="h-3 w-12 mx-auto" />
+            </CardContent></Card>
+          ))}
+        </div>
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Card key={i}><CardContent className="p-3 space-y-2">
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-3 w-1/2" />
+          </CardContent></Card>
+        ))}
+      </div>
+    );
+  }
 
   const all = properties ?? [];
   const visitedIds = new Set((visits ?? []).map(v => v.property_id));
