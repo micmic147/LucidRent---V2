@@ -7,6 +7,7 @@ const navItems = [
   { path: "/", label: "ראשי", icon: LayoutDashboard },
   { path: "/properties", label: "נכסים", icon: Building2 },
   { path: "/contacts", label: "אנשי קשר", icon: Users },
+  { path: "/map", label: "מפה", icon: MapPin },
   { path: "/compare", label: "השוואה", icon: GitCompare },
   { path: "/settings", label: "הגדרות", icon: Settings },
 ];

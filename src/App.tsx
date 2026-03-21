@@ -50,6 +50,7 @@ const App = () => (
               <Route path="/properties/:id/edit" element={<PropertyEdit />} />
               <Route path="/properties/:id/visit/new" element={<VisitForm />} />
               <Route path="/contacts" element={<Contacts />} />
+              <Route path="/map" element={<SearchMap />} />
               <Route path="/compare" element={<Compare />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/profile" element={<Profile />} />

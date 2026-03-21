@@ -92,13 +92,7 @@ const SearchMap = () => {
           <p className="text-xs text-muted-foreground">{filtered.length} נכסים על המפה</p>
           {filtered.map(p => (
             <div key={p.id} className="border border-border rounded-lg p-2">
-              <PropertyInfoCard
-                property={{
-                  ...p,
-                  latitude: p.latitude!,
-                  longitude: p.longitude!,
-                }}
-              />
+              <PropertyInfoCard property={p} />
             </div>
           ))}
           {filtered.length === 0 && (
