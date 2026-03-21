@@ -173,9 +173,9 @@ const PropertyEdit = () => {
             ["park_nearby", "גינה/פארק קרוב"], ["schools_nearby", "מוסדות חינוך"],
             ["near_main_road", "ליד כביש ראשי"],
           ].map(([key, label]) => (
-            <div key={key} className="flex items-center justify-between">
+            <div key={key} className="flex items-center justify-between py-2">
               <Label>{label}</Label>
-              <Switch checked={boolVal(key)} onCheckedChange={v => set(key, v)} />
+              <YesNoSelector value={form[key]} onChange={v => set(key, v)} className="w-[130px]" />
             </div>
           ))}
           <div className="space-y-1">
