@@ -87,7 +87,8 @@ const PropertyEdit = () => {
     setSaving(false);
   };
 
-  if (!form) return <p className="text-center text-muted-foreground py-8">טוען...</p>;
+  if (!property && !form) return <p className="text-center text-muted-foreground py-8">טוען נכס...</p>;
+  if (!form) return <p className="text-center text-muted-foreground py-8">לא נמצא נכס</p>;
 
   const statuses = ["חדש","ליצירת קשר","ביקור נקבע","בוקר","בבדיקה","במשא ומתן","מועמד מוביל","נחתם","נדחה"];
   const decisions = ["להתקדם","להמתין","לוותר"];

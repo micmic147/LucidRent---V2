@@ -146,7 +146,8 @@ const Settings = () => {
     setInviting(false);
   };
 
-  if (isLoading || !form) return <p className="text-center text-muted-foreground py-8">טוען...</p>;
+  if (isLoading) return <p className="text-center text-muted-foreground py-8">טוען...</p>;
+  if (!form) return <p className="text-center text-muted-foreground py-8">לא נמצאו העדפות חיפוש. נסו לרענן את הדף.</p>;
 
   return (
     <div className="space-y-4 animate-slide-up">
