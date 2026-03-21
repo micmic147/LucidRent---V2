@@ -135,7 +135,11 @@ export type Database = {
           family_score: number | null
           final_match_score: number | null
           floor: number | null
+          formatted_address: string | null
           furnished_level: string | null
+          geocoded_at: string | null
+          geocoding_error_message: string | null
+          geocoding_status: string | null
           guarantee_amount: number | null
           guarantee_type: string | null
           handover_protocol_expected: boolean | null
@@ -153,6 +157,10 @@ export type Database = {
           id: string
           insulation_quality: string | null
           last_activity_at: string | null
+          latitude: number | null
+          location_confidence: string | null
+          longitude: number | null
+          map_visibility: boolean | null
           monthly_rent: number | null
           move_in_costs_notes: string | null
           natural_light_rating: number | null
@@ -167,6 +175,7 @@ export type Database = {
           parking_availability_area: string | null
           parking_cost: number | null
           parking_type: string | null
+          place_id: string | null
           primary_contact_id: string | null
           privacy_rating: number | null
           public_transport_rating: number | null
@@ -225,7 +234,11 @@ export type Database = {
           family_score?: number | null
           final_match_score?: number | null
           floor?: number | null
+          formatted_address?: string | null
           furnished_level?: string | null
+          geocoded_at?: string | null
+          geocoding_error_message?: string | null
+          geocoding_status?: string | null
           guarantee_amount?: number | null
           guarantee_type?: string | null
           handover_protocol_expected?: boolean | null
@@ -243,6 +256,10 @@ export type Database = {
           id?: string
           insulation_quality?: string | null
           last_activity_at?: string | null
+          latitude?: number | null
+          location_confidence?: string | null
+          longitude?: number | null
+          map_visibility?: boolean | null
           monthly_rent?: number | null
           move_in_costs_notes?: string | null
           natural_light_rating?: number | null
@@ -257,6 +274,7 @@ export type Database = {
           parking_availability_area?: string | null
           parking_cost?: number | null
           parking_type?: string | null
+          place_id?: string | null
           primary_contact_id?: string | null
           privacy_rating?: number | null
           public_transport_rating?: number | null
@@ -315,7 +333,11 @@ export type Database = {
           family_score?: number | null
           final_match_score?: number | null
           floor?: number | null
+          formatted_address?: string | null
           furnished_level?: string | null
+          geocoded_at?: string | null
+          geocoding_error_message?: string | null
+          geocoding_status?: string | null
           guarantee_amount?: number | null
           guarantee_type?: string | null
           handover_protocol_expected?: boolean | null
@@ -333,6 +355,10 @@ export type Database = {
           id?: string
           insulation_quality?: string | null
           last_activity_at?: string | null
+          latitude?: number | null
+          location_confidence?: string | null
+          longitude?: number | null
+          map_visibility?: boolean | null
           monthly_rent?: number | null
           move_in_costs_notes?: string | null
           natural_light_rating?: number | null
@@ -347,6 +373,7 @@ export type Database = {
           parking_availability_area?: string | null
           parking_cost?: number | null
           parking_type?: string | null
+          place_id?: string | null
           primary_contact_id?: string | null
           privacy_rating?: number | null
           public_transport_rating?: number | null
