@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Building2, MapPin, Search, AlertTriangle } from "lucide-react";
+import { statusColors } from "@/lib/constants";
 
 const statusOptions = [
   { value: "all", label: "כל הסטטוסים" },
