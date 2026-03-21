@@ -11,6 +11,7 @@ import {
   Plus, Building2, AlertTriangle, DollarSign, Star, Calendar,
   ClipboardList, TrendingUp, Eye, HelpCircle, Settings, ArrowLeft
 } from "lucide-react";
+import { allStatuses, budgetBadgeClass as budgetBadgeClassFn, budgetLabel as budgetLabelFn } from "@/lib/constants";
 
 const Dashboard = () => {
   const { user } = useAuth();
