@@ -5,7 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Plus, Building2, TrendingUp } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Building2, TrendingUp, AlertTriangle, DollarSign, Star } from "lucide-react";
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -15,42 +16,42 @@ const Dashboard = () => {
   const { data: profile } = useQuery({
     queryKey: ["profile", user?.id],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("display_name")
-        .eq("user_id", user!.id)
-        .single();
+      const { data } = await supabase.from("profiles").select("display_name").eq("user_id", user!.id).single();
       return data;
     },
     enabled: !!user,
   });
 
   const { data: properties } = useQuery({
-    queryKey: ["properties-count", workspaceId],
+    queryKey: ["properties", workspaceId],
     queryFn: async () => {
       const { data } = await supabase
         .from("properties")
-        .select("id, status")
-        .eq("workspace_id", workspaceId!);
+        .select("id, status, title, city, monthly_rent, final_match_score, red_flag_count, within_budget_status, last_activity_at")
+        .eq("workspace_id", workspaceId!)
+        .order("last_activity_at", { ascending: false });
       return data ?? [];
     },
     enabled: !!workspaceId,
   });
 
-  const totalProperties = properties?.length ?? 0;
-  const visitedCount = properties?.filter((p) => p.status === "visited").length ?? 0;
+  const total = properties?.length ?? 0;
+  const overBudget = properties?.filter((p) => p.within_budget_status === "מעל התקציב").length ?? 0;
+  const risky = properties?.filter((p) => (p.red_flag_count ?? 0) > 0).length ?? 0;
+  const topCandidates = (properties ?? [])
+    .filter((p) => p.final_match_score != null && p.status !== "נדחה")
+    .sort((a, b) => (b.final_match_score ?? 0) - (a.final_match_score ?? 0))
+    .slice(0, 3);
+  const recent = (properties ?? []).slice(0, 5);
 
   return (
     <div className="space-y-6 animate-slide-up">
-      {/* Welcome */}
       <div>
-        <h1 className="text-2xl font-bold text-foreground">
-          שלום, {profile?.display_name || "משתמש"} 👋
-        </h1>
+        <h1 className="text-2xl font-bold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
         <p className="text-muted-foreground mt-1">בואו נמצא את הדירה המושלמת</p>
       </div>
 
-      {/* Stats Cards */}
+      {/* Stats */}
       <div className="grid grid-cols-2 gap-3">
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
@@ -58,43 +59,80 @@ const Dashboard = () => {
               <Building2 className="w-5 h-5 text-primary" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{totalProperties}</p>
+              <p className="text-2xl font-bold">{total}</p>
               <p className="text-xs text-muted-foreground">נכסים במעקב</p>
             </div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
-              <TrendingUp className="w-5 h-5 text-accent" />
+            <div className="w-10 h-10 rounded-lg bg-destructive/10 flex items-center justify-center">
+              <AlertTriangle className="w-5 h-5 text-destructive" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{visitedCount}</p>
-              <p className="text-xs text-muted-foreground">ביקורים</p>
+              <p className="text-2xl font-bold">{risky}</p>
+              <p className="text-xs text-muted-foreground">עם דגלים אדומים</p>
             </div>
           </CardContent>
         </Card>
+        {overBudget > 0 && (
+          <Card className="col-span-2">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-warning/10 flex items-center justify-center">
+                <DollarSign className="w-5 h-5 text-warning" />
+              </div>
+              <div>
+                <p className="text-lg font-bold">{overBudget} נכסים מעל התקציב</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
-      {/* Quick Add Button */}
-      <Button
-        onClick={() => navigate("/properties/new")}
-        className="w-full h-14 text-base gap-2"
-        size="lg"
-      >
+      <Button onClick={() => navigate("/properties/new")} className="w-full h-14 text-base gap-2" size="lg">
         <Plus className="w-5 h-5" />
         הוסיפו נכס חדש
       </Button>
 
-      {/* Empty state */}
-      {totalProperties === 0 && (
+      {/* Top Candidates */}
+      {topCandidates.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="font-semibold text-sm text-muted-foreground flex items-center gap-1">
+            <Star className="w-4 h-4" /> מועמדים מובילים
+          </h2>
+          {topCandidates.map((p) => (
+            <Card key={p.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/properties/${p.id}`)}>
+              <CardContent className="p-3 flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium">{p.title}</p>
+                  <p className="text-xs text-muted-foreground">{p.city} · ₪{Number(p.monthly_rent ?? 0).toLocaleString()}</p>
+                </div>
+                <Badge variant="outline" className="font-bold text-primary">{Math.round(p.final_match_score!)}</Badge>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* Recent */}
+      {recent.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="font-semibold text-sm text-muted-foreground">פעילות אחרונה</h2>
+          {recent.map((p) => (
+            <div key={p.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted transition-colors cursor-pointer" onClick={() => navigate(`/properties/${p.id}`)}>
+              <span className="text-sm truncate flex-1">{p.title}</span>
+              <Badge variant="outline" className="text-xs">{p.status}</Badge>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {total === 0 && (
         <Card className="border-dashed">
           <CardContent className="p-8 text-center">
             <Building2 className="w-12 h-12 mx-auto text-muted-foreground/40 mb-3" />
             <p className="text-muted-foreground font-medium">עדיין אין נכסים</p>
-            <p className="text-sm text-muted-foreground/70 mt-1">
-              התחילו להוסיף דירות שאתם בודקים
-            </p>
+            <p className="text-sm text-muted-foreground/70 mt-1">התחילו להוסיף דירות שאתם בודקים</p>
           </CardContent>
         </Card>
       )}

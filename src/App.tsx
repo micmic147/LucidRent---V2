@@ -8,7 +8,12 @@ import Auth from "@/pages/Auth";
 import Dashboard from "@/pages/Dashboard";
 import Properties from "@/pages/Properties";
 import AddProperty from "@/pages/AddProperty";
+import PropertyDetail from "@/pages/PropertyDetail";
+import Contacts from "@/pages/Contacts";
+import Compare from "@/pages/Compare";
+import SettingsPage from "@/pages/Settings";
 import Profile from "@/pages/Profile";
+import VisitForm from "@/pages/VisitForm";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -39,6 +44,11 @@ const App = () => (
               <Route path="/" element={<Dashboard />} />
               <Route path="/properties" element={<Properties />} />
               <Route path="/properties/new" element={<AddProperty />} />
+              <Route path="/properties/:id" element={<PropertyDetail />} />
+              <Route path="/properties/:id/visit/new" element={<VisitForm />} />
+              <Route path="/contacts" element={<Contacts />} />
+              <Route path="/compare" element={<Compare />} />
+              <Route path="/settings" element={<SettingsPage />} />
               <Route path="/profile" element={<Profile />} />
             </Route>
             <Route path="*" element={<NotFound />} />

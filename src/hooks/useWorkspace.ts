@@ -16,9 +16,11 @@ export const useWorkspace = () => {
 
     const fetchWorkspace = async () => {
       const { data } = await supabase
-        .from("profiles")
+        .from("workspace_members")
         .select("workspace_id")
         .eq("user_id", user.id)
+        .eq("invitation_status", "accepted")
+        .limit(1)
         .single();
 
       setWorkspaceId(data?.workspace_id ?? null);
