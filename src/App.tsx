@@ -15,6 +15,7 @@ import Compare from "@/pages/Compare";
 import SettingsPage from "@/pages/Settings";
 import Profile from "@/pages/Profile";
 import VisitForm from "@/pages/VisitForm";
+import SearchMap from "@/pages/SearchMap";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
