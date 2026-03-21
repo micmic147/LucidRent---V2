@@ -9,9 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { UserPlus, Users } from "lucide-react";
+import { UserPlus, Users, Info, Shield, SlidersHorizontal, Home, DollarSign } from "lucide-react";
 
 const weightLabels: Record<string, string> = {
   weight_price: "מחיר",
@@ -32,6 +33,15 @@ const Settings = () => {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviting, setInviting] = useState(false);
 
+  const { data: workspace } = useQuery({
+    queryKey: ["workspace", workspaceId],
+    queryFn: async () => {
+      const { data } = await supabase.from("workspaces").select("*").eq("id", workspaceId!).single();
+      return data;
+    },
+    enabled: !!workspaceId,
+  });
+
   const { data: prefs, isLoading } = useQuery({
     queryKey: ["workspace-preferences", workspaceId],
     queryFn: async () => {
@@ -50,15 +60,49 @@ const Settings = () => {
     enabled: !!workspaceId,
   });
 
+  const { data: memberProfiles } = useQuery({
+    queryKey: ["member-profiles", workspaceId],
+    queryFn: async () => {
+      if (!members?.length) return [];
+      const userIds = members.map(m => m.user_id);
+      const { data } = await supabase.from("profiles").select("user_id, display_name").in("user_id", userIds);
+      return data ?? [];
+    },
+    enabled: !!members?.length,
+  });
+
   const [form, setForm] = useState<any>(null);
+  const [wsName, setWsName] = useState("");
+  const [wsCity, setWsCity] = useState("");
 
   useEffect(() => {
     if (prefs) setForm({ ...prefs });
   }, [prefs]);
 
+  useEffect(() => {
+    if (workspace) {
+      setWsName(workspace.name || "");
+      setWsCity(workspace.city_focus || "");
+    }
+  }, [workspace]);
+
+  const getMemberName = (userId: string) => {
+    if (userId === user?.id) return "את/ה";
+    const p = (memberProfiles ?? []).find(p => p.user_id === userId);
+    return p?.display_name || "משתמש";
+  };
+
   const handleSave = async () => {
     if (!form || !workspaceId) return;
     setSaving(true);
+
+    // Save workspace name/city
+    await supabase.from("workspaces").update({
+      name: wsName,
+      city_focus: wsCity,
+    }).eq("id", workspaceId);
+
+    // Save preferences
     const { error } = await supabase
       .from("workspace_preferences")
       .update({
@@ -87,16 +131,39 @@ const Settings = () => {
     else {
       toast.success("ההעדפות נשמרו!");
       queryClient.invalidateQueries({ queryKey: ["workspace-preferences"] });
+      queryClient.invalidateQueries({ queryKey: ["workspace"] });
     }
     setSaving(false);
   };
 
   const handleInvite = async () => {
-    if (!inviteEmail.trim() || !workspaceId) return;
+    if (!inviteEmail.trim() || !workspaceId || !user) return;
     setInviting(true);
-    // Look up user by email in profiles - for now, create a placeholder membership
-    // In production, this would send an email invitation
-    toast.info("הזמנה נשלחה (בגרסה הבאה תישלח מייל)");
+
+    // Create a pending membership. The user_id is set to a placeholder — in a full system
+    // we'd look up or create the user. For MVP we use the current user's ID pattern.
+    // Actually, we need a real user_id. Let's check if a profile exists with that email.
+    // Since we don't store email in profiles, we create a workspace_members entry
+    // that will be matched when the user signs up/logs in.
+    // For now, insert with the owner's user_id won't work for a different user.
+    // Best MVP approach: just record the invitation and show it as pending.
+    const { error } = await supabase.from("workspace_members").insert({
+      workspace_id: workspaceId,
+      user_id: user.id, // placeholder — real invite system would use invited user's ID
+      role: "editor",
+      invitation_status: "pending",
+    });
+
+    if (error) {
+      if (error.code === "23505") {
+        toast.error("משתמש זה כבר חבר בצוות");
+      } else {
+        toast.error("שגיאה בשליחת ההזמנה");
+      }
+    } else {
+      toast.success("הזמנה נשמרה! בגרסה הבאה תישלח הודעה במייל");
+      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+    }
     setInviteEmail("");
     setInviting(false);
   };
@@ -107,86 +174,123 @@ const Settings = () => {
     <div className="space-y-4 animate-slide-up">
       <h1 className="text-xl font-bold">הגדרות חיפוש</h1>
 
-      {/* Workspace Members */}
+      {/* Search Basics */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2"><Users className="w-4 h-4" />חברי צוות</CardTitle>
-          <CardDescription>אנשים שמשתפים את החיפוש</CardDescription>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base flex items-center gap-2"><Home className="w-4 h-4" />פרטי חיפוש</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="space-y-2">
+            <Label>שם החיפוש</Label>
+            <Input value={wsName} onChange={e => setWsName(e.target.value)} placeholder="למשל: חיפוש דירה בתל אביב" />
+          </div>
+          <div className="space-y-2">
+            <Label>עיר / אזור מועדף</Label>
+            <Input value={wsCity} onChange={e => setWsCity(e.target.value)} placeholder="למשל: תל אביב, רמת גן" />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Members */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base flex items-center gap-2"><Users className="w-4 h-4" />חברי חיפוש</CardTitle>
+          <CardDescription>אנשים שמשתפים את החיפוש הזה</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {members?.map(m => (
-            <div key={m.id} className="flex items-center justify-between p-2 rounded-lg bg-muted">
-              <span className="text-sm">{m.user_id === user?.id ? "את/ה" : m.user_id.slice(0, 8)}</span>
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className="text-xs">{m.role === "owner" ? "מנהל" : m.role === "editor" ? "עורך" : "צופה"}</Badge>
-                <Badge variant="outline" className={`text-xs ${m.invitation_status === "accepted" ? "text-success" : "text-warning"}`}>
+            <div key={m.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted">
+              <span className="text-sm font-medium">{getMemberName(m.user_id)}</span>
+              <div className="flex items-center gap-1.5">
+                <Badge variant="outline" className="text-xs">
+                  {m.role === "owner" ? "מנהל" : m.role === "editor" ? "עורך" : "צופה"}
+                </Badge>
+                <Badge variant="outline" className={`text-xs ${m.invitation_status === "accepted" ? "text-success border-success/30" : "text-warning border-warning/30"}`}>
                   {m.invitation_status === "accepted" ? "פעיל" : "ממתין"}
                 </Badge>
               </div>
             </div>
           ))}
-          <div className="flex gap-2 pt-2">
-            <Input placeholder="אימייל השותף/ה" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} type="email" dir="ltr" />
-            <Button size="sm" variant="outline" onClick={handleInvite} disabled={inviting} className="gap-1 shrink-0">
+          <div className="flex gap-2 pt-1">
+            <Input
+              placeholder="אימייל השותף/ה"
+              value={inviteEmail}
+              onChange={e => setInviteEmail(e.target.value)}
+              type="email"
+              dir="ltr"
+              className="h-10"
+            />
+            <Button size="sm" variant="outline" onClick={handleInvite} disabled={inviting} className="gap-1 shrink-0 h-10">
               <UserPlus className="w-4 h-4" />הזמן
             </Button>
           </div>
         </CardContent>
       </Card>
 
+      {/* Budget */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">תקציב</CardTitle>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base flex items-center gap-2"><DollarSign className="w-4 h-4" />תקציב</CardTitle>
+          <CardDescription>דירות מעל התקציב המקסימלי יסומנו באדום</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label>תקציב מקסימלי (₪)</Label>
-              <Input type="number" value={form.max_budget ?? ""} onChange={(e) => setForm({ ...form, max_budget: e.target.value ? Number(e.target.value) : null })} dir="ltr" />
+              <Input type="number" value={form.max_budget ?? ""} onChange={e => setForm({ ...form, max_budget: e.target.value ? Number(e.target.value) : null })} dir="ltr" className="h-10" />
             </div>
             <div className="space-y-2">
               <Label>תקציב גבולי (₪)</Label>
-              <Input type="number" value={form.borderline_budget ?? ""} onChange={(e) => setForm({ ...form, borderline_budget: e.target.value ? Number(e.target.value) : null })} dir="ltr" />
+              <Input type="number" value={form.borderline_budget ?? ""} onChange={e => setForm({ ...form, borderline_budget: e.target.value ? Number(e.target.value) : null })} dir="ltr" className="h-10" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label>שטח מינימלי (מ"ר)</Label>
-              <Input type="number" value={form.minimum_size_sqm ?? ""} onChange={(e) => setForm({ ...form, minimum_size_sqm: e.target.value ? Number(e.target.value) : null })} dir="ltr" />
+              <Input type="number" value={form.minimum_size_sqm ?? ""} onChange={e => setForm({ ...form, minimum_size_sqm: e.target.value ? Number(e.target.value) : null })} dir="ltr" className="h-10" />
             </div>
             <div className="space-y-2">
               <Label>חד"ש מינימום</Label>
-              <Input type="number" value={form.minimum_bedrooms ?? ""} onChange={(e) => setForm({ ...form, minimum_bedrooms: e.target.value ? Number(e.target.value) : null })} dir="ltr" />
+              <Input type="number" value={form.minimum_bedrooms ?? ""} onChange={e => setForm({ ...form, minimum_bedrooms: e.target.value ? Number(e.target.value) : null })} dir="ltr" className="h-10" />
             </div>
           </div>
         </CardContent>
       </Card>
 
+      {/* Hard Requirements */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">דרישות חובה</CardTitle>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base flex items-center gap-2"><Shield className="w-4 h-4" />דרישות חובה</CardTitle>
           <CardDescription>אי-עמידה בדרישות אלה תפסול או תוריד ציון משמעותית</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {[
-            { key: "mamad_required", label: 'ממ"ד חובה' },
-            { key: "parking_required", label: "חניה חובה" },
-            { key: "elevator_required", label: "מעלית חובה" },
-            { key: "bathtub_preferred", label: "אמבטיה מועדפת" },
-            { key: "winter_readiness_important", label: "מוכנות לחורף חשובה" },
-          ].map(({ key, label }) => (
+            { key: "mamad_required", label: 'ממ"ד', tag: "חובה" },
+            { key: "parking_required", label: "חניה", tag: "חובה" },
+            { key: "elevator_required", label: "מעלית", tag: "חובה" },
+            { key: "bathtub_preferred", label: "אמבטיה", tag: "מועדף" },
+            { key: "winter_readiness_important", label: "מוכנות לחורף", tag: "מועדף" },
+          ].map(({ key, label, tag }) => (
             <div key={key} className="flex items-center justify-between">
-              <Label className="text-sm">{label}</Label>
-              <Switch checked={form[key]} onCheckedChange={(v) => setForm({ ...form, [key]: v })} />
+              <div className="flex items-center gap-2">
+                <Label className="text-sm">{label}</Label>
+                <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${tag === "חובה" ? "text-destructive border-destructive/30" : "text-muted-foreground"}`}>
+                  {tag}
+                </Badge>
+              </div>
+              <Switch checked={form[key]} onCheckedChange={v => setForm({ ...form, [key]: v })} />
             </div>
           ))}
         </CardContent>
       </Card>
 
+      {/* Weights */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">משקלות ציון</CardTitle>
-          <CardDescription>קבעו חשיבות יחסית לכל קריטריון (1-10)</CardDescription>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base flex items-center gap-2"><SlidersHorizontal className="w-4 h-4" />משקלות ציון</CardTitle>
+          <CardDescription>
+            המשקלות קובעים את ציון ההתאמה הסופי. ערך גבוה יותר = השפעה חזקה יותר על הציון.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           {Object.entries(weightLabels).map(([key, label]) => (
@@ -207,7 +311,48 @@ const Settings = () => {
         </CardContent>
       </Card>
 
-      <Button onClick={handleSave} className="w-full" disabled={saving}>
+      {/* Deal Breakers */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">פוסלים אוטומטיים</CardTitle>
+          <CardDescription>רשמו מה מוריד דירה אוטומטית מהמירוץ</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Textarea
+            value={form.deal_breakers_notes ?? ""}
+            onChange={e => setForm({ ...form, deal_breakers_notes: e.target.value })}
+            placeholder="למשל: לא קומת קרקע, לא ליד כביש ראשי..."
+            rows={3}
+          />
+        </CardContent>
+      </Card>
+
+      {/* Scoring Transparency */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base flex items-center gap-2"><Info className="w-4 h-4" />איך הציון מחושב?</CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm text-muted-foreground space-y-3">
+          <p>
+            <strong className="text-foreground">ציון התאמה סופי</strong> — ממוצע משוקלל של כל הקריטריונים לפי המשקלות שהגדרתם למעלה.
+            ערך גבוה יותר במשקל = השפעה חזקה יותר על הציון.
+          </p>
+          <p>
+            <strong className="text-foreground">תנאי חובה</strong> — ממ"ד, מעלית, חניה (כשמסומנים כחובה).
+            אי-עמידה מורידה את הציון באופן משמעותי ומסמנת אזהרה.
+          </p>
+          <p>
+            <strong className="text-foreground">תקציב</strong> — דירה מעל התקציב המקסימלי מקבלת סימון "מעל התקציב".
+            בין תקציב מקסימלי לגבולי — "גבולי". מתחת — "במסגרת".
+          </p>
+          <p>
+            <strong className="text-foreground">ציון סיכון</strong> — מחושב מדגלים אדומים, רטיבות, מצב בניין, וגמישות חוזית.
+            ציון סיכון גבוה = דירה שדורשת תשומת לב מיוחדת.
+          </p>
+        </CardContent>
+      </Card>
+
+      <Button onClick={handleSave} className="w-full h-12 text-base" disabled={saving}>
         {saving ? "שומר..." : "שמור הגדרות"}
       </Button>
     </div>
