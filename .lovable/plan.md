@@ -1,58 +1,41 @@
 
 
-# Fix: Restrict workspace_members Mutation Policies to Owners Only
+# Fix: Invited Users Can't Sign Up or Log In
 
-## Problem
-The INSERT, UPDATE, and DELETE policies on `workspace_members` use `(user_id = auth.uid() OR is_workspace_member(workspace_id, auth.uid()))`, which allows **any** workspace member to add, modify roles, or remove other members. This enables privilege escalation and unauthorized member management.
+## Root Cause
 
-## Solution: DB Migration
+When you invite a partner via "חברי חיפוש", the `invite-partner` edge function calls `inviteUserByEmail()` which **creates a user record** in the auth system with no password. This causes:
 
-Create a `is_workspace_owner()` SECURITY DEFINER function that checks the user has `role = 'owner'`, then use it in the mutation policies. The `invite-partner` edge function uses service-role client (bypasses RLS), so it won't be affected.
+1. **Sign up fails** — "משתמש כבר רשום" because the user record already exists
+2. **Login fails** — "פרטי התחברות שגויים" because no password was ever set
+3. **Invite email link expired** — the auth logs show "Email link is invalid or has expired"
 
-```sql
--- 1. Create owner-check function (SECURITY DEFINER to avoid recursion)
-CREATE OR REPLACE FUNCTION public.is_workspace_owner(_workspace_id uuid, _user_id uuid)
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM public.workspace_members
-    WHERE workspace_id = _workspace_id
-      AND user_id = _user_id
-      AND role = 'owner'
-      AND invitation_status = 'accepted'
-  )
-$$;
+The invited user is stuck with no way in.
 
--- 2. Replace mutation policies (keep SELECT as-is)
-DROP POLICY IF EXISTS "Workspace owners can insert members" ON public.workspace_members;
-DROP POLICY IF EXISTS "Workspace owners can update members" ON public.workspace_members;
-DROP POLICY IF EXISTS "Workspace owners can delete members" ON public.workspace_members;
+## Solution
 
--- INSERT: only owners can add members (invite-partner uses service role, bypasses RLS)
-CREATE POLICY "Workspace owners can insert members" ON public.workspace_members
-  FOR INSERT TO authenticated
-  WITH CHECK (is_workspace_owner(workspace_id, auth.uid()));
+Two changes are needed:
 
--- UPDATE: only owners can modify members
-CREATE POLICY "Workspace owners can update members" ON public.workspace_members
-  FOR UPDATE TO authenticated
-  USING (is_workspace_owner(workspace_id, auth.uid()));
+### 1. Add Password Reset Flow (missing entirely)
 
--- DELETE: owners can remove others, any member can remove themselves
-CREATE POLICY "Workspace owners can delete members" ON public.workspace_members
-  FOR DELETE TO authenticated
-  USING (user_id = auth.uid() OR is_workspace_owner(workspace_id, auth.uid()));
-```
+Create a "Forgot Password" link on the Auth page and a `/reset-password` page where users can set a new password. This is the standard recovery path for invited users whose link expired.
 
-## Impact
-- **No code changes needed** — the `invite-partner` function uses service-role client which bypasses RLS entirely
-- The `handle_new_user` trigger also uses SECURITY DEFINER, so new user signup still works
-- Self-removal (leaving a workspace) is preserved in the DELETE policy
+- **Auth.tsx**: Add "שכחתי סיסמה" link → calls `supabase.auth.resetPasswordForEmail()`
+- **New page `ResetPassword.tsx`**: Listens for `PASSWORD_RECOVERY` event, shows a "set new password" form, calls `supabase.auth.updateUser({ password })`
+- **App.tsx**: Add `/reset-password` as a public route
+
+### 2. Better Error Message for Invited Users
+
+When signup returns "User already registered", show a specific message explaining they were already invited and should check their email or use "שכחתי סיסמה" to set a password.
+
+Update `translateAuthError` and the signup error handling in Auth.tsx to detect this case and show a helpful message with a link to password reset.
 
 ## Files Changed
-1. **DB migration only** — 1 new function + 3 replaced policies
+
+| File | Change |
+|------|--------|
+| `src/pages/ResetPassword.tsx` | New page — password reset form |
+| `src/pages/Auth.tsx` | Add forgot password link + better invited-user error message |
+| `src/lib/constants.ts` | Update "User already registered" translation |
+| `src/App.tsx` | Add `/reset-password` route |
 
