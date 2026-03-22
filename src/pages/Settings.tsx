@@ -139,15 +139,28 @@ const Settings = () => {
   };
 
   const handleInvite = async () => {
-    if (!inviteEmail.trim() || !workspaceId || !user) return;
+    const trimmed = inviteEmail.trim();
+    if (!trimmed || !workspaceId || !user) return;
+
+    // Client-side email validation
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      toast.error("כתובת האימייל אינה תקינה");
+      return;
+    }
+
     setInviting(true);
     try {
       const { data, error } = await supabase.functions.invoke("invite-partner", {
-        body: { email: inviteEmail.trim(), workspace_id: workspaceId },
+        body: { email: trimmed, workspace_id: workspaceId },
       });
 
       if (error) {
-        const msg = data?.error || "שגיאה בשליחת ההזמנה";
+        // supabase.functions.invoke puts non-2xx response body in error.context
+        let msg = "שגיאה בשליחת ההזמנה";
+        try {
+          const body = await (error as any).context?.json();
+          if (body?.error) msg = body.error;
+        } catch {}
         toast.error(msg);
       } else if (data?.error) {
         toast.error(data.error);
