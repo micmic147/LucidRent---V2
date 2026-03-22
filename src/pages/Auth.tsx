@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { translateAuthError } from "@/lib/constants";
 import { ArrowRight } from "lucide-react";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo-2.png";
 
 const Auth = () => {
   const [searchParams] = useSearchParams();
@@ -48,8 +48,10 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-bl from-primary/10 via-background to-primary/5 p-4">
-      <div className="w-full max-w-md space-y-4">
+    <div className="min-h-screen flex items-center justify-center bg-background p-4 relative">
+      <div className="absolute inset-0 bg-gradient-to-bl from-primary/6 via-background to-primary/3" />
+      
+      <div className="w-full max-w-md space-y-4 relative z-10">
         <Link
           to="/welcome"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors"
@@ -58,15 +60,15 @@ const Auth = () => {
           חזרה לעמוד הראשי
         </Link>
 
-        <Card className="animate-slide-up shadow-lg border-border/60">
-          <CardHeader className="text-center space-y-2">
-            <div className="mx-auto mb-2">
-              <img src={logo} alt="LucidRent" className="h-14 w-auto mx-auto" />
+        <Card className="animate-slide-up shadow-elevated border-border/50">
+          <CardHeader className="text-center space-y-3 pb-2">
+            <div className="mx-auto">
+              <img src={logo} alt="LucidRent" className="h-16 w-auto mx-auto" />
             </div>
             <CardTitle className="text-2xl font-bold">
               {isLogin ? "התחברות" : "הרשמה"}
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-sm">
               {isLogin
                 ? "ברוכים הבאים ל־LucidRent"
                 : "צרו חשבון חדש והתחילו לנהל את חיפוש הדירה"}
@@ -75,8 +77,8 @@ const Auth = () => {
           <CardContent>
             {signupSuccess ? (
               <div className="text-center space-y-3 py-4">
-                <div className="mx-auto w-12 h-12 rounded-full bg-success/10 flex items-center justify-center">
-                  <svg className="w-6 h-6 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                  <svg className="w-6 h-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                 </div>
                 <p className="text-lg font-semibold">ההרשמה הושלמה!</p>
                 <p className="text-sm text-muted-foreground">בדקו את האימייל שלכם לאימות החשבון</p>
@@ -97,6 +99,7 @@ const Auth = () => {
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     required
+                    className="h-11"
                   />
                 </div>
               )}
@@ -110,6 +113,7 @@ const Auth = () => {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   dir="ltr"
+                  className="h-11"
                 />
               </div>
               <div className="space-y-2">
@@ -123,16 +127,17 @@ const Auth = () => {
                   required
                   dir="ltr"
                   minLength={6}
+                  className="h-11"
                 />
               </div>
               {error && (
-                <p className="text-sm text-destructive text-center">{error}</p>
+                <p className="text-sm text-destructive text-center bg-destructive/5 rounded-lg py-2 px-3">{error}</p>
               )}
-              <Button type="submit" className="w-full" disabled={loading}>
+              <Button type="submit" className="w-full h-11 text-base font-semibold" disabled={loading}>
                 {loading ? "טוען..." : isLogin ? "התחברות" : "הרשמה"}
               </Button>
             </form>
-            <div className="mt-4 text-center">
+            <div className="mt-5 text-center">
               <button
                 type="button"
                 onClick={() => { setIsLogin(!isLogin); setError(""); }}

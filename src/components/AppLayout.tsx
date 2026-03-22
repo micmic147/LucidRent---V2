@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 import { Button } from "@/components/ui/button";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo-2.png";
 
 const navItems = [
   { path: "/", label: "ראשי", icon: LayoutDashboard },
@@ -25,11 +25,10 @@ const AppLayout = () => {
     return location.pathname.startsWith(path);
   };
 
-  // Block all child routes until workspace is ready
   if (wsLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-3">
-        <img src={logo} alt="LucidRent" className="h-10 w-auto animate-pulse" />
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4">
+        <img src={logo} alt="LucidRent" className="h-12 w-auto animate-pulse" />
         <p className="text-muted-foreground text-sm">מכינים את סביבת העבודה...</p>
       </div>
     );
@@ -38,7 +37,7 @@ const AppLayout = () => {
   if (wsError || !workspaceId) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4 px-4 text-center">
-        <img src={logo} alt="LucidRent" className="h-10 w-auto" />
+        <img src={logo} alt="LucidRent" className="h-12 w-auto" />
         <p className="text-foreground font-semibold">שגיאה בטעינת סביבת העבודה</p>
         <p className="text-sm text-muted-foreground">{wsError || "לא נמצאה סביבת עבודה"}</p>
         <Button onClick={refresh} variant="outline">נסו שוב</Button>
@@ -50,30 +49,30 @@ const AppLayout = () => {
     <WorkspaceProvider workspaceId={workspaceId}>
       <div className="min-h-screen bg-background flex flex-col">
         {/* Top brand bar */}
-        <header className="sticky top-0 z-50 bg-card border-b border-border">
-          <div className="max-w-4xl mx-auto flex items-center justify-between h-12 px-4">
+        <header className="sticky top-0 z-50 bg-card/95 backdrop-blur-sm border-b border-border/60 shadow-card">
+          <div className="max-w-4xl mx-auto flex items-center justify-between h-14 px-4">
             <div
-              className="flex items-center gap-2 cursor-pointer"
+              className="flex items-center gap-2.5 cursor-pointer"
               onClick={() => navigate("/")}
             >
-              <img src={logo} alt="LucidRent" className="h-7 w-auto" />
+              <img src={logo} alt="LucidRent" className="h-8 w-auto" />
               <span className="text-base font-bold text-foreground tracking-tight">LucidRent</span>
             </div>
           </div>
         </header>
 
-        <main className="flex-1 pb-20 px-4 pt-5 max-w-4xl mx-auto w-full">
+        <main className="flex-1 pb-20 px-4 pt-6 max-w-4xl mx-auto w-full">
           <Outlet />
         </main>
 
         {/* Footer */}
-        <footer className="border-t border-border bg-card/50 pb-20" dir="rtl">
+        <footer className="border-t border-border/40 bg-card/50 pb-20" dir="rtl">
           <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between text-xs text-muted-foreground">
-            <span>© {new Date().getFullYear()} כל הזכויות שמורות, LucidRent Maps</span>
+            <span>© {new Date().getFullYear()} כל הזכויות שמורות, LucidRent</span>
             <div className="flex items-center gap-2">
               <a
                 href="mailto:michaelpalmor@gmail.com"
-                className="hover:text-foreground transition-colors p-1 rounded-md"
+                className="hover:text-foreground transition-colors p-1.5 rounded-lg hover:bg-muted"
                 title="שלח אימייל"
               >
                 <Mail className="w-4 h-4" />
@@ -82,7 +81,7 @@ const AppLayout = () => {
                 href="https://www.linkedin.com/in/michaelpalmor/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-foreground transition-colors p-1 rounded-md"
+                className="hover:text-foreground transition-colors p-1.5 rounded-lg hover:bg-muted"
                 title="LinkedIn"
               >
                 <Linkedin className="w-4 h-4" />
@@ -91,7 +90,7 @@ const AppLayout = () => {
           </div>
         </footer>
 
-        <nav className="fixed bottom-0 inset-x-0 bg-card border-t border-border shadow-lg z-50">
+        <nav className="fixed bottom-0 inset-x-0 bg-card/95 backdrop-blur-sm border-t border-border/60 shadow-elevated z-50">
           <div className="max-w-4xl mx-auto flex justify-around items-center h-16">
             {navItems.map((item) => {
               const active = isActive(item.path);
@@ -100,8 +99,10 @@ const AppLayout = () => {
                   key={item.path}
                   onClick={() => navigate(item.path)}
                   className={cn(
-                    "flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg transition-colors min-w-0",
-                    active ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                    "flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all min-w-0",
+                    active
+                      ? "text-primary bg-primary/8"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                   )}
                 >
                   <item.icon className={cn("w-5 h-5", active && "stroke-[2.5]")} />
