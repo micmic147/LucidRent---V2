@@ -203,6 +203,19 @@ const AddProperty = () => {
               </div>
             </div>
 
+            {/* Rooms */}
+            <div className="space-y-1.5">
+              <Label className="text-sm">מספר חדרים *</Label>
+              <Select value={rooms} onValueChange={setRooms}>
+                <SelectTrigger className="h-12"><SelectValue placeholder="בחרו מספר חדרים" /></SelectTrigger>
+                <SelectContent>
+                  {[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7].map(n => (
+                    <SelectItem key={n} value={String(n)}>{n}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             {/* Cost */}
             <div className="space-y-1.5">
               <Label htmlFor="rent" className="text-sm">שכירות חודשית (₪) *</Label>
