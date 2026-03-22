@@ -1,58 +1,34 @@
 
 
-# Fix: Restrict workspace_members Mutation Policies to Owners Only
+# Fix: Invite Partner Edge Function Crashing
 
-## Problem
-The INSERT, UPDATE, and DELETE policies on `workspace_members` use `(user_id = auth.uid() OR is_workspace_member(workspace_id, auth.uid()))`, which allows **any** workspace member to add, modify roles, or remove other members. This enables privilege escalation and unauthorized member management.
+## Root Cause
 
-## Solution: DB Migration
+The `invite-partner` edge function uses `callerClient.auth.getClaims(token)` (line 33). This method was added very recently to supabase-js and may not be available in the version resolved by `esm.sh/@supabase/supabase-js@2`. The function crashes before any application code runs, which explains:
 
-Create a `is_workspace_owner()` SECURITY DEFINER function that checks the user has `role = 'owner'`, then use it in the mutation policies. The `invite-partner` edge function uses service-role client (bypasses RLS), so it won't be affected.
+- Only "booted" logs visible — no request-level logs at all
+- The generic "שגיאה בשליחת ההזמנה" error shown to the user
+- The error toast visible in the screenshot
 
-```sql
--- 1. Create owner-check function (SECURITY DEFINER to avoid recursion)
-CREATE OR REPLACE FUNCTION public.is_workspace_owner(_workspace_id uuid, _user_id uuid)
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM public.workspace_members
-    WHERE workspace_id = _workspace_id
-      AND user_id = _user_id
-      AND role = 'owner'
-      AND invitation_status = 'accepted'
-  )
-$$;
+## Fix
 
--- 2. Replace mutation policies (keep SELECT as-is)
-DROP POLICY IF EXISTS "Workspace owners can insert members" ON public.workspace_members;
-DROP POLICY IF EXISTS "Workspace owners can update members" ON public.workspace_members;
-DROP POLICY IF EXISTS "Workspace owners can delete members" ON public.workspace_members;
+Replace `getClaims(token)` with `getUser(token)` — the standard, stable method that works across all supabase-js v2 versions. This does the same thing (validates the JWT and extracts the user ID) but is universally available.
 
--- INSERT: only owners can add members (invite-partner uses service role, bypasses RLS)
-CREATE POLICY "Workspace owners can insert members" ON public.workspace_members
-  FOR INSERT TO authenticated
-  WITH CHECK (is_workspace_owner(workspace_id, auth.uid()));
+### Changes in `supabase/functions/invite-partner/index.ts`
 
--- UPDATE: only owners can modify members
-CREATE POLICY "Workspace owners can update members" ON public.workspace_members
-  FOR UPDATE TO authenticated
-  USING (is_workspace_owner(workspace_id, auth.uid()));
+Replace lines 32-40:
+```typescript
+// Before (broken):
+const token = authHeader.replace("Bearer ", "");
+const { data: claimsData, error: claimsError } = await callerClient.auth.getClaims(token);
+if (claimsError || !claimsData?.claims) { ... }
+const callerUserId = claimsData.claims.sub;
 
--- DELETE: owners can remove others, any member can remove themselves
-CREATE POLICY "Workspace owners can delete members" ON public.workspace_members
-  FOR DELETE TO authenticated
-  USING (user_id = auth.uid() OR is_workspace_owner(workspace_id, auth.uid()));
+// After (fixed):
+const { data: { user: callerUser }, error: userError } = await callerClient.auth.getUser();
+if (userError || !callerUser) { ... }
+const callerUserId = callerUser.id;
 ```
 
-## Impact
-- **No code changes needed** — the `invite-partner` function uses service-role client which bypasses RLS entirely
-- The `handle_new_user` trigger also uses SECURITY DEFINER, so new user signup still works
-- Self-removal (leaving a workspace) is preserved in the DELETE policy
-
-## Files Changed
-1. **DB migration only** — 1 new function + 3 replaced policies
+This is a single-file, 4-line change. No other files affected.
 
