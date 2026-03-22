@@ -17,21 +17,37 @@ Deno.serve(async (req) => {
   );
 
   try {
-    // 1. Fetch cities
-    const citiesUrl =
-      "https://data.gov.il/api/3/action/datastore_search?resource_id=5c78e9fa-c2e2-4571-b4d8-e476b4a25e09&limit=2000";
-    const citiesRes = await fetch(citiesUrl);
-    const citiesJson = await citiesRes.json();
-    const citiesRecords = citiesJson?.result?.records ?? [];
+    // Fetch streets (paginated) — also extract cities from same data
+    let allRecords: any[] = [];
+    let offset = 0;
+    const pageSize = 10000;
+    while (true) {
+      const url = `https://data.gov.il/api/3/action/datastore_search?resource_id=a7296d1a-f8c9-4b70-96c2-6ebb4352f8e3&limit=${pageSize}&offset=${offset}`;
+      const res = await fetch(url);
+      const json = await res.json();
+      const records = json?.result?.records ?? [];
+      if (records.length === 0) break;
+      allRecords = allRecords.concat(records);
+      offset += pageSize;
+      if (records.length < pageSize) break;
+    }
 
-    const cityRows = citiesRecords
-      .filter((r: any) => r["שם_ישוב"] && r["סמל_ישוב"])
-      .map((r: any) => ({
-        city_code: Number(r["סמל_ישוב"]),
-        city_name_he: String(r["שם_ישוב"]).trim(),
-      }));
+    // Extract unique cities from the same dataset
+    const cityMap = new Map<number, string>();
+    for (const r of allRecords) {
+      const code = Number(r["סמל_ישוב"]);
+      const name = String(r["שם_ישוב"] ?? "").trim();
+      if (code && name && !cityMap.has(code)) {
+        cityMap.set(code, name);
+      }
+    }
 
-    // Upsert cities in batches
+    const cityRows = Array.from(cityMap.entries()).map(([code, name]) => ({
+      city_code: code,
+      city_name_he: name,
+    }));
+
+    // Upsert cities
     let citiesInserted = 0;
     for (let i = 0; i < cityRows.length; i += 500) {
       const batch = cityRows.slice(i, i + 500);
@@ -41,11 +57,6 @@ Deno.serve(async (req) => {
       if (error) throw new Error(`Cities upsert error: ${error.message}`);
       citiesInserted += batch.length;
     }
-
-    // 2. Fetch streets (paginated)
-    let allStreets: any[] = [];
-    let offset = 0;
-    const pageSize = 10000;
     while (true) {
       const streetsUrl = `https://data.gov.il/api/3/action/datastore_search?resource_id=a7296d1a-f8c9-4b70-96c2-6ebb4352f8e3&limit=${pageSize}&offset=${offset}`;
       const streetsRes = await fetch(streetsUrl);
