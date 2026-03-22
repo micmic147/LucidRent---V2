@@ -57,6 +57,23 @@ const PropertyDetail = () => {
     enabled: !!id,
   });
 
+  const { data: primaryContact } = useQuery({
+    queryKey: ["primary-contact", id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("property_contacts")
+        .select("contact_id, contacts(phone, full_name)")
+        .eq("property_id", id!)
+        .eq("is_primary", true)
+        .limit(1)
+        .single();
+      if (!data) return null;
+      const c = data.contacts as any;
+      return { phone: c?.phone, name: c?.full_name };
+    },
+    enabled: !!id,
+  });
+
   const { data: questionStats } = useQuery({
     queryKey: ["question-stats", id],
     queryFn: async () => {
