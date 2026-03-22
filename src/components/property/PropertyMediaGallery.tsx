@@ -74,6 +74,10 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
     setSignedUrls(urlMap);
   };
 
+  useEffect(() => {
+    if (media?.length) fetchSignedUrls(media);
+  }, [media]);
+
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files?.length || !user) return;
