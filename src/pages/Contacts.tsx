@@ -133,15 +133,18 @@ const Contacts = () => {
                             <span dir="ltr">{contact.phone}</span>
                           </a>
                           {showWa && (
-                            <a
-                              href={`https://wa.me/${waNumber}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-[hsl(var(--accent))] hover:opacity-80 transition-opacity"
-                              title="שלח הודעת WhatsApp"
-                            >
-                              <WhatsAppIcon className="w-4 h-4 text-green-600" />
-                            </a>
+                            <>
+                              <a
+                                href={`https://wa.me/${waNumber}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-green-600 hover:opacity-80 transition-opacity"
+                                title="שלח הודעת WhatsApp"
+                              >
+                                <WhatsAppIcon className="w-4 h-4 text-green-600" />
+                              </a>
+                              <WhatsAppTemplateMenu phone={contact.phone!} contactName={contact.full_name} />
+                            </>
                           )}
                         </div>
                       )}
