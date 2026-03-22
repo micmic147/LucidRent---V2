@@ -3,9 +3,11 @@ import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { OnboardingGate } from "@/components/OnboardingGate";
 import AppLayout from "@/components/AppLayout";
 import Welcome from "@/pages/Welcome";
 import Auth from "@/pages/Auth";
+import Onboarding from "@/pages/Onboarding";
 import Dashboard from "@/pages/Dashboard";
 import Properties from "@/pages/Properties";
 import AddProperty from "@/pages/AddProperty";
@@ -46,7 +48,8 @@ const App = () => (
           <Routes>
             <Route path="/welcome" element={<PublicRoute><Welcome /></PublicRoute>} />
             <Route path="/auth" element={<PublicRoute><Auth /></PublicRoute>} />
-            <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+            <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
+            <Route element={<ProtectedRoute><OnboardingGate><AppLayout /></OnboardingGate></ProtectedRoute>}>
               <Route path="/" element={<Dashboard />} />
               <Route path="/properties" element={<Properties />} />
               <Route path="/properties/new" element={<AddProperty />} />
