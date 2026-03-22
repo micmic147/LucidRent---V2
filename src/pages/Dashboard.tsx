@@ -13,9 +13,11 @@ import {
   ClipboardList, TrendingUp, Eye, HelpCircle, Settings, Bell, Trophy, Bookmark, CheckCircle2, ClipboardCheck,
   Share2, UserPlus
 } from "lucide-react";
-import { allStatuses, budgetBadgeClass as budgetBadgeClassFn, budgetLabel as budgetLabelFn } from "@/lib/constants";
+import { allStatuses, statusFillColors, budgetBadgeClass as budgetBadgeClassFn, budgetLabel as budgetLabelFn } from "@/lib/constants";
 import { shareApp } from "@/lib/shareUtils";
 import { toast } from "sonner";
+import StatusDonut from "@/components/dashboard/StatusDonut";
+import TopPropertiesBar from "@/components/dashboard/TopPropertiesBar";
 
 
   const handleShare = async () => {
@@ -265,6 +267,62 @@ const Dashboard = () => {
           </Card>
         ))}
       </div>
+
+      {/* Charts section */}
+      {active.length >= 2 && (() => {
+        // Status donut data
+        const donutData = allStatuses
+          .map(s => ({ status: s, count: all.filter(p => p.status === s).length }))
+          .filter(d => d.count > 0);
+
+        // Top properties bar data
+        const barData = active
+          .filter(p => p.final_match_score != null)
+          .sort((a, b) => (b.final_match_score ?? 0) - (a.final_match_score ?? 0))
+          .slice(0, 6)
+          .map(p => ({ id: p.id, title: p.title, score: Math.round(Number(p.final_match_score)) }));
+
+        return (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Status donut */}
+            <Card>
+              <CardHeader className="pb-2 pt-4 px-4">
+                <CardTitle className="text-sm text-muted-foreground flex items-center gap-1.5">
+                  <Building2 className="w-4 h-4" />
+                  התפלגות לפי סטטוס
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="px-2 pb-3">
+                <StatusDonut data={donutData} />
+                {/* Legend */}
+                <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 mt-2 px-2">
+                  {donutData.map(d => (
+                    <div key={d.status} className="flex items-center gap-1">
+                      <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: statusFillColors[d.status] ?? "#94a3b8" }} />
+                      <span className="text-[10px] text-muted-foreground">{d.status} ({d.count})</span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Top properties bar */}
+            {barData.length >= 2 && (
+              <Card>
+                <CardHeader className="pb-2 pt-4 px-4">
+                  <CardTitle className="text-sm text-muted-foreground flex items-center gap-1.5">
+                    <TrendingUp className="w-4 h-4" />
+                    השוואת ציונים
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="px-1 pb-3">
+                  <TopPropertiesBar data={barData} onBarClick={(id) => navigate(`/properties/${id}`)} />
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Open Follow-ups */}
       {(followUps ?? []).length > 0 && (

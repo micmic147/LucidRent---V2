@@ -40,6 +40,32 @@ export const allStatuses = [
   "במשא ומתן", "מועמד מוביל", "נחתם", "נדחה",
 ];
 
+// Concrete hex colors for gradients and SVG fills (CSS vars can't be used in inline styles)
+export const statusGradients: Record<string, { from: string; to: string; text: string; accent: string }> = {
+  "חדש":           { from: "#e0f2fe", to: "#bae6fd", text: "#0369a1", accent: "#0ea5e9" },
+  "ליצירת קשר":   { from: "#fef9c3", to: "#fef08a", text: "#854d0e", accent: "#ca8a04" },
+  "ביקור נקבע":   { from: "#dbeafe", to: "#bfdbfe", text: "#1e40af", accent: "#3b82f6" },
+  "בוקר":          { from: "#ede9fe", to: "#ddd6fe", text: "#5b21b6", accent: "#7c3aed" },
+  "בבדיקה":        { from: "#d1fae5", to: "#a7f3d0", text: "#065f46", accent: "#059669" },
+  "במשא ומתן":    { from: "#ffedd5", to: "#fed7aa", text: "#7c2d12", accent: "#ea580c" },
+  "מועמד מוביל":  { from: "#dcfce7", to: "#bbf7d0", text: "#14532d", accent: "#16a34a" },
+  "נחתם":          { from: "#d1fae5", to: "#a7f3d0", text: "#065f46", accent: "#059669" },
+  "נדחה":          { from: "#fee2e2", to: "#fecaca", text: "#7f1d1d", accent: "#dc2626" },
+};
+
+// Single fill color per status — used in Recharts charts
+export const statusFillColors: Record<string, string> = {
+  "חדש":           "#0ea5e9",
+  "ליצירת קשר":   "#ca8a04",
+  "ביקור נקבע":   "#3b82f6",
+  "בוקר":          "#7c3aed",
+  "בבדיקה":        "#059669",
+  "במשא ומתן":    "#ea580c",
+  "מועמד מוביל":  "#16a34a",
+  "נחתם":          "#059669",
+  "נדחה":          "#dc2626",
+};
+
 export const translateAuthError = (msg: string): string => {
   const map: Record<string, string> = {
     "Invalid login credentials": "פרטי התחברות שגויים",

@@ -1,9 +1,10 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Building2, Users, Settings, GitCompare, MapPin, Mail, Linkedin, HelpCircle } from "lucide-react";
+import { LayoutDashboard, Building2, Users, Settings, GitCompare, MapPin, Mail, Linkedin, HelpCircle, Download, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 import { Button } from "@/components/ui/button";
+import { usePwaInstall } from "@/hooks/usePwaInstall";
 import logo from "@/assets/logo-2.png";
 
 const navItems = [
@@ -20,6 +21,8 @@ const AppLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { workspaceId, loading: wsLoading, error: wsError, refresh } = useWorkspace();
+
+  const { canInstall, promptInstall, dismiss } = usePwaInstall();
 
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";
@@ -49,6 +52,24 @@ const AppLayout = () => {
   return (
     <WorkspaceProvider workspaceId={workspaceId}>
       <div className="min-h-screen bg-background flex flex-col">
+        {/* PWA Install Banner */}
+        {canInstall && (
+          <div className="sticky top-0 z-50 bg-primary text-primary-foreground px-4 py-2 flex items-center justify-between gap-3" dir="rtl">
+            <div className="flex items-center gap-2 min-w-0">
+              <Download className="w-4 h-4 shrink-0" />
+              <span className="text-sm font-medium truncate">הוסיפו את LucidRent למסך הבית</span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button size="sm" variant="secondary" className="h-7 text-xs px-3" onClick={promptInstall}>
+                התקן
+              </Button>
+              <button onClick={dismiss} aria-label="סגור" className="p-1 rounded hover:bg-primary-foreground/20 transition-colors">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Top brand bar */}
         <header className="sticky top-0 z-50 bg-card/95 backdrop-blur-sm border-b border-border/60 shadow-card">
           <div className="max-w-4xl mx-auto flex items-center justify-between h-14 px-4">
