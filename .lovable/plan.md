@@ -1,56 +1,45 @@
 
 
-# Address Autocomplete UX Polish + Free-Text Fallback
+# Replace Switch/Toggle with Explicit Binary Controls
 
-## Overview
-Polish the existing city/street autocomplete components for a premium, cohesive feel and add a free-text fallback toggle for cases where the city/street isn't in the official list.
+## Summary
 
-## 1. `src/components/address/CityAutocomplete.tsx` — Polish + Free-Text Fallback
+The app already has a `YesNoSelector` component (used in PropertyFeaturesSection and CustomFieldsSection) that implements the exact segmented-pill pattern requested. The problem is that **6 other files** still use the raw `Switch` component for binary choices. This plan replaces all inappropriate Switch usages with `YesNoSelector` using contextually appropriate Hebrew labels.
 
-**UX improvements:**
-- Add `MapPin` icon inside the trigger button for visual identity
-- Better styling: `border-input bg-background shadow-sm hover:bg-muted/50 transition-colors`
-- Selected state: show city name in `text-foreground` (not muted)
-- Add a "הזנה חופשית" link at the bottom of the dropdown — clicking it switches to a plain `<Input>` with `onChange(typed, null)` (null cityCode)
-- When in free-text mode, show a small "חזרה לרשימה" link to switch back
-- Loading state: show "טוען..." in CommandEmpty
-- Empty state: "לא נמצאו יישובים תואמים" (improved Hebrew)
-- Dropdown items: slightly taller (py-2.5), `cursor-pointer` for clarity
+## Files to Modify
 
-**Free-text mode:**
-- State: `freeTextMode` boolean
-- When active, render a standard `<Input>` with placeholder "הזינו שם עיר..." and a small toggle link
-- `onChange(value, null)` — no code, just text
+### 1. `src/components/map/MapFilters.tsx`
+Replace 4 `Switch` toggles with compact `YesNoSelector` instances using contextual labels. Each filter gets a tight inline layout with the label above and a small YesNoSelector (כן/לא) below, wrapped in a compact chip-like container.
 
-## 2. `src/components/address/StreetAutocomplete.tsx` — Polish + Free-Text Fallback
+### 2. `src/pages/VisitForm.tsx`
+Replace `Switch` in the `CheckItem` component and the 3 standalone switches (moistureFound, photosTaken, draftContractRequested) with `YesNoSelector` using כן/לא labels. The CheckItem component's expand-on-yes behavior stays the same.
 
-**Disabled state improvements:**
-- Replace plain disabled `<Button>` with a styled div: `border border-dashed border-muted-foreground/30 bg-muted/30 rounded-lg h-12` with `MapPin` icon and the message "יש לבחור עיר קודם" in muted text
-- This looks intentional and guided, not broken
+### 3. `src/components/property/PropertyRatingsTab.tsx`
+Replace "הייתי חותם/ת היום?" `Switch` with `YesNoSelector` using כן/לא labels.
 
-**Active state improvements:**
-- Match city autocomplete styling exactly
-- Same "הזנה חופשית" fallback pattern for streets not in the list
-- Empty state: "לא נמצאו רחובות תואמים בעיר שנבחרה"
+### 4. `src/pages/Settings.tsx`
+Replace preference `Switch` toggles (mamad_required, parking_required, elevator_required, etc.) with `YesNoSelector` using כן/לא labels.
 
-## 3. `src/pages/AddProperty.tsx` — Address Section Polish
+### 5. `src/pages/FieldSettings.tsx`
+Replace `Switch` for is_required and is_comparable in the new-field dialog with `YesNoSelector` using חובה/לא חובה and כן/לא respectively. Better spacing and layout in the dialog.
 
-**Visual grouping:**
-- Wrap the address fields (city, street, house number, neighborhood) in a subtle bordered section with a small header label "כתובת" using `<div className="border border-border/60 rounded-lg p-3 space-y-3">`
-- This makes the address block feel like one coherent module
+### 6. `src/components/property/PropertyRedFlagsTab.tsx`
+Replace `Switch` for is_resolved with `YesNoSelector` using טופל/לא labels.
 
-## 4. `src/pages/PropertyEdit.tsx` — Same Address Section Polish
+## Component: No changes needed to `YesNoSelector`
+The existing component already implements the correct pattern with clear selected/unselected states, RTL support, and contextual coloring (primary for yes, destructive tint for no).
 
-- Same visual grouping around city/street/house number/neighborhood fields
-- Same coherent address module feel
+## What stays as-is
+- `PropertyFeaturesSection` — already uses `YesNoSelector`
+- `CustomFieldsSection` — already uses `YesNoSelector`
 
 ## Files Summary
 
-### Modify
-- `src/components/address/CityAutocomplete.tsx` — polish styling, add free-text toggle
-- `src/components/address/StreetAutocomplete.tsx` — polish disabled/active states, add free-text toggle
-- `src/pages/AddProperty.tsx` — address section visual grouping
-- `src/pages/PropertyEdit.tsx` — address section visual grouping
-
-### No database changes
+### Modify (6 files)
+- `src/components/map/MapFilters.tsx` — Switch → YesNoSelector for 4 filters
+- `src/pages/VisitForm.tsx` — Switch → YesNoSelector in CheckItem + 3 standalone
+- `src/components/property/PropertyRatingsTab.tsx` — Switch → YesNoSelector for would_sign_today
+- `src/pages/Settings.tsx` — Switch → YesNoSelector for preference toggles
+- `src/pages/FieldSettings.tsx` — Switch → YesNoSelector in new-field dialog
+- `src/components/property/PropertyRedFlagsTab.tsx` — Switch → YesNoSelector for is_resolved
 
