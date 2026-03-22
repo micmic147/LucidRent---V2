@@ -60,6 +60,33 @@ const PropertyEdit = () => {
   }, [property]);
 
   const set = (key: string, val: any) => setForm((f: any) => ({ ...f, [key]: val }));
+
+  const handleCityChange = (cityName: string, code: number | null) => {
+    setForm((f: any) => ({
+      ...f,
+      city: cityName,
+      city_code: code,
+      street: "",
+      street_code: null,
+    }));
+  };
+
+  const handleStreetChange = (streetName: string, code: number | null) => {
+    setForm((f: any) => ({
+      ...f,
+      street: streetName,
+      street_code: code,
+      address: [streetName, f?.house_number].filter(Boolean).join(" ") || null,
+    }));
+  };
+
+  const handleHouseNumberChange = (val: string) => {
+    setForm((f: any) => ({
+      ...f,
+      house_number: val || null,
+      address: [f?.street, val].filter(Boolean).join(" ") || null,
+    }));
+  };
   const numVal = (key: string) => form[key] ?? "";
   const boolVal = (key: string) => form[key] === true;
 
