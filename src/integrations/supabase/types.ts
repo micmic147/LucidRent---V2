@@ -501,6 +501,72 @@ export type Database = {
           },
         ]
       }
+      property_before_signing_items: {
+        Row: {
+          completed_at: string | null
+          completed_by_user_id: string | null
+          created_at: string
+          id: string
+          is_completed: boolean
+          is_required: boolean
+          item_description_he: string | null
+          item_key: string
+          item_title_he: string
+          notes: string | null
+          order_index: number
+          property_id: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          completed_by_user_id?: string | null
+          created_at?: string
+          id?: string
+          is_completed?: boolean
+          is_required?: boolean
+          item_description_he?: string | null
+          item_key: string
+          item_title_he: string
+          notes?: string | null
+          order_index?: number
+          property_id: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          completed_by_user_id?: string | null
+          created_at?: string
+          id?: string
+          is_completed?: boolean
+          is_required?: boolean
+          item_description_he?: string | null
+          item_key?: string
+          item_title_he?: string
+          notes?: string | null
+          order_index?: number
+          property_id?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_before_signing_items_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_before_signing_items_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       property_contacts: {
         Row: {
           contact_id: string
