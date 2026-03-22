@@ -65,6 +65,20 @@ const Dashboard = () => {
     enabled: !!workspaceId,
   });
 
+  const { data: signingItems } = useQuery({
+    queryKey: ["dashboard-signing", workspaceId],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("property_before_signing_items" as any)
+        .select("*, properties!inner(id, title, status, is_top_candidate)")
+        .eq("workspace_id", workspaceId!)
+        .eq("is_completed", false)
+        .eq("is_required", true);
+      return (data ?? []) as any[];
+    },
+    enabled: !!workspaceId,
+  });
+
   if (isLoading) {
     return (
       <div className="space-y-5 animate-slide-up">
