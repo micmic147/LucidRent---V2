@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowRight, CheckCircle2, Save, ArrowLeft } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import CityAutocomplete from "@/components/address/CityAutocomplete";
+import StreetAutocomplete from "@/components/address/StreetAutocomplete";
 
 const sourceOptions = [
   { value: "yad2", label: "יד2" },
@@ -29,8 +31,11 @@ const AddProperty = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
+  const [cityCode, setCityCode] = useState<number | null>(null);
+  const [street, setStreet] = useState("");
+  const [streetCode, setStreetCode] = useState<number | null>(null);
+  const [houseNumber, setHouseNumber] = useState("");
   const [neighborhood, setNeighborhood] = useState("");
   const [rooms, setRooms] = useState("");
   const [monthlyRent, setMonthlyRent] = useState("");
@@ -42,14 +47,31 @@ const AddProperty = () => {
   const [saved, setSaved] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
 
+  const handleCityChange = (name: string, code: number | null) => {
+    setCity(name);
+    setCityCode(code);
+    // Clear street when city changes
+    setStreet("");
+    setStreetCode(null);
+  };
+
+  const handleStreetChange = (name: string, code: number | null) => {
+    setStreet(name);
+    setStreetCode(code);
+  };
+
+  const buildAddress = () => {
+    const parts = [street, houseNumber].filter(Boolean);
+    return parts.join(" ") || null;
+  };
+
   const handleSubmit = async (continueToEdit: boolean) => {
     if (!workspaceId || !user) {
       toast.error("שגיאת מערכת — נסו לרענן את הדף.");
       return;
     }
-    if (!city.trim()) { toast.error("נא למלא עיר"); return; }
+    if (!city.trim()) { toast.error("נא לבחור עיר"); return; }
     if (!rooms) { toast.error("נא למלא מספר חדרים"); return; }
-    if (!address.trim()) { toast.error("נא למלא כתובת"); return; }
     if (!monthlyRent) { toast.error("נא למלא שכירות חודשית"); return; }
     setSaving(true);
 
@@ -63,21 +85,26 @@ const AddProperty = () => {
       contactId = contactData?.id ?? null;
     }
 
-    const title = `${rooms} חד׳ ב${city || address}`;
+    const title = `${rooms} חד׳ ב${city}`;
+    const address = buildAddress();
 
     const { data, error } = await supabase.from("properties").insert({
       workspace_id: workspaceId,
       created_by_user_id: user.id,
       title,
-      address: address || null,
+      address: address,
       city: city || null,
+      city_code: cityCode,
+      street: street || null,
+      street_code: streetCode,
+      house_number: houseNumber || null,
       neighborhood: neighborhood || null,
       rooms: rooms ? Number(rooms) : null,
       monthly_rent: monthlyRent ? Number(monthlyRent) : null,
       source: source || null,
       source_url: sourceUrl || null,
       primary_contact_id: contactId,
-      status: "חדש",  // DB default is now חדש, constraint removed
+      status: "חדש",
     }).select("id").single();
 
     if (error) {
@@ -89,7 +116,6 @@ const AddProperty = () => {
 
     queryClient.invalidateQueries({ queryKey: ["properties"] });
 
-    // Log activity event
     if (data?.id) {
       logPropertyEvent(workspaceId, data.id, "property_created", "הנכס נוסף למערכת", `${title}`, user.id);
     }
@@ -147,8 +173,12 @@ const AddProperty = () => {
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="city" className="text-sm">עיר *</Label>
-                  <Input id="city" placeholder="תל אביב" value={city} onChange={(e) => setCity(e.target.value)} className="h-12" />
+                  <Label className="text-sm">עיר *</Label>
+                  <CityAutocomplete
+                    value={city}
+                    cityCode={cityCode}
+                    onChange={handleCityChange}
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="rooms" className="text-sm">חדרים *</Label>
@@ -156,9 +186,20 @@ const AddProperty = () => {
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="address" className="text-sm">כתובת *</Label>
-                <Input id="address" placeholder="רחוב הרצל 15" value={address} onChange={(e) => setAddress(e.target.value)} className="h-12" />
+              <div className="grid grid-cols-3 gap-3">
+                <div className="col-span-2 space-y-1.5">
+                  <Label className="text-sm">רחוב</Label>
+                  <StreetAutocomplete
+                    cityCode={cityCode}
+                    value={street}
+                    streetCode={streetCode}
+                    onChange={handleStreetChange}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="houseNumber" className="text-sm">מספר בית</Label>
+                  <Input id="houseNumber" placeholder="15" value={houseNumber} onChange={(e) => setHouseNumber(e.target.value)} dir="ltr" className="h-12" />
+                </div>
               </div>
 
               <div className="space-y-1.5">

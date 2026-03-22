@@ -70,6 +70,57 @@ export type Database = {
           },
         ]
       }
+      official_cities: {
+        Row: {
+          city_code: number
+          city_name_he: string
+          created_at: string
+          id: string
+          is_active: boolean
+        }
+        Insert: {
+          city_code: number
+          city_name_he: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+        }
+        Update: {
+          city_code?: number
+          city_name_he?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+        }
+        Relationships: []
+      }
+      official_streets: {
+        Row: {
+          city_code: number
+          created_at: string
+          id: string
+          is_active: boolean
+          street_code: number
+          street_name_he: string
+        }
+        Insert: {
+          city_code: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          street_code: number
+          street_name_he: string
+        }
+        Update: {
+          city_code?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          street_code?: number
+          street_name_he?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -120,6 +171,7 @@ export type Database = {
           boiler_type: string | null
           building_condition_rating: number | null
           city: string | null
+          city_code: number | null
           contract_duration_months: number | null
           contract_flexibility_rating: number | null
           cost_per_sqm: number | null
@@ -159,6 +211,7 @@ export type Database = {
           has_storage: boolean | null
           heating_type: string | null
           hot_water_speed_rating: number | null
+          house_number: string | null
           id: string
           insulation_quality: string | null
           is_favorite: boolean
@@ -200,6 +253,8 @@ export type Database = {
           source_url: string | null
           status: string
           steps_to_entrance: number | null
+          street: string | null
+          street_code: number | null
           summary_notes: string | null
           title: string
           total_floors_in_building: number | null
@@ -228,6 +283,7 @@ export type Database = {
           boiler_type?: string | null
           building_condition_rating?: number | null
           city?: string | null
+          city_code?: number | null
           contract_duration_months?: number | null
           contract_flexibility_rating?: number | null
           cost_per_sqm?: number | null
@@ -267,6 +323,7 @@ export type Database = {
           has_storage?: boolean | null
           heating_type?: string | null
           hot_water_speed_rating?: number | null
+          house_number?: string | null
           id?: string
           insulation_quality?: string | null
           is_favorite?: boolean
@@ -308,6 +365,8 @@ export type Database = {
           source_url?: string | null
           status?: string
           steps_to_entrance?: number | null
+          street?: string | null
+          street_code?: number | null
           summary_notes?: string | null
           title: string
           total_floors_in_building?: number | null
@@ -336,6 +395,7 @@ export type Database = {
           boiler_type?: string | null
           building_condition_rating?: number | null
           city?: string | null
+          city_code?: number | null
           contract_duration_months?: number | null
           contract_flexibility_rating?: number | null
           cost_per_sqm?: number | null
@@ -375,6 +435,7 @@ export type Database = {
           has_storage?: boolean | null
           heating_type?: string | null
           hot_water_speed_rating?: number | null
+          house_number?: string | null
           id?: string
           insulation_quality?: string | null
           is_favorite?: boolean
@@ -416,6 +477,8 @@ export type Database = {
           source_url?: string | null
           status?: string
           steps_to_entrance?: number | null
+          street?: string | null
+          street_code?: number | null
           summary_notes?: string | null
           title?: string
           total_floors_in_building?: number | null

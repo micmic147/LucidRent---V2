@@ -17,6 +17,8 @@ import { computeAllScores } from "@/lib/scoring";
 import YesNoSelector from "@/components/ui/yes-no-selector";
 import PropertyFeaturesSection from "@/components/property/PropertyFeaturesSection";
 import CustomFieldsSection from "@/components/property/CustomFieldsSection";
+import CityAutocomplete from "@/components/address/CityAutocomplete";
+import StreetAutocomplete from "@/components/address/StreetAutocomplete";
 const PropertyEdit = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -58,6 +60,33 @@ const PropertyEdit = () => {
   }, [property]);
 
   const set = (key: string, val: any) => setForm((f: any) => ({ ...f, [key]: val }));
+
+  const handleCityChange = (cityName: string, code: number | null) => {
+    setForm((f: any) => ({
+      ...f,
+      city: cityName,
+      city_code: code,
+      street: "",
+      street_code: null,
+    }));
+  };
+
+  const handleStreetChange = (streetName: string, code: number | null) => {
+    setForm((f: any) => ({
+      ...f,
+      street: streetName,
+      street_code: code,
+      address: [streetName, f?.house_number].filter(Boolean).join(" ") || null,
+    }));
+  };
+
+  const handleHouseNumberChange = (val: string) => {
+    setForm((f: any) => ({
+      ...f,
+      house_number: val || null,
+      address: [f?.street, val].filter(Boolean).join(" ") || null,
+    }));
+  };
   const numVal = (key: string) => form[key] ?? "";
   const boolVal = (key: string) => form[key] === true;
 
@@ -149,8 +178,24 @@ const PropertyEdit = () => {
         <CardContent className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1"><Label>כותרת</Label><Input value={form.title ?? ""} onChange={e => set("title", e.target.value)} /></div>
-            <div className="space-y-1"><Label>כתובת</Label><Input value={form.address ?? ""} onChange={e => set("address", e.target.value)} /></div>
-            <div className="space-y-1"><Label>עיר</Label><Input value={form.city ?? ""} onChange={e => set("city", e.target.value)} /></div>
+            <div className="space-y-1">
+              <Label>עיר</Label>
+              <CityAutocomplete
+                value={form.city ?? ""}
+                cityCode={form.city_code ?? null}
+                onChange={handleCityChange}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>רחוב</Label>
+              <StreetAutocomplete
+                cityCode={form.city_code ?? null}
+                value={form.street ?? ""}
+                streetCode={form.street_code ?? null}
+                onChange={handleStreetChange}
+              />
+            </div>
+            <div className="space-y-1"><Label>מספר בית</Label><Input value={form.house_number ?? ""} onChange={e => handleHouseNumberChange(e.target.value)} dir="ltr" /></div>
             <div className="space-y-1"><Label>שכונה</Label><Input value={form.neighborhood ?? ""} onChange={e => set("neighborhood", e.target.value)} /></div>
             <div className="space-y-1"><Label>חדרים</Label><Input type="number" value={numVal("rooms")} onChange={e => set("rooms", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
             <div className="space-y-1"><Label>חדרי שינה</Label><Input type="number" value={numVal("bedrooms")} onChange={e => set("bedrooms", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
