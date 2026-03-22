@@ -179,21 +179,23 @@ const Dashboard = () => {
     return (
       <div className="space-y-6 animate-slide-up">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
+          <h1 className="text-2xl font-extrabold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
           <p className="text-muted-foreground mt-1">בואו נמצא את הדירה המושלמת</p>
         </div>
-        <Card className="border-dashed border-2">
-          <CardContent className="p-8 text-center space-y-4">
-            <Building2 className="w-14 h-14 mx-auto text-muted-foreground/30" />
+        <Card className="border-dashed border-2 border-primary/20 bg-primary/[0.02]">
+          <CardContent className="p-8 text-center space-y-5">
+            <div className="mx-auto w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
+              <Building2 className="w-8 h-8 text-primary" />
+            </div>
             <div>
-              <p className="text-lg font-semibold text-foreground">עדיין לא הוספת נכסים ל־LucidRent</p>
-              <p className="text-sm text-muted-foreground mt-1">הוסיפו את הדירות שאתם בודקים ותתחילו לנהל את החיפוש</p>
+              <p className="text-lg font-bold text-foreground">עדיין לא הוספתם נכסים ל־LucidRent</p>
+              <p className="text-sm text-muted-foreground mt-1.5">הוסיפו את הדירות שאתם בודקים ותתחילו לנהל את החיפוש</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-              <Button onClick={() => navigate("/properties/new")} className="gap-2" size="lg">
+              <Button onClick={() => navigate("/properties/new")} className="gap-2 h-11" size="lg">
                 <Plus className="w-5 h-5" />הוסף נכס ראשון
               </Button>
-              <Button onClick={() => navigate("/settings")} variant="outline" className="gap-2" size="lg">
+              <Button onClick={() => navigate("/settings")} variant="outline" className="gap-2 h-11" size="lg">
                 <Settings className="w-5 h-5" />הגדר העדפות חיפוש
               </Button>
             </div>
@@ -204,13 +206,13 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="space-y-5 animate-slide-up">
+    <div className="space-y-6 animate-slide-up">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
+          <h1 className="text-2xl font-extrabold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
           <p className="text-muted-foreground text-sm mt-0.5">סטטוס החיפוש שלך</p>
         </div>
-        <Button onClick={() => navigate("/properties/new")} size="sm" className="gap-1.5">
+        <Button onClick={() => navigate("/properties/new")} size="sm" className="gap-1.5 h-9 shadow-card">
           <Plus className="w-4 h-4" />הוסף נכס
         </Button>
       </div>
