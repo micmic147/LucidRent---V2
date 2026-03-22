@@ -245,7 +245,7 @@ const Settings = () => {
                     {pending.map(m => (
                       <div key={m.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/60 border border-dashed border-border">
                         <span className="text-sm font-medium" dir="ltr">
-                          {(m as any).invited_email || getMemberName(m.user_id)}
+                          {m.invited_email || getMemberName(m.user_id)}
                         </span>
                         <Badge variant="outline" className="text-xs text-warning border-warning/30">
                           ממתין לאישור
