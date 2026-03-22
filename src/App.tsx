@@ -18,6 +18,7 @@ import FieldSettings from "@/pages/FieldSettings";
 import Profile from "@/pages/Profile";
 import VisitForm from "@/pages/VisitForm";
 import SearchMap from "@/pages/SearchMap";
+import Help from "@/pages/Help";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
