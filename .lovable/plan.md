@@ -1,93 +1,99 @@
 
 
-# Confidence/Completeness Meter + Comparison Insights
+# WhatsApp Templates + Before-Signing Checklist
 
-## Overview
-Upgrade the existing `computeDataCompletionPercent` in `scoring.ts` into a rich completeness/confidence engine, add comparison insight summaries, and surface these across the app.
+## Database Migration
 
-## 1. Upgrade Scoring Engine — `src/lib/scoring.ts`
-
-Replace the simple `computeDataCompletionPercent` with a weighted category-based system. Add new exported functions:
-
-**`computeDetailedCompleteness(property, visitCount, answeredQuestionCount, totalQuestionCount)`**
-
-Returns:
-```ts
-{
-  percent: number,                    // 0-100
-  confidenceState: string,            // Hebrew state label
-  decisionReadiness: string,          // Hebrew readiness label  
-  missingItems: string[],             // Hebrew list of missing info
-  categoryBreakdown: { category: string, percent: number, missing: string[] }[]
-}
+**New table: `property_before_signing_items`**
+```sql
+CREATE TABLE public.property_before_signing_items (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id uuid NOT NULL,
+  property_id uuid NOT NULL,
+  item_key text NOT NULL,
+  item_title_he text NOT NULL,
+  item_description_he text,
+  is_required boolean NOT NULL DEFAULT true,
+  is_completed boolean NOT NULL DEFAULT false,
+  completed_by_user_id uuid,
+  completed_at timestamptz,
+  notes text,
+  order_index integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(property_id, item_key)
+);
+-- RLS: workspace members full CRUD
+-- Index on property_id
+-- updated_at trigger
 ```
 
-**Categories with weights:**
-- בסיסי (25%): address, city, rooms, monthly_rent, size_sqm, entry_date
-- פיננסי (20%): monthly_rent, vaad_bayit, arnona_bimonthly, electricity_estimate, contract_duration_months, guarantee_amount
-- מפרט פיזי (20%): has_mamad, has_elevator, has_parking, has_ac, has_heating, double_glazed_windows, overall_condition_rating
-- ביקורים (15%): visitCount >= 1, plus bonus if >= 2
-- שאלות ובדיקות (10%): answeredQuestionCount / totalQuestionCount ratio
-- סיכונים (10%): red_flag_count known, risk_score computed
+No changes needed for WhatsApp templates — those are client-side constants.
 
-**Confidence states:**
-- < 25%: "מידע חלקי מאוד"
-- 25-50%: "מידע בסיסי בלבד"
-- 50-75%: "תמונה טובה"
-- 75-90%: "כמעט מוכן להחלטה"
-- ≥ 90%: "מוכן להחלטה"
+## New Files
 
-**`generateComparisonInsights(properties, prefs)`**
+### 1. `src/lib/whatsappTemplates.ts`
+Client-side template definitions and helper functions:
+- Array of template objects: `{ id, label_he, buildMessage(context) }`
+- Context type: `{ contactName?, propertyAddress?, userName? }`
+- 7 templates: תיאום ביקור, פרטים נוספים, עלויות, טיוטת חוזה, מעקב, דחייה, זמינות
+- Reuse `normalizePhoneForWhatsApp` and `isLikelyMobile` from Contacts (extract to shared util)
+- `buildWhatsAppUrl(phone, message)` helper
 
-Returns an array of Hebrew insight strings by comparing properties on budget, family_score, winter_score, risk_score, final_match_score, completeness, and hard constraints.
+### 2. `src/components/property/WhatsAppTemplateMenu.tsx`
+A dropdown/popover component:
+- Takes `phone`, `contactName?`, `propertyAddress?`, `userName?`
+- Shows WhatsApp icon button that opens a popover with template list
+- Clicking a template opens `wa.me` with prefilled text
+- Optional: preview the message before opening
+- Hides entirely if phone is missing/invalid
 
-## 2. New Component — `src/components/property/PropertyCompletenessCard.tsx`
+### 3. `src/components/property/PropertyBeforeSigningTab.tsx`
+New tab component for property detail:
+- On first load for a property, seed default checklist items (14 items) via upsert
+- Show progress: "X מתוך Y הושלמו"
+- Checkbox list with optional notes per item
+- Toggle completion state with optimistic UI
+- Log timeline events on completion if `logPropertyEvent` is available
 
-A reusable card showing:
-- Circular or bar progress with percent
-- Confidence state badge
-- Category breakdown bars
-- Missing items list (collapsible)
+## Modified Files
 
-Used in PropertyDetail (as a card in the overview or decision area) and optionally in PropertyOverviewTab.
-
-## 3. Modified Files
+### `src/pages/Contacts.tsx`
+- Extract `normalizePhoneForWhatsApp`, `isLikelyMobile`, `WhatsAppIcon` to `src/lib/whatsappTemplates.ts`
+- Import them back
+- Add `WhatsAppTemplateMenu` next to the existing WhatsApp icon on each contact card
 
 ### `src/pages/PropertyDetail.tsx`
-- Fetch visit count and question stats for the property
-- Compute `computeDetailedCompleteness` and pass to a `PropertyCompletenessCard` rendered in the overview/decision area
-
-### `src/components/property/PropertyDecisionTab.tsx`
-- Add `PropertyCompletenessCard` at the top of the decision tab, showing full completeness breakdown
-
-### `src/pages/Compare.tsx`
-- Add completeness percent + confidence state as a comparison row
-- Add a new "תובנות השוואה" card below the comparison table using `generateComparisonInsights`
-- Insights like: "הדירה החזקה ביותר בתקציב: X", "הדירה המוכנה ביותר לחורף: Y", "דירה Z נפסלת בגלל תנאי חובה", etc.
-
-### `src/pages/Properties.tsx`
-- Add a small completeness badge/chip on each property card (e.g., "72%" with color coding)
+- Import `PropertyBeforeSigningTab`
+- Add "לפני חתימה" tab (new tab trigger + content)
+- Adjust grid: 12 tabs on desktop (grid-cols-6 x 2 rows), 3 mobile tab rows
 
 ### `src/pages/Dashboard.tsx`
-- Add "דירות עם מידע חסר" widget: properties with completeness < 50%
-- Add "כמעט מוכנות להחלטה" widget: properties with completeness 75-90%
+- Add a widget for properties close to signing (status "במשא ומתן" or is_top_candidate) with incomplete signing checklist items
+- Query `property_before_signing_items` where `is_completed = false` for relevant properties
 
-## 4. No Database Changes
-All completeness is computed client-side from existing data. No new tables or columns needed.
+## Template Content (Hebrew)
+
+1. **תיאום ביקור**: "שלום {name}, ראיתי את הדירה ב{address} ואשמח לתאם ביקור. מתי נוח?"
+2. **פרטים נוספים**: "שלום {name}, אשמח לפרטים נוספים על הדירה ב{address} — גודל, מצב, תאריך כניסה."
+3. **עלויות נלוות**: "שלום {name}, אשמח לדעת מה גובה ועד הבית, ארנונה ועלויות נוספות בדירה ב{address}."
+4. **טיוטת חוזה**: "שלום {name}, אנחנו מעוניינים בדירה ב{address}. האם אפשר לקבל טיוטת חוזה?"
+5. **מעקב**: "שלום {name}, רציתי לעקוב בנוגע לדירה ב{address}. האם יש עדכונים?"
+6. **דחייה**: "שלום {name}, תודה על ההיכרות. החלטנו לא להתקדם עם הדירה ב{address}. בהצלחה!"
+7. **זמינות**: "שלום, האם הדירה ב{address} עדיין פנויה?"
 
 ## Files Summary
 
 ### Create
-- `src/components/property/PropertyCompletenessCard.tsx`
+- `src/lib/whatsappTemplates.ts`
+- `src/components/property/WhatsAppTemplateMenu.tsx`
+- `src/components/property/PropertyBeforeSigningTab.tsx`
 
 ### Modify
-- `src/lib/scoring.ts` — add `computeDetailedCompleteness` + `generateComparisonInsights`
-- `src/pages/PropertyDetail.tsx` — fetch visit/question counts, render completeness card
-- `src/components/property/PropertyDecisionTab.tsx` — add completeness card
-- `src/pages/Compare.tsx` — add completeness row + insights card
-- `src/pages/Properties.tsx` — add completeness chip on cards
-- `src/pages/Dashboard.tsx` — add completeness-based widgets
+- `src/pages/Contacts.tsx` — use shared WhatsApp utils, add template menu
+- `src/pages/PropertyDetail.tsx` — add "לפני חתימה" tab
+- `src/pages/Dashboard.tsx` — add signing readiness widget
 
-### Unchanged
-- All existing scoring logic, database, auth, contacts, media, custom fields, timeline, follow-ups
+### Database
+- Migration: create `property_before_signing_items` with RLS + trigger
 
