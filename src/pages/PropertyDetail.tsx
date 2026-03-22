@@ -46,6 +46,26 @@ const PropertyDetail = () => {
     enabled: !!id && !!workspaceId,
   });
 
+  const { data: visitCount } = useQuery({
+    queryKey: ["visit-count", id],
+    queryFn: async () => {
+      const { count } = await supabase.from("visits").select("id", { count: "exact", head: true }).eq("property_id", id!);
+      return count ?? 0;
+    },
+    enabled: !!id,
+  });
+
+  const { data: questionStats } = useQuery({
+    queryKey: ["question-stats", id],
+    queryFn: async () => {
+      const { data } = await supabase.from("property_questions").select("answered").eq("property_id", id!);
+      const total = data?.length ?? 0;
+      const answered = data?.filter(q => q.answered).length ?? 0;
+      return { total, answered };
+    },
+    enabled: !!id,
+  });
+
   const togglePriority = async (field: "is_favorite" | "is_shortlisted" | "is_top_candidate") => {
     if (!property || !id) return;
     const current = (property as any)[field] ?? false;
