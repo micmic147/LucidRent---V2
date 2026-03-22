@@ -238,7 +238,7 @@ const Dashboard = () => {
       
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
+          <h1 className="text-2xl font-extrabold text-foreground">שלום{displayName ? `, ${displayName}` : ""} 👋</h1>
           <p className="text-muted-foreground text-sm mt-0.5">סטטוס החיפוש שלך</p>
         </div>
         <Button onClick={() => navigate("/properties/new")} size="sm" className="gap-1.5 h-9 shadow-card">
