@@ -52,9 +52,26 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
     enabled: !!propertyId,
   });
 
-  const getPublicUrl = (filePath: string) => {
-    const { data } = supabase.storage.from("property-media").getPublicUrl(filePath);
-    return data.publicUrl;
+  const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
+
+  // Generate signed URLs when media changes
+  const getMediaUrl = (filePath: string) => signedUrls[filePath] || "";
+
+  // Fetch signed URLs for all media items
+  const fetchSignedUrls = async (items: MediaItem[]) => {
+    if (!items.length) return;
+    const paths = items.map(i => i.file_path);
+    const { data, error } = await supabase.storage
+      .from("property-media")
+      .createSignedUrls(paths, 3600);
+    if (error || !data) return;
+    const urlMap: Record<string, string> = {};
+    data.forEach((item) => {
+      if (item.signedUrl) {
+        urlMap[item.path] = item.signedUrl;
+      }
+    });
+    setSignedUrls(urlMap);
   };
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

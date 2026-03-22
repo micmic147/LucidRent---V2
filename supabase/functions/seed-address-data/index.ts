@@ -36,10 +36,31 @@ Deno.serve(async (req) => {
     });
   }
 
-  const supabase = createClient(
+  const callerUserId = claimsData.claims.sub;
+
+  // Verify caller is a workspace owner (admin-level operation)
+  const adminClient = createClient(
     supabaseUrl,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
+
+  const { data: ownerMembership } = await adminClient
+    .from("workspace_members")
+    .select("id")
+    .eq("user_id", callerUserId)
+    .eq("role", "owner")
+    .eq("invitation_status", "accepted")
+    .limit(1)
+    .maybeSingle();
+
+  if (!ownerMembership) {
+    return new Response(JSON.stringify({ error: "Forbidden — only workspace owners can seed data" }), {
+      status: 403,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  const supabase = adminClient;
 
   try {
     // Fetch streets (paginated) — also extract cities from same data
