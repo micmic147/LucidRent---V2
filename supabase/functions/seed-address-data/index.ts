@@ -68,7 +68,8 @@ Deno.serve(async (req) => {
       if (records.length < pageSize) break;
     }
 
-    const streetRows = allStreets
+    // Extract street rows
+    const streetRows = allRecords
       .filter(
         (r: any) => r["שם_רחוב"] && r["סמל_ישוב"] && r["סמל_רחוב"]
       )
