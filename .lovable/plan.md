@@ -1,59 +1,58 @@
 
 
-# Fix Infinite Recursion in RLS Policies
+# Fix: Restrict workspace_members Mutation Policies to Owners Only
 
-## Root Cause
-The `workspace_members` table has RLS policies that query `workspace_members` itself via subqueries, causing infinite recursion. Specifically:
-- "Workspace members can view each other" — `EXISTS (SELECT 1 FROM workspace_members wm WHERE ...)`
-- "Workspace owners can insert/update/delete members" — same pattern
+## Problem
+The INSERT, UPDATE, and DELETE policies on `workspace_members` use `(user_id = auth.uid() OR is_workspace_member(workspace_id, auth.uid()))`, which allows **any** workspace member to add, modify roles, or remove other members. This enables privilege escalation and unauthorized member management.
 
-When any table (like `profiles`) has a policy that queries `workspace_members`, it triggers `workspace_members`' own RLS, which queries `workspace_members` again → infinite loop → 500 error.
+## Solution: DB Migration
 
-This breaks ALL profile queries, which means:
-1. `OnboardingGate` can't read `onboarding_step` → always redirects to `/onboarding`
-2. `Onboarding.tsx` can't read `onboarding_step` or `workspace_id` → can't save or complete
-3. After completing onboarding, navigating to `/` triggers `OnboardingGate` which fails again → loop back to `/onboarding`
-
-## Fix: DB Migration
-
-Replace self-referencing policies on `workspace_members` with ones using the existing `is_workspace_member()` SECURITY DEFINER function (which bypasses RLS).
-
-Also fix the `profiles` "Workspace members can view profiles" policy to use `is_workspace_member()`.
+Create a `is_workspace_owner()` SECURITY DEFINER function that checks the user has `role = 'owner'`, then use it in the mutation policies. The `invite-partner` edge function uses service-role client (bypasses RLS), so it won't be affected.
 
 ```sql
--- 1. Drop self-referencing workspace_members policies
-DROP POLICY IF EXISTS "Workspace members can view each other" ON public.workspace_members;
+-- 1. Create owner-check function (SECURITY DEFINER to avoid recursion)
+CREATE OR REPLACE FUNCTION public.is_workspace_owner(_workspace_id uuid, _user_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.workspace_members
+    WHERE workspace_id = _workspace_id
+      AND user_id = _user_id
+      AND role = 'owner'
+      AND invitation_status = 'accepted'
+  )
+$$;
+
+-- 2. Replace mutation policies (keep SELECT as-is)
 DROP POLICY IF EXISTS "Workspace owners can insert members" ON public.workspace_members;
 DROP POLICY IF EXISTS "Workspace owners can update members" ON public.workspace_members;
 DROP POLICY IF EXISTS "Workspace owners can delete members" ON public.workspace_members;
 
--- 2. Recreate using is_workspace_member() (SECURITY DEFINER, bypasses RLS)
-CREATE POLICY "Workspace members can view each other" ON public.workspace_members
-  FOR SELECT TO authenticated
-  USING (is_workspace_member(workspace_id, auth.uid()));
-
+-- INSERT: only owners can add members (invite-partner uses service role, bypasses RLS)
 CREATE POLICY "Workspace owners can insert members" ON public.workspace_members
   FOR INSERT TO authenticated
-  WITH CHECK (user_id = auth.uid() OR is_workspace_member(workspace_id, auth.uid()));
+  WITH CHECK (is_workspace_owner(workspace_id, auth.uid()));
 
+-- UPDATE: only owners can modify members
 CREATE POLICY "Workspace owners can update members" ON public.workspace_members
   FOR UPDATE TO authenticated
-  USING (user_id = auth.uid() OR is_workspace_member(workspace_id, auth.uid()));
+  USING (is_workspace_owner(workspace_id, auth.uid()));
 
+-- DELETE: owners can remove others, any member can remove themselves
 CREATE POLICY "Workspace owners can delete members" ON public.workspace_members
   FOR DELETE TO authenticated
-  USING (user_id = auth.uid() OR is_workspace_member(workspace_id, auth.uid()));
-
--- 3. Fix profiles policy
-DROP POLICY IF EXISTS "Workspace members can view profiles" ON public.profiles;
-CREATE POLICY "Workspace members can view profiles" ON public.profiles
-  FOR SELECT TO authenticated
-  USING (is_workspace_member(workspace_id, auth.uid()));
+  USING (user_id = auth.uid() OR is_workspace_owner(workspace_id, auth.uid()));
 ```
 
-## No Code Changes Needed
-Once the RLS recursion is fixed, all existing code (Onboarding, OnboardingGate, profile queries) will work correctly. The onboarding loop will be resolved because profile queries will succeed.
+## Impact
+- **No code changes needed** — the `invite-partner` function uses service-role client which bypasses RLS entirely
+- The `handle_new_user` trigger also uses SECURITY DEFINER, so new user signup still works
+- Self-removal (leaving a workspace) is preserved in the DELETE policy
 
 ## Files Changed
-1. **DB migration only** — fix 5 RLS policies (4 on `workspace_members`, 1 on `profiles`)
+1. **DB migration only** — 1 new function + 3 replaced policies
 
