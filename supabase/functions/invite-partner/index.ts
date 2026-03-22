@@ -106,7 +106,7 @@ Deno.serve(async (req) => {
       inviteMessage = "השותף/ה הוזמן/ה בהצלחה!";
     }
 
-    if (targetUser.id === callerUserId) {
+    if (targetUserId === callerUserId) {
       return new Response(
         JSON.stringify({ error: "לא ניתן להזמין את עצמכם" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -118,7 +118,7 @@ Deno.serve(async (req) => {
       .from("workspace_members")
       .select("id")
       .eq("workspace_id", workspace_id)
-      .eq("user_id", targetUser.id)
+      .eq("user_id", targetUserId)
       .maybeSingle();
 
     if (existingMember) {
@@ -128,15 +128,19 @@ Deno.serve(async (req) => {
       );
     }
 
+    // For existing users: accepted immediately. For invited: pending until they confirm.
+    const isExistingUser = !!targetUser;
+    const status = isExistingUser ? "accepted" : "pending";
+
     // Add as workspace member
     const { error: insertErr } = await adminClient
       .from("workspace_members")
       .insert({
         workspace_id,
-        user_id: targetUser.id,
+        user_id: targetUserId,
         role: "editor",
-        invitation_status: "accepted",
-        joined_at: new Date().toISOString(),
+        invitation_status: status,
+        joined_at: isExistingUser ? new Date().toISOString() : null,
       });
 
     if (insertErr) {
@@ -151,10 +155,10 @@ Deno.serve(async (req) => {
     await adminClient
       .from("profiles")
       .update({ workspace_id })
-      .eq("user_id", targetUser.id);
+      .eq("user_id", targetUserId);
 
     return new Response(
-      JSON.stringify({ success: true, message: "השותף/ה הוזמן/ה בהצלחה!" }),
+      JSON.stringify({ success: true, message: inviteMessage }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {
