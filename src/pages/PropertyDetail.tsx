@@ -1,12 +1,13 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowRight, MapPin, CalendarPlus, Edit, AlertTriangle, BarChart3, Camera } from "lucide-react";
+import { ArrowRight, MapPin, CalendarPlus, Edit, AlertTriangle, BarChart3, Star, Bookmark, Trophy } from "lucide-react";
 import PropertyOverviewTab from "@/components/property/PropertyOverviewTab";
 import PropertyBasicDetailsTab from "@/components/property/PropertyBasicDetailsTab";
 import PropertyFinancialsTab from "@/components/property/PropertyFinancialsTab";
@@ -16,13 +17,19 @@ import PropertyRedFlagsTab from "@/components/property/PropertyRedFlagsTab";
 import PropertyRatingsTab from "@/components/property/PropertyRatingsTab";
 import PropertyDecisionTab from "@/components/property/PropertyDecisionTab";
 import PropertyMediaGallery from "@/components/property/PropertyMediaGallery";
+import PropertyTimelineTab from "@/components/property/PropertyTimelineTab";
+import PropertyFollowUpsTab from "@/components/property/PropertyFollowUpsTab";
 import CustomFieldsDisplay from "@/components/property/CustomFieldsDisplay";
 import { statusColors, budgetBadgeClass } from "@/lib/constants";
+import { logPropertyEvent } from "@/lib/activityLog";
+import { toast } from "sonner";
 
 const PropertyDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { workspaceId } = useWorkspaceContext();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
 
   const { data: property, isLoading } = useQuery({
     queryKey: ["property", id],
@@ -37,10 +44,38 @@ const PropertyDetail = () => {
     enabled: !!id && !!workspaceId,
   });
 
+  const togglePriority = async (field: "is_favorite" | "is_shortlisted" | "is_top_candidate") => {
+    if (!property || !id) return;
+    const current = (property as any)[field] ?? false;
+    const newVal = !current;
+    await supabase.from("properties").update({ [field]: newVal } as any).eq("id", id);
+
+    const labels: Record<string, [string, string]> = {
+      is_favorite: ["הדירה סומנה כמועדפת", "הדירה הוסרה מהמועדפות"],
+      is_shortlisted: ["הדירה נוספה לרשימת המועמדים", "הדירה הוסרה מרשימת המועמדים"],
+      is_top_candidate: ["הדירה סומנה כמועמדת מובילה", "הדירה הוסרה ממועמדות מובילות"],
+    };
+    const eventTypes: Record<string, string> = {
+      is_favorite: "property_favorited",
+      is_shortlisted: "property_shortlisted",
+      is_top_candidate: "property_top_candidate_marked",
+    };
+
+    const msg = newVal ? labels[field][0] : labels[field][1];
+    await logPropertyEvent(property.workspace_id, id, eventTypes[field], msg, null, user?.id);
+    toast.success(msg);
+    queryClient.invalidateQueries({ queryKey: ["property", id] });
+    queryClient.invalidateQueries({ queryKey: ["properties"] });
+    queryClient.invalidateQueries({ queryKey: ["property-timeline", id] });
+  };
+
   if (isLoading) return <p className="text-center py-8 text-muted-foreground">טוען...</p>;
   if (!property) return <p className="text-center py-8 text-muted-foreground">הנכס לא נמצא</p>;
 
   const statusClass = statusColors[property.status] ?? statusColors["חדש"];
+  const isFav = (property as any).is_favorite ?? false;
+  const isShort = (property as any).is_shortlisted ?? false;
+  const isTop = (property as any).is_top_candidate ?? false;
 
   return (
     <div className="animate-slide-up space-y-4 pb-6">
@@ -86,8 +121,39 @@ const PropertyDetail = () => {
             </div>
           </div>
 
+          {/* Priority toggles */}
+          <div className="flex items-center gap-1.5 mt-3">
+            <Button
+              size="icon" variant="ghost"
+              className={`h-8 w-8 ${isFav ? "text-yellow-500" : "text-muted-foreground"}`}
+              onClick={() => togglePriority("is_favorite")}
+              title="מועדפת"
+            >
+              <Star className="w-4 h-4" fill={isFav ? "currentColor" : "none"} />
+            </Button>
+            <Button
+              size="icon" variant="ghost"
+              className={`h-8 w-8 ${isShort ? "text-blue-500" : "text-muted-foreground"}`}
+              onClick={() => togglePriority("is_shortlisted")}
+              title="ברשימת מועמדים"
+            >
+              <Bookmark className="w-4 h-4" fill={isShort ? "currentColor" : "none"} />
+            </Button>
+            <Button
+              size="icon" variant="ghost"
+              className={`h-8 w-8 ${isTop ? "text-amber-600" : "text-muted-foreground"}`}
+              onClick={() => togglePriority("is_top_candidate")}
+              title="מועמדת מובילה"
+            >
+              <Trophy className="w-4 h-4" fill={isTop ? "currentColor" : "none"} />
+            </Button>
+          </div>
+
           {/* Badges row */}
-          <div className="flex flex-wrap gap-1.5 mt-3">
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {isFav && <Badge variant="outline" className="text-yellow-600 border-yellow-500/30 text-xs">⭐ מועדפת</Badge>}
+            {isShort && <Badge variant="outline" className="text-blue-500 border-blue-500/30 text-xs">📋 ברשימה</Badge>}
+            {isTop && <Badge variant="outline" className="text-amber-600 border-amber-600/30 text-xs">🏆 מובילה</Badge>}
             {(property.red_flag_count ?? 0) > 0 && (
               <Badge variant="outline" className="text-destructive border-destructive/30 gap-1 text-xs">
                 <AlertTriangle className="w-3 h-3" />
@@ -121,19 +187,25 @@ const PropertyDetail = () => {
 
       {/* Tabs */}
       <Tabs defaultValue="overview" dir="rtl">
-        <TabsList className="w-full grid grid-cols-5 lg:grid-cols-9">
+        <TabsList className="w-full grid grid-cols-5 lg:grid-cols-11">
           <TabsTrigger value="overview">סקירה</TabsTrigger>
           <TabsTrigger value="details">פרטים</TabsTrigger>
           <TabsTrigger value="financials">פיננסי</TabsTrigger>
           <TabsTrigger value="media">תמונות</TabsTrigger>
           <TabsTrigger value="visits">ביקורים</TabsTrigger>
+          <TabsTrigger value="timeline" className="hidden lg:flex">ציר זמן</TabsTrigger>
+          <TabsTrigger value="followups" className="hidden lg:flex">מעקבים</TabsTrigger>
           <TabsTrigger value="questions" className="hidden lg:flex">שאלות</TabsTrigger>
           <TabsTrigger value="flags" className="hidden lg:flex">דגלים</TabsTrigger>
           <TabsTrigger value="ratings" className="hidden lg:flex">דירוג</TabsTrigger>
           <TabsTrigger value="decision" className="hidden lg:flex">החלטה</TabsTrigger>
         </TabsList>
-        <TabsList className="w-full grid grid-cols-4 mt-1 lg:hidden">
+        <TabsList className="w-full grid grid-cols-3 mt-1 lg:hidden">
+          <TabsTrigger value="timeline">ציר זמן</TabsTrigger>
+          <TabsTrigger value="followups">מעקבים</TabsTrigger>
           <TabsTrigger value="questions">שאלות</TabsTrigger>
+        </TabsList>
+        <TabsList className="w-full grid grid-cols-3 mt-1 lg:hidden">
           <TabsTrigger value="flags">דגלים</TabsTrigger>
           <TabsTrigger value="ratings">דירוג</TabsTrigger>
           <TabsTrigger value="decision">החלטה</TabsTrigger>
@@ -153,6 +225,12 @@ const PropertyDetail = () => {
         </TabsContent>
         <TabsContent value="visits">
           <PropertyVisitsTab propertyId={property.id} workspaceId={property.workspace_id} />
+        </TabsContent>
+        <TabsContent value="timeline">
+          <PropertyTimelineTab propertyId={property.id} workspaceId={property.workspace_id} />
+        </TabsContent>
+        <TabsContent value="followups">
+          <PropertyFollowUpsTab propertyId={property.id} workspaceId={property.workspace_id} />
         </TabsContent>
         <TabsContent value="questions">
           <PropertyQuestionsTab propertyId={property.id} workspaceId={property.workspace_id} />

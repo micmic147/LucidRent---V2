@@ -75,6 +75,18 @@ const PropertyEdit = () => {
       toast.error("שגיאה בשמירה");
     } else {
       toast.success("הנכס עודכן בהצלחה!");
+
+      // Log activity events
+      if (workspaceId && id) {
+        logPropertyEvent(workspaceId, id, "property_updated", "הנכס עודכן", null, user?.id);
+        if (property?.status !== form.status) {
+          logPropertyEvent(workspaceId, id, "property_status_changed", `עודכן סטטוס ל־"${form.status}"`, null, user?.id);
+        }
+        if (property?.decision !== form.decision && form.decision) {
+          logPropertyEvent(workspaceId, id, "property_decision_changed", `עודכנה החלטה ל־"${form.decision}"`, null, user?.id);
+        }
+      }
+
       // Save custom field values
       if ((window as any).__saveCustomFields) {
         await (window as any).__saveCustomFields();

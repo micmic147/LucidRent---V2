@@ -89,6 +89,11 @@ const AddProperty = () => {
 
     queryClient.invalidateQueries({ queryKey: ["properties"] });
 
+    // Log activity event
+    if (data?.id) {
+      logPropertyEvent(workspaceId, data.id, "property_created", "הנכס נוסף למערכת", `${title}`, user.id);
+    }
+
     // Fire-and-forget geocoding
     if (data?.id && (address || city)) {
       supabase.functions.invoke("geocode-address", {
