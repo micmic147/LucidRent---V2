@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
   Plus, Building2, AlertTriangle, DollarSign, Star, Calendar,
-  ClipboardList, TrendingUp, Eye, HelpCircle, Settings, Bell, Trophy, Bookmark
+  ClipboardList, TrendingUp, Eye, HelpCircle, Settings, Bell, Trophy, Bookmark, CheckCircle2
 } from "lucide-react";
 import { allStatuses, budgetBadgeClass as budgetBadgeClassFn, budgetLabel as budgetLabelFn } from "@/lib/constants";
 
