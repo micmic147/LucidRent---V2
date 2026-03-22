@@ -43,7 +43,7 @@ export const allStatuses = [
 export const translateAuthError = (msg: string): string => {
   const map: Record<string, string> = {
     "Invalid login credentials": "פרטי התחברות שגויים",
-    "User already registered": "משתמש כבר רשום במערכת",
+    "User already registered": "משתמש כבר רשום במערכת. אם קיבלת הזמנה, לחצו על ״שכחתי סיסמה״ כדי להגדיר סיסמה ולהתחבר.",
     "Email not confirmed": "האימייל עדיין לא אומת — בדקו את תיבת הדואר",
     "Password should be at least 6 characters": "הסיסמה חייבת להכיל לפחות 6 תווים",
     "Signup requires a valid password": "נדרשת סיסמה תקינה",
