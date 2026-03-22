@@ -21,6 +21,28 @@ const PropertyDecisionTab = ({ property, workspaceId }: Props) => {
     enabled: !!workspaceId,
   });
 
+  const { data: visitCount } = useQuery({
+    queryKey: ["visit-count-decision", property.id],
+    queryFn: async () => {
+      const { count } = await supabase.from("visits").select("id", { count: "exact", head: true }).eq("property_id", property.id);
+      return count ?? 0;
+    },
+    enabled: !!property.id,
+  });
+
+  const { data: questionStats } = useQuery({
+    queryKey: ["question-stats-decision", property.id],
+    queryFn: async () => {
+      const { data } = await supabase.from("property_questions").select("answered").eq("property_id", property.id);
+      const total = data?.length ?? 0;
+      const answered = data?.filter(q => q.answered).length ?? 0;
+      return { total, answered };
+    },
+    enabled: !!property.id,
+  });
+
+  const completeness = computeDetailedCompleteness(property, visitCount ?? 0, questionStats?.answered ?? 0, questionStats?.total ?? 0);
+
   const strengths = getStrengths(property);
   const weaknesses = getWeaknesses(property);
   const failures = prefs ? getHardConstraintFailures(property, prefs) : [];
