@@ -255,6 +255,9 @@ const PropertyDetail = () => {
         <TabsContent value="visits">
           <PropertyVisitsTab propertyId={property.id} workspaceId={property.workspace_id} />
         </TabsContent>
+        <TabsContent value="signing">
+          <PropertyBeforeSigningTab propertyId={property.id} workspaceId={property.workspace_id} />
+        </TabsContent>
         <TabsContent value="timeline">
           <PropertyTimelineTab propertyId={property.id} workspaceId={property.workspace_id} />
         </TabsContent>
