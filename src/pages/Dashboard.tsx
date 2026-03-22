@@ -179,6 +179,7 @@ const Dashboard = () => {
   if (total === 0) {
     return (
       <div className="space-y-6 animate-slide-up">
+        <OnboardingModal />
         <div>
           <h1 className="text-2xl font-extrabold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
           <p className="text-muted-foreground mt-1">בואו נמצא את הדירה המושלמת</p>
