@@ -97,7 +97,7 @@ const PropertyRatingsTab = ({ propertyId, workspaceId }: Props) => {
 
           <div className="flex items-center justify-between pt-2 border-t border-border">
             <Label className="text-sm font-medium">הייתי חותם/ת היום?</Label>
-            <Switch checked={form.would_sign_today === true} onCheckedChange={v => setForm((f: any) => ({ ...f, would_sign_today: v }))} />
+            <YesNoSelector value={form.would_sign_today} onChange={v => setForm((f: any) => ({ ...f, would_sign_today: v }))} yesLabel="כן" noLabel="לא" className="w-[120px]" />
           </div>
 
           <div className="space-y-1">

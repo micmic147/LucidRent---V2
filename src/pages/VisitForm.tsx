@@ -279,11 +279,11 @@ const VisitForm = () => {
             <AccordionContent className="px-4 pb-4 space-y-3">
               <div className="flex items-center justify-between min-h-[44px] py-2">
                 <Label className="text-sm">צילמתי תמונות</Label>
-                <Switch checked={photosTaken} onCheckedChange={setPhotosTaken} />
+                <YesNoSelector value={photosTaken} onChange={setPhotosTaken} yesLabel="כן" noLabel="לא" className="w-[120px]" />
               </div>
               <div className="flex items-center justify-between min-h-[44px] py-2">
                 <Label className="text-sm">ביקשתי טיוטת חוזה</Label>
-                <Switch checked={draftContractRequested} onCheckedChange={setDraftContractRequested} />
+                <YesNoSelector value={draftContractRequested} onChange={setDraftContractRequested} yesLabel="כן" noLabel="לא" className="w-[120px]" />
               </div>
             </AccordionContent>
           </AccordionItem>

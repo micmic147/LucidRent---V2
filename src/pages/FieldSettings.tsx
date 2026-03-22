@@ -212,15 +212,15 @@ const FieldSettings = () => {
                   <Textarea value={newField.options_text} onChange={e => setNewField({ ...newField, options_text: e.target.value })} placeholder={"אפשרות 1\nאפשרות 2\nאפשרות 3"} rows={4} />
                 </div>
               )}
-              <div className="flex gap-4">
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch checked={newField.is_required} onCheckedChange={v => setNewField({ ...newField, is_required: v })} />
-                  חובה
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch checked={newField.is_comparable} onCheckedChange={v => setNewField({ ...newField, is_comparable: v })} />
-                  להשוואה
-                </label>
+              <div className="space-y-3 pt-1 border-t border-border">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm">חובה</Label>
+                  <YesNoSelector value={newField.is_required} onChange={v => setNewField({ ...newField, is_required: v })} yesLabel="חובה" noLabel="לא חובה" className="w-[150px]" />
+                </div>
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm">להשוואה</Label>
+                  <YesNoSelector value={newField.is_comparable} onChange={v => setNewField({ ...newField, is_comparable: v })} yesLabel="כן" noLabel="לא" className="w-[110px]" />
+                </div>
               </div>
               <Button onClick={handleAddField} className="w-full">הוסף שדה</Button>
             </div>

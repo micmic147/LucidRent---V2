@@ -273,7 +273,7 @@ const Settings = () => {
                   {tag}
                 </Badge>
               </div>
-              <Switch checked={form[key]} onCheckedChange={v => setForm({ ...form, [key]: v })} />
+              <YesNoSelector value={form[key]} onChange={v => setForm({ ...form, [key]: v })} yesLabel="כן" noLabel="לא" className="w-[110px]" />
             </div>
           ))}
         </CardContent>

@@ -160,7 +160,7 @@ const PropertyRedFlagsTab = ({ propertyId, workspaceId }: Props) => {
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant="outline" className={sev.className}>{sev.label}</Badge>
-                  <Switch checked={flag.is_resolved} onCheckedChange={() => toggleResolved(flag)} />
+                  <YesNoSelector value={flag.is_resolved} onChange={() => toggleResolved(flag)} yesLabel="טופל" noLabel="לא" className="w-[110px]" />
                 </div>
               </div>
             </CardContent>
