@@ -188,7 +188,7 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
             >
               {isImage(item.mime_type) ? (
                 <img
-                  src={getPublicUrl(item.file_path)}
+                  src={getMediaUrl(item.file_path)}
                   alt={item.file_name}
                   className="w-full h-full object-cover"
                   loading="lazy"
