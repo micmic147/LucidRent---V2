@@ -1,4 +1,4 @@
-const APP_URL = "https://lucid-rent-maps.lovable.app";
+const APP_URL = typeof window !== "undefined" ? window.location.origin : "https://historai.site";
 
 export async function shareApp(): Promise<"shared" | "copied" | "failed"> {
   const shareData = {

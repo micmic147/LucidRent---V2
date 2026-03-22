@@ -78,8 +78,8 @@ const SearchMap = () => {
       </div>
 
       {/* Desktop: map + sidebar | Mobile: map + list below */}
-      <div className="flex flex-col md:flex-row" style={{ height: "calc(100vh - 220px)" }}>
-        <div className="flex-1 min-h-[300px]">
+      <div className="flex flex-col md:flex-row" style={{ height: "calc(100dvh - 200px)" }}>
+        <div className="flex-1 min-h-[45vh]">
           <PropertyMap
             properties={filtered.map(p => ({
               ...p,
