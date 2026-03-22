@@ -249,9 +249,9 @@ const VisitForm = () => {
               </CheckItem>
               <CheckItem label="בדיקת רטיבות" checked={checkedMoisture} onCheck={setCheckedMoisture}>
                 <div className="space-y-2">
-                  <div className="flex items-center gap-3 min-h-[44px]">
+                  <div className="flex items-center justify-between min-h-[44px]">
                     <Label className="text-sm text-destructive font-medium">נמצאה רטיבות?</Label>
-                    <Switch checked={moistureFound} onCheckedChange={setMoistureFound} />
+                    <YesNoSelector value={moistureFound} onChange={setMoistureFound} yesLabel="כן" noLabel="לא" className="w-[120px]" />
                   </div>
                   {moistureFound && (
                     <div className="bg-destructive/5 border border-destructive/20 rounded-lg p-3 space-y-2">
