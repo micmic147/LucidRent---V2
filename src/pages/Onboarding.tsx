@@ -66,16 +66,19 @@ const Onboarding = () => {
     let cancelled = false;
 
     const load = async () => {
-      // Check onboarding step
       const { data: profile, error: profileErr } = await supabase
         .from("profiles")
-        .select("onboarding_step, workspace_id")
+        .select("onboarding_step, workspace_id, display_name")
         .eq("user_id", user.id)
         .maybeSingle();
 
       if (profileErr) console.error("Load profile error:", profileErr);
 
       if (cancelled) return;
+
+      // Pre-fill display name from profile or auth metadata
+      const existingName = profile?.display_name || user.user_metadata?.display_name || "";
+      if (existingName) setDisplayName(existingName);
 
       if (profile?.onboarding_step === "completed") {
         navigate("/", { replace: true });
