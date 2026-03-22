@@ -31,6 +31,7 @@ Deno.serve(async (req) => {
 
     const { data: { user: callerUser }, error: userError } = await callerClient.auth.getUser();
     if (userError || !callerUser) {
+      console.error("Auth error:", userError);
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -39,10 +40,21 @@ Deno.serve(async (req) => {
     const callerUserId = callerUser.id;
 
     const { email, workspace_id } = await req.json();
+    console.log("Invite request:", { email, workspace_id, callerUserId });
 
     if (!email || !workspace_id) {
       return new Response(
         JSON.stringify({ error: "חסרים פרטים — אימייל ומרחב חיפוש נדרשים" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // Basic email validation
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return new Response(
+        JSON.stringify({ error: "כתובת האימייל אינה תקינה" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -76,10 +88,56 @@ Deno.serve(async (req) => {
       );
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
     const targetUser = usersData.users.find(
       (u) => u.email?.toLowerCase() === normalizedEmail
     );
+
+    // Check if caller is inviting themselves
+    if (targetUser && targetUser.id === callerUserId) {
+      return new Response(
+        JSON.stringify({ error: "לא ניתן להזמין את עצמכם" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Check if already a member by email (handles both existing user_id and invited_email)
+    if (targetUser) {
+      const { data: existingMember } = await adminClient
+        .from("workspace_members")
+        .select("id, invitation_status")
+        .eq("workspace_id", workspace_id)
+        .eq("user_id", targetUser.id)
+        .maybeSingle();
+
+      if (existingMember) {
+        if (existingMember.invitation_status === "accepted") {
+          return new Response(
+            JSON.stringify({ error: "המשתמש/ת כבר חבר/ה במרחב החיפוש הזה" }),
+            { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        } else {
+          return new Response(
+            JSON.stringify({ error: "כבר קיימת הזמנה ממתינה לכתובת הזו" }),
+            { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+      }
+    } else {
+      // Check by invited_email for users not yet registered
+      const { data: existingInvite } = await adminClient
+        .from("workspace_members")
+        .select("id")
+        .eq("workspace_id", workspace_id)
+        .eq("invited_email", normalizedEmail)
+        .maybeSingle();
+
+      if (existingInvite) {
+        return new Response(
+          JSON.stringify({ error: "כבר קיימת הזמנה ממתינה לכתובת הזו" }),
+          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    }
 
     let targetUserId: string;
     let inviteMessage: string;
@@ -105,33 +163,11 @@ Deno.serve(async (req) => {
       inviteMessage = "השותף/ה הוזמן/ה בהצלחה!";
     }
 
-    if (targetUserId === callerUserId) {
-      return new Response(
-        JSON.stringify({ error: "לא ניתן להזמין את עצמכם" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Check if already a member
-    const { data: existingMember } = await adminClient
-      .from("workspace_members")
-      .select("id")
-      .eq("workspace_id", workspace_id)
-      .eq("user_id", targetUserId)
-      .maybeSingle();
-
-    if (existingMember) {
-      return new Response(
-        JSON.stringify({ error: "המשתמש/ת כבר חבר/ה במרחב החיפוש הזה" }),
-        { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
     // For existing users: accepted immediately. For invited: pending until they confirm.
     const isExistingUser = !!targetUser;
     const status = isExistingUser ? "accepted" : "pending";
 
-    // Add as workspace member
+    // Add as workspace member with invited_email
     const { error: insertErr } = await adminClient
       .from("workspace_members")
       .insert({
@@ -139,6 +175,7 @@ Deno.serve(async (req) => {
         user_id: targetUserId,
         role: "editor",
         invitation_status: status,
+        invited_email: normalizedEmail,
         joined_at: isExistingUser ? new Date().toISOString() : null,
       });
 
@@ -155,6 +192,8 @@ Deno.serve(async (req) => {
       .from("profiles")
       .update({ workspace_id })
       .eq("user_id", targetUserId);
+
+    console.log("Invite success:", { targetUserId, status, email: normalizedEmail });
 
     return new Response(
       JSON.stringify({ success: true, message: inviteMessage }),

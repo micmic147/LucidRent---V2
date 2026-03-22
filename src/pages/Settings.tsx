@@ -219,20 +219,44 @@ const Settings = () => {
           <CardTitle className="text-base flex items-center gap-2"><Users className="w-4 h-4" />חברי חיפוש</CardTitle>
           <CardDescription>אנשים שמשתפים את החיפוש הזה</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
-          {members?.map(m => (
-            <div key={m.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted">
-              <span className="text-sm font-medium">{getMemberName(m.user_id)}</span>
-              <div className="flex items-center gap-1.5">
-                <Badge variant="outline" className="text-xs">
-                  {m.role === "owner" ? "מנהל" : m.role === "editor" ? "עורך" : "צופה"}
-                </Badge>
-                <Badge variant="outline" className={`text-xs ${m.invitation_status === "accepted" ? "text-success border-success/30" : "text-warning border-warning/30"}`}>
-                  {m.invitation_status === "accepted" ? "פעיל" : "ממתין"}
-                </Badge>
-              </div>
-            </div>
-          ))}
+        <CardContent className="space-y-4">
+          {/* Active Members */}
+          {(() => {
+            const active = members?.filter(m => m.invitation_status === "accepted") ?? [];
+            const pending = members?.filter(m => m.invitation_status !== "accepted") ?? [];
+            return (
+              <>
+                {active.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-muted-foreground">חברים פעילים</p>
+                    {active.map(m => (
+                      <div key={m.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted">
+                        <span className="text-sm font-medium">{getMemberName(m.user_id)}</span>
+                        <Badge variant="outline" className="text-xs">
+                          {m.role === "owner" ? "מנהל" : m.role === "editor" ? "עורך" : "צופה"}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {pending.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-muted-foreground">הזמנות ממתינות</p>
+                    {pending.map(m => (
+                      <div key={m.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/60 border border-dashed border-border">
+                        <span className="text-sm font-medium" dir="ltr">
+                          {(m as any).invited_email || getMemberName(m.user_id)}
+                        </span>
+                        <Badge variant="outline" className="text-xs text-warning border-warning/30">
+                          ממתין לאישור
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            );
+          })()}
           <div className="flex gap-2 pt-1">
             <Input
               placeholder="אימייל השותף/ה"
@@ -243,7 +267,7 @@ const Settings = () => {
               className="h-10"
             />
             <Button size="sm" variant="outline" onClick={handleInvite} disabled={inviting} className="gap-1 shrink-0 h-10">
-              <UserPlus className="w-4 h-4" />הזמן
+              <UserPlus className="w-4 h-4" />{inviting ? "שולח..." : "הזמן"}
             </Button>
           </div>
         </CardContent>
