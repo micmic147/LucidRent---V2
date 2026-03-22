@@ -18,6 +18,7 @@ import FieldSettings from "@/pages/FieldSettings";
 import Profile from "@/pages/Profile";
 import VisitForm from "@/pages/VisitForm";
 import SearchMap from "@/pages/SearchMap";
+import Help from "@/pages/Help";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -57,6 +58,7 @@ const App = () => (
               <Route path="/compare" element={<Compare />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/settings/fields" element={<FieldSettings />} />
+              <Route path="/help" element={<Help />} />
               <Route path="/profile" element={<Profile />} />
             </Route>
             <Route path="*" element={<NotFound />} />

@@ -13,6 +13,7 @@ import {
   ClipboardList, TrendingUp, Eye, HelpCircle, Settings, Bell, Trophy, Bookmark, CheckCircle2, ClipboardCheck
 } from "lucide-react";
 import { allStatuses, budgetBadgeClass as budgetBadgeClassFn, budgetLabel as budgetLabelFn } from "@/lib/constants";
+import OnboardingModal from "@/components/OnboardingModal";
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -178,6 +179,7 @@ const Dashboard = () => {
   if (total === 0) {
     return (
       <div className="space-y-6 animate-slide-up">
+        <OnboardingModal />
         <div>
           <h1 className="text-2xl font-extrabold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
           <p className="text-muted-foreground mt-1">בואו נמצא את הדירה המושלמת</p>
@@ -207,6 +209,7 @@ const Dashboard = () => {
 
   return (
     <div className="space-y-6 animate-slide-up">
+      <OnboardingModal />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-extrabold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
