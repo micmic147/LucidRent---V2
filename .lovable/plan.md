@@ -1,49 +1,51 @@
 
 
-# Help Center + Onboarding Modal
+# Implement Workspace Partner Invite System
 
-## Overview
-Add a dedicated Help Center page (`/help`) and a first-time onboarding modal that appears once for new users on the Dashboard. Use `localStorage` for onboarding persistence (no DB migration needed).
+## Problem
+The invite function is a stub — it just shows a toast saying "בפיתוח". Need to build a real invite flow.
 
-## New Files
+## Approach
+Use Supabase Auth's `inviteUserByEmail` via an edge function (since it requires the service role key). The flow:
 
-### 1. `src/pages/Help.tsx`
-Full Help Center page with structured Hebrew content sections:
-- **מהי LucidRent?** — product explanation card
-- **מאיפה מתחילים?** — 4-step getting started visual flow with numbered steps
-- **איך משתמשים באפליקציה?** — feature cards (properties, visits, contacts, comparison, map, red flags, follow-ups, before signing) using icons
-- **שאלות נפוצות** — accordion FAQ with ~12 questions using the existing `Accordion` component
-- **טיפים לשימוש חכם** — tips list with checkmark icons
-- **אם משהו לא עובד** — troubleshooting card
+1. User enters partner's email in Settings
+2. Frontend calls an edge function `invite-partner`
+3. Edge function:
+   - Looks up if the email already has an account in `auth.users`
+   - **If exists**: adds them as a `workspace_member` with role `editor`, status `accepted`
+   - **If not exists**: uses `supabase.auth.admin.inviteUserByEmail()` to send an invite email, and creates a `workspace_member` row with status `pending`
+4. When the invited user signs up/logs in, a DB trigger or the edge function links them
 
-Design: Cards for sections, accordion for FAQ, clean spacing, RTL, icons from lucide-react.
+**Simpler MVP approach** (recommended): Since the app already auto-creates a workspace on signup, the simplest working invite is:
+1. Edge function receives email + workspace_id
+2. Checks if user exists by email (query `auth.users`)
+3. If exists: insert `workspace_member` row → done, partner sees the workspace
+4. If not exists: insert a `pending_invites` row, and when that email signs up, a trigger adds them to the workspace
 
-### 2. `src/components/OnboardingModal.tsx`
-A multi-step (3 steps) Dialog modal:
-- **Step 1**: Welcome — logo, headline "ברוכים הבאים ל־LucidRent", brief explanation
-- **Step 2**: How to start — 4 numbered steps with icons
-- **Step 3**: Next actions — CTA buttons: "הגדרת העדפות", "הוספת נכס ראשון", "מעבר ללוח הבקרה"
+Actually, even simpler — we can avoid a new table by just using `workspace_members` with `invitation_status = 'pending'` and storing the email. But `workspace_members` requires a `user_id` (not null).
 
-Persistence: check `localStorage.getItem('lucidrent_onboarding_seen')`. Set on dismiss/complete. Step indicators (dots) at the bottom.
+**Simplest working approach**: 
+- Edge function looks up user by email in `auth.users`
+- If found → insert into `workspace_members` with their user_id, status `accepted`
+- If not found → return error saying "המשתמש/ת צריך/ה להירשם קודם ל-LucidRent"
+- Update the invited user's profile to point to the shared workspace
 
-## Modified Files
+This gets the core use case working (both partners sign up, then one invites the other).
 
-### 3. `src/App.tsx`
-- Import Help page
-- Add route: `<Route path="/help" element={<Help />} />` inside the protected layout
+## Files
 
-### 4. `src/components/AppLayout.tsx`
-- Add `HelpCircle` icon to nav items: `{ path: "/help", label: "עזרה", icon: HelpCircle }`
+### New: `supabase/functions/invite-partner/index.ts`
+Edge function that:
+- Receives `{ email, workspace_id }` 
+- Uses service role to query `auth.users` by email
+- If found: inserts `workspace_member` (editor, accepted), updates their profile's `workspace_id`
+- If not found: returns friendly Hebrew error
+- Validates the caller is an owner of the workspace
 
-### 5. `src/pages/Dashboard.tsx`
-- Import and render `<OnboardingModal />` at the top of the Dashboard component
-- The modal self-manages its visibility via localStorage
+### Modify: `src/pages/Settings.tsx`
+- Replace the stub `handleInvite` with a real call to the edge function
+- Show success/error messages based on response
 
-## Technical Details
-- No database changes — onboarding state stored in localStorage
-- All content hardcoded in Hebrew (no external CMS)
-- FAQ uses existing `Accordion`/`AccordionItem`/`AccordionTrigger`/`AccordionContent` components
-- Help page uses existing `Card` components for visual consistency
-- Onboarding modal uses existing `Dialog` component
-- Step indicators: small dots showing current step
+## No DB migration needed
+The `workspace_members` table already supports the required structure.
 
