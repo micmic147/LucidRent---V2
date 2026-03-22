@@ -19,9 +19,11 @@ import PropertyDecisionTab from "@/components/property/PropertyDecisionTab";
 import PropertyMediaGallery from "@/components/property/PropertyMediaGallery";
 import PropertyTimelineTab from "@/components/property/PropertyTimelineTab";
 import PropertyFollowUpsTab from "@/components/property/PropertyFollowUpsTab";
+import PropertyCompletenessCard from "@/components/property/PropertyCompletenessCard";
 import CustomFieldsDisplay from "@/components/property/CustomFieldsDisplay";
 import { statusColors, budgetBadgeClass } from "@/lib/constants";
 import { logPropertyEvent } from "@/lib/activityLog";
+import { computeDetailedCompleteness } from "@/lib/scoring";
 import { toast } from "sonner";
 
 const PropertyDetail = () => {
@@ -42,6 +44,26 @@ const PropertyDetail = () => {
       return data;
     },
     enabled: !!id && !!workspaceId,
+  });
+
+  const { data: visitCount } = useQuery({
+    queryKey: ["visit-count", id],
+    queryFn: async () => {
+      const { count } = await supabase.from("visits").select("id", { count: "exact", head: true }).eq("property_id", id!);
+      return count ?? 0;
+    },
+    enabled: !!id,
+  });
+
+  const { data: questionStats } = useQuery({
+    queryKey: ["question-stats", id],
+    queryFn: async () => {
+      const { data } = await supabase.from("property_questions").select("answered").eq("property_id", id!);
+      const total = data?.length ?? 0;
+      const answered = data?.filter(q => q.answered).length ?? 0;
+      return { total, answered };
+    },
+    enabled: !!id,
   });
 
   const togglePriority = async (field: "is_favorite" | "is_shortlisted" | "is_top_candidate") => {
@@ -211,7 +233,12 @@ const PropertyDetail = () => {
           <TabsTrigger value="decision">החלטה</TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
-          <PropertyOverviewTab property={property} workspaceId={property.workspace_id} />
+          <div className="space-y-4">
+            <PropertyCompletenessCard
+              completeness={computeDetailedCompleteness(property, visitCount ?? 0, questionStats?.answered ?? 0, questionStats?.total ?? 0)}
+            />
+            <PropertyOverviewTab property={property} workspaceId={property.workspace_id} />
+          </div>
         </TabsContent>
         <TabsContent value="details">
           <PropertyBasicDetailsTab property={property} />

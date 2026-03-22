@@ -127,6 +127,197 @@ export function computeDataCompletionPercent(p: Property): number {
   return Math.round((filled / importantFields.length) * 100);
 }
 
+// ── Detailed Completeness / Confidence Engine ──
+
+export interface CategoryBreakdown {
+  category: string;
+  percent: number;
+  missing: string[];
+}
+
+export interface DetailedCompleteness {
+  percent: number;
+  confidenceState: string;
+  decisionReadiness: string;
+  missingItems: string[];
+  categoryBreakdown: CategoryBreakdown[];
+}
+
+function categoryScore(fields: { key: string; label: string }[], p: Property): { percent: number; missing: string[] } {
+  if (fields.length === 0) return { percent: 100, missing: [] };
+  const missing: string[] = [];
+  let filled = 0;
+  for (const f of fields) {
+    if (p[f.key] != null && p[f.key] !== '' && p[f.key] !== false) {
+      filled++;
+    } else if (p[f.key] === false) {
+      // false is a valid answer for boolean fields
+      filled++;
+    } else {
+      missing.push(f.label);
+    }
+  }
+  return { percent: Math.round((filled / fields.length) * 100), missing };
+}
+
+export function computeDetailedCompleteness(
+  p: Property,
+  visitCount: number = 0,
+  answeredQuestionCount: number = 0,
+  totalQuestionCount: number = 0
+): DetailedCompleteness {
+  const basicFields = [
+    { key: 'address', label: 'כתובת' },
+    { key: 'city', label: 'עיר' },
+    { key: 'rooms', label: 'חדרים' },
+    { key: 'monthly_rent', label: 'שכירות' },
+    { key: 'size_sqm', label: 'שטח' },
+    { key: 'entry_date', label: 'תאריך כניסה' },
+  ];
+
+  const financialFields = [
+    { key: 'monthly_rent', label: 'שכירות' },
+    { key: 'vaad_bayit', label: 'ועד בית' },
+    { key: 'arnona_bimonthly', label: 'ארנונה' },
+    { key: 'electricity_estimate', label: 'חשמל משוער' },
+    { key: 'contract_duration_months', label: 'משך חוזה' },
+    { key: 'guarantee_amount', label: 'ערבות' },
+  ];
+
+  const physicalFields = [
+    { key: 'has_mamad', label: 'ממ"ד' },
+    { key: 'has_elevator', label: 'מעלית' },
+    { key: 'has_parking', label: 'חניה' },
+    { key: 'has_ac', label: 'מיזוג' },
+    { key: 'has_heating', label: 'חימום' },
+    { key: 'double_glazed_windows', label: 'חלונות כפולים' },
+    { key: 'overall_condition_rating', label: 'מצב כללי' },
+  ];
+
+  const basic = categoryScore(basicFields, p);
+  const financial = categoryScore(financialFields, p);
+  const physical = categoryScore(physicalFields, p);
+
+  // Visits
+  const visitPercent = visitCount >= 2 ? 100 : visitCount === 1 ? 70 : 0;
+  const visitMissing: string[] = [];
+  if (visitCount === 0) visitMissing.push('עדיין לא בוצע ביקור');
+
+  // Questions
+  const questionPercent = totalQuestionCount > 0
+    ? Math.round((answeredQuestionCount / totalQuestionCount) * 100)
+    : 100; // no questions = not penalized
+  const questionMissing: string[] = [];
+  const unanswered = totalQuestionCount - answeredQuestionCount;
+  if (unanswered > 0) questionMissing.push(`${unanswered} שאלות ללא מענה`);
+
+  // Risk awareness
+  const riskPercent = (p.risk_score != null || (p.red_flag_count ?? 0) >= 0) ? 100 : 0;
+  const riskMissing: string[] = [];
+
+  const categories: (CategoryBreakdown & { weight: number })[] = [
+    { category: 'בסיסי', percent: basic.percent, missing: basic.missing, weight: 25 },
+    { category: 'פיננסי', percent: financial.percent, missing: financial.missing, weight: 20 },
+    { category: 'מפרט פיזי', percent: physical.percent, missing: physical.missing, weight: 20 },
+    { category: 'ביקורים', percent: visitPercent, missing: visitMissing, weight: 15 },
+    { category: 'שאלות ובדיקות', percent: questionPercent, missing: questionMissing, weight: 10 },
+    { category: 'סיכונים', percent: riskPercent, missing: riskMissing, weight: 10 },
+  ];
+
+  const totalWeight = categories.reduce((s, c) => s + c.weight, 0);
+  const weightedPercent = Math.round(
+    categories.reduce((s, c) => s + c.percent * c.weight, 0) / totalWeight
+  );
+
+  const allMissing = categories.flatMap(c => c.missing);
+
+  let confidenceState: string;
+  if (weightedPercent < 25) confidenceState = 'מידע חלקי מאוד';
+  else if (weightedPercent < 50) confidenceState = 'מידע בסיסי בלבד';
+  else if (weightedPercent < 75) confidenceState = 'תמונה טובה';
+  else if (weightedPercent < 90) confidenceState = 'כמעט מוכן להחלטה';
+  else confidenceState = 'מוכן להחלטה';
+
+  let decisionReadiness: string;
+  if (weightedPercent < 40) decisionReadiness = 'לא מוכן להחלטה';
+  else if (weightedPercent < 65) decisionReadiness = 'נדרש עוד בירור';
+  else if (weightedPercent < 85) decisionReadiness = 'כמעט מוכן';
+  else decisionReadiness = 'מוכן להחלטה';
+
+  return {
+    percent: weightedPercent,
+    confidenceState,
+    decisionReadiness,
+    missingItems: allMissing,
+    categoryBreakdown: categories.map(({ weight: _, ...rest }) => rest),
+  };
+}
+
+// ── Comparison Insights ──
+
+export function generateComparisonInsights(properties: Property[], prefs?: Preferences | null): string[] {
+  if (properties.length < 2) return [];
+  const insights: string[] = [];
+
+  // Best budget fit
+  const withinBudget = properties.filter(p => p.within_budget_status === 'במסגרת התקציב');
+  if (withinBudget.length > 0) {
+    const cheapest = withinBudget.reduce((a, b) => (Number(a.true_monthly_cost ?? Infinity) < Number(b.true_monthly_cost ?? Infinity) ? a : b));
+    insights.push(`הדירה החזקה ביותר בתקציב: ${cheapest.title}`);
+  }
+
+  // Best family fit
+  const withFamily = properties.filter(p => p.family_score != null);
+  if (withFamily.length >= 2) {
+    const best = withFamily.reduce((a, b) => (Number(a.family_score) > Number(b.family_score) ? a : b));
+    insights.push(`הדירה המתאימה ביותר למשפחה: ${best.title}`);
+  }
+
+  // Best winter fit
+  const withWinter = properties.filter(p => p.winter_score != null);
+  if (withWinter.length >= 2) {
+    const best = withWinter.reduce((a, b) => (Number(a.winter_score) > Number(b.winter_score) ? a : b));
+    insights.push(`הדירה המוכנה ביותר לחורף: ${best.title}`);
+  }
+
+  // Lowest risk
+  const withRisk = properties.filter(p => p.risk_score != null);
+  if (withRisk.length >= 2) {
+    const safest = withRisk.reduce((a, b) => (Number(a.risk_score) < Number(b.risk_score) ? a : b));
+    if (Number(safest.risk_score) < 30) {
+      insights.push(`רמת הסיכון הנמוכה ביותר: ${safest.title}`);
+    }
+  }
+
+  // Hard constraint failures
+  if (prefs) {
+    for (const p of properties) {
+      const failures = getHardConstraintFailures(p, prefs);
+      if (failures.length > 0) {
+        insights.push(`${p.title} נפסלת: ${failures.join(', ')}`);
+      }
+    }
+  }
+
+  // Most complete
+  const withCompletion = properties.filter(p => p.data_completion_percent != null);
+  if (withCompletion.length >= 2) {
+    const least = withCompletion.reduce((a, b) => (Number(a.data_completion_percent) < Number(b.data_completion_percent) ? a : b));
+    if (Number(least.data_completion_percent) < 50) {
+      insights.push(`דורשת עוד מידע: ${least.title} (${Math.round(Number(least.data_completion_percent))}%)`);
+    }
+  }
+
+  // Overall strongest
+  const withScore = properties.filter(p => p.final_match_score != null);
+  if (withScore.length >= 2) {
+    const best = withScore.reduce((a, b) => (Number(a.final_match_score) > Number(b.final_match_score) ? a : b));
+    insights.push(`הדירה שנראית הכי מבטיחה כרגע: ${best.title} (ציון ${Math.round(Number(best.final_match_score))})`);
+  }
+
+  return insights;
+}
+
 export function computeFinalMatchScore(
   p: Property,
   prefs: Preferences,

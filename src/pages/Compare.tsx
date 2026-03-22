@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useState, Fragment } from "react";
-import { GitCompare, AlertTriangle, Star, TrendingDown, HelpCircle, CheckCircle2 } from "lucide-react";
+import { GitCompare, AlertTriangle, Star, TrendingDown, HelpCircle, CheckCircle2, Lightbulb } from "lucide-react";
+import { generateComparisonInsights } from "@/lib/scoring";
 
 type Property = Record<string, any>;
 
@@ -348,6 +349,29 @@ const Compare = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Comparison Insights */}
+      {selected.length >= 2 && (() => {
+        const insights = generateComparisonInsights(selected, prefs);
+        if (insights.length === 0) return null;
+        return (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm flex items-center gap-1.5">
+                <Lightbulb className="w-4 h-4 text-warning" />תובנות השוואה
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1.5">
+              {insights.map((insight, i) => (
+                <p key={i} className="text-sm flex items-start gap-2">
+                  <span className="text-primary mt-0.5 shrink-0">•</span>
+                  {insight}
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       {/* Property Selector */}
       <div className="space-y-2">

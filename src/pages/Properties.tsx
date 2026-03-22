@@ -193,6 +193,11 @@ const Properties = () => {
                     {property.final_match_score != null && (
                       <Badge variant="outline" className="font-bold">{Math.round(property.final_match_score)}</Badge>
                     )}
+                    {property.data_completion_percent != null && (
+                      <Badge variant="outline" className={`text-xs ${(property.data_completion_percent ?? 0) >= 75 ? "text-success border-success/30" : (property.data_completion_percent ?? 0) >= 50 ? "text-primary border-primary/30" : "text-warning border-warning/30"}`}>
+                        {Math.round(property.data_completion_percent)}%
+                      </Badge>
+                    )}
                     {(property.red_flag_count ?? 0) > 0 && (
                       <Badge variant="outline" className="text-destructive border-destructive/30 gap-0.5">
                         <AlertTriangle className="w-3 h-3" />{property.red_flag_count}
