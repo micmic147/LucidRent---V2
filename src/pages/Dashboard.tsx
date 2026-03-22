@@ -18,6 +18,12 @@ import { shareApp } from "@/lib/shareUtils";
 import { toast } from "sonner";
 
 
+  const handleShare = async () => {
+    const result = await shareApp();
+    if (result === "copied") toast.success("הקישור הועתק ללוח!");
+    else if (result === "failed") toast.error("לא הצלחנו לשתף. נסו להעתיק את הקישור ידנית.");
+  };
+
 const Dashboard = () => {
   const { user } = useAuth();
   const { workspaceId } = useWorkspaceContext();
