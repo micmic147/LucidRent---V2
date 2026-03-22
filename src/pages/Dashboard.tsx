@@ -206,13 +206,13 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="space-y-5 animate-slide-up">
+    <div className="space-y-6 animate-slide-up">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
+          <h1 className="text-2xl font-extrabold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
           <p className="text-muted-foreground text-sm mt-0.5">סטטוס החיפוש שלך</p>
         </div>
-        <Button onClick={() => navigate("/properties/new")} size="sm" className="gap-1.5">
+        <Button onClick={() => navigate("/properties/new")} size="sm" className="gap-1.5 h-9 shadow-card">
           <Plus className="w-4 h-4" />הוסף נכס
         </Button>
       </div>
