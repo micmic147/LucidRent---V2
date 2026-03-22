@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
   Plus, Building2, AlertTriangle, DollarSign, Star, Calendar,
-  ClipboardList, TrendingUp, Eye, HelpCircle, Settings
+  ClipboardList, TrendingUp, Eye, HelpCircle, Settings, Bell, Trophy, Bookmark
 } from "lucide-react";
 import { allStatuses, budgetBadgeClass as budgetBadgeClassFn, budgetLabel as budgetLabelFn } from "@/lib/constants";
 
@@ -33,7 +33,7 @@ const Dashboard = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("properties")
-        .select("id, status, title, city, neighborhood, monthly_rent, true_monthly_cost, final_match_score, red_flag_count, within_budget_status, last_activity_at, data_completion_percent, next_action, next_action_due_date, decision, address")
+        .select("id, status, title, city, neighborhood, monthly_rent, true_monthly_cost, final_match_score, red_flag_count, within_budget_status, last_activity_at, data_completion_percent, next_action, next_action_due_date, decision, address, is_favorite, is_shortlisted, is_top_candidate")
         .eq("workspace_id", workspaceId!)
         .order("last_activity_at", { ascending: false });
       return data ?? [];
@@ -46,6 +46,21 @@ const Dashboard = () => {
     queryFn: async () => {
       const { data } = await supabase.from("visits").select("property_id").eq("workspace_id", workspaceId!);
       return data ?? [];
+    },
+    enabled: !!workspaceId,
+  });
+
+  const { data: followUps } = useQuery({
+    queryKey: ["dashboard-follow-ups", workspaceId],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("property_follow_ups" as any)
+        .select("*, properties!inner(title)")
+        .eq("workspace_id", workspaceId!)
+        .in("status", ["pending", "snoozed"])
+        .order("due_date", { ascending: true })
+        .limit(10);
+      return (data ?? []) as any[];
     },
     enabled: !!workspaceId,
   });
@@ -89,16 +104,22 @@ const Dashboard = () => {
   const criticalFlags = all.filter(p => (p.red_flag_count ?? 0) > 0).length;
   const lowData = active.filter(p => (p.data_completion_percent ?? 0) < 50).length;
 
-  const topCandidates = active
-    .filter(p => p.final_match_score != null)
-    .sort((a, b) => (b.final_match_score ?? 0) - (a.final_match_score ?? 0))
-    .slice(0, 3);
+  const topCandidates = active.filter((p: any) => p.is_top_candidate);
+  const favorites = active.filter((p: any) => p.is_favorite);
+  const shortlisted = active.filter((p: any) => p.is_shortlisted);
+
+  // Fallback to score-based if no explicit top candidates
+  const topByScore = topCandidates.length > 0 ? topCandidates :
+    active.filter(p => p.final_match_score != null)
+      .sort((a, b) => (b.final_match_score ?? 0) - (a.final_match_score ?? 0))
+      .slice(0, 3);
 
   const now = new Date();
   const twoWeeksAgo = new Date(now.getTime() - 14 * 86400000);
   const nextWeek = new Date(now.getTime() + 7 * 86400000);
 
-  // Attention needed
+  const overdueFollowUps = (followUps ?? []).filter((fu: any) => fu.due_date && new Date(fu.due_date) < new Date(now.toDateString()));
+
   const needsAttention = active.filter(p => {
     if (!visitedIds.has(p.id)) return true;
     if ((p.red_flag_count ?? 0) > 0) return true;
@@ -116,14 +137,12 @@ const Dashboard = () => {
     return "לא עודכן";
   };
 
-  // Upcoming actions
   const upcoming = active.filter(p => {
     if (!p.next_action_due_date) return false;
     const d = new Date(p.next_action_due_date);
     return d >= now && d <= nextWeek;
   });
 
-  // Search health
   const costItems = active.filter(p => p.true_monthly_cost != null);
   const avgCost = costItems.length > 0
     ? costItems.reduce((s, p) => s + Number(p.true_monthly_cost), 0) / costItems.length
@@ -142,7 +161,6 @@ const Dashboard = () => {
     return <Badge variant="outline" className={`${budgetBadgeClassFn(status)} text-xs`}>{label}</Badge>;
   };
 
-  // Empty state
   if (total === 0) {
     return (
       <div className="space-y-6 animate-slide-up">
@@ -191,7 +209,7 @@ const Dashboard = () => {
           { label: "חזקים", value: topScore, icon: Star, color: "text-success" },
           { label: "מעל תקציב", value: overBudget, icon: DollarSign, color: "text-warning" },
           { label: "דגלים", value: criticalFlags, icon: AlertTriangle, color: "text-destructive" },
-          { label: "חסר מידע", value: lowData, icon: ClipboardList, color: "text-muted-foreground" },
+          { label: "תזכורות", value: overdueFollowUps.length, icon: Bell, color: overdueFollowUps.length > 0 ? "text-destructive" : "text-muted-foreground" },
         ].map(({ label, value, icon: Icon, color }) => (
           <Card key={label}>
             <CardContent className="p-3 text-center">
@@ -203,37 +221,84 @@ const Dashboard = () => {
         ))}
       </div>
 
-      {/* Top Candidates */}
-      {topCandidates.length > 0 && (
+      {/* Open Follow-ups */}
+      {(followUps ?? []).length > 0 && (
         <div className="space-y-2">
           <h2 className="font-semibold text-sm text-muted-foreground flex items-center gap-1.5">
-            <Star className="w-4 h-4 text-primary" />מועמדים מובילים
+            <Bell className="w-4 h-4 text-warning" />תזכורות פתוחות
           </h2>
-          {topCandidates.map(p => (
+          {(followUps ?? []).slice(0, 5).map((fu: any) => {
+            const overdue = fu.due_date && new Date(fu.due_date) < new Date(now.toDateString());
+            return (
+              <div
+                key={fu.id}
+                className={`flex items-center justify-between p-3 rounded-lg border bg-card cursor-pointer hover:bg-muted/50 transition-colors ${overdue ? "border-destructive/40" : "border-border"}`}
+                onClick={() => navigate(`/properties/${fu.property_id}`)}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium truncate">{fu.title_he}</p>
+                  <p className="text-xs text-muted-foreground">{fu.properties?.title}</p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {fu.due_date && (
+                    <span className={`text-xs ${overdue ? "text-destructive font-medium" : "text-muted-foreground"}`}>
+                      {overdue ? "⚠ " : ""}{new Date(fu.due_date).toLocaleDateString("he-IL")}
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Top Candidates */}
+      {topByScore.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="font-semibold text-sm text-muted-foreground flex items-center gap-1.5">
+            <Trophy className="w-4 h-4 text-amber-600" />מועמדים מובילים
+          </h2>
+          {topByScore.map(p => (
             <Card key={p.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/properties/${p.id}`)}>
               <CardContent className="p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium truncate">{p.title}</p>
                     <p className="text-xs text-muted-foreground">{p.city}{p.neighborhood ? ` · ${p.neighborhood}` : ""}</p>
-                    {p.next_action && (
-                      <p className="text-xs text-muted-foreground mt-1">📋 {p.next_action}</p>
-                    )}
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {budgetBadge(p.within_budget_status)}
-                    {(p.red_flag_count ?? 0) > 0 && (
-                      <Badge variant="outline" className="text-destructive border-destructive/30 text-xs gap-0.5">
-                        <AlertTriangle className="w-3 h-3" />{p.red_flag_count}
+                    {p.final_match_score != null && (
+                      <Badge className="bg-primary/10 text-primary border-primary/20 font-bold text-sm px-2">
+                        {Math.round(p.final_match_score!)}
                       </Badge>
                     )}
-                    <Badge className="bg-primary/10 text-primary border-primary/20 font-bold text-sm px-2">
-                      {Math.round(p.final_match_score!)}
-                    </Badge>
                   </div>
                 </div>
               </CardContent>
             </Card>
+          ))}
+        </div>
+      )}
+
+      {/* Favorites */}
+      {favorites.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="font-semibold text-sm text-muted-foreground flex items-center gap-1.5">
+            <Star className="w-4 h-4 text-yellow-500" />מועדפות
+          </h2>
+          {favorites.slice(0, 3).map(p => (
+            <div
+              key={p.id}
+              className="flex items-center justify-between p-3 rounded-lg border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors"
+              onClick={() => navigate(`/properties/${p.id}`)}
+            >
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium truncate">{p.title}</p>
+                <p className="text-xs text-muted-foreground">{p.city}</p>
+              </div>
+              <Badge variant="outline" className="text-xs shrink-0">{p.status}</Badge>
+            </div>
           ))}
         </div>
       )}

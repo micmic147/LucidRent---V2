@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { logPropertyEvent } from "@/lib/activityLog";
 import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,6 +21,7 @@ const PropertyEdit = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { workspaceId } = useWorkspaceContext();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<any>(null);
@@ -72,6 +75,18 @@ const PropertyEdit = () => {
       toast.error("שגיאה בשמירה");
     } else {
       toast.success("הנכס עודכן בהצלחה!");
+
+      // Log activity events
+      if (workspaceId && id) {
+        logPropertyEvent(workspaceId, id, "property_updated", "הנכס עודכן", null, user?.id);
+        if (property?.status !== form.status) {
+          logPropertyEvent(workspaceId, id, "property_status_changed", `עודכן סטטוס ל־"${form.status}"`, null, user?.id);
+        }
+        if (property?.decision !== form.decision && form.decision) {
+          logPropertyEvent(workspaceId, id, "property_decision_changed", `עודכנה החלטה ל־"${form.decision}"`, null, user?.id);
+        }
+      }
+
       // Save custom field values
       if ((window as any).__saveCustomFields) {
         await (window as any).__saveCustomFields();

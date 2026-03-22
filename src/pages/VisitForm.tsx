@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { logPropertyEvent } from "@/lib/activityLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -96,6 +97,11 @@ const VisitForm = () => {
       toast.success("הביקור נשמר!");
       queryClient.invalidateQueries({ queryKey: ["visits", propertyId] });
       queryClient.invalidateQueries({ queryKey: ["property", propertyId] });
+
+      // Log timeline event
+      if (workspaceId && propertyId) {
+        logPropertyEvent(workspaceId, propertyId, "visit_added", "נוסף ביקור חדש", visitType === "first" ? "ביקור ראשון" : visitType === "second" ? "ביקור שני" : "ביקור", user?.id);
+      }
 
       // Suggest status update
       toast("רוצה לעדכן את הסטטוס ל'בבדיקה'?", {

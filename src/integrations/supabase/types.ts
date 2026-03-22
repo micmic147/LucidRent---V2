@@ -161,6 +161,9 @@ export type Database = {
           hot_water_speed_rating: number | null
           id: string
           insulation_quality: string | null
+          is_favorite: boolean
+          is_shortlisted: boolean
+          is_top_candidate: boolean
           last_activity_at: string | null
           latitude: number | null
           location_confidence: string | null
@@ -266,6 +269,9 @@ export type Database = {
           hot_water_speed_rating?: number | null
           id?: string
           insulation_quality?: string | null
+          is_favorite?: boolean
+          is_shortlisted?: boolean
+          is_top_candidate?: boolean
           last_activity_at?: string | null
           latitude?: number | null
           location_confidence?: string | null
@@ -371,6 +377,9 @@ export type Database = {
           hot_water_speed_rating?: number | null
           id?: string
           insulation_quality?: string | null
+          is_favorite?: boolean
+          is_shortlisted?: boolean
+          is_top_candidate?: boolean
           last_activity_at?: string | null
           latitude?: number | null
           location_confidence?: string | null
@@ -431,6 +440,60 @@ export type Database = {
           },
           {
             foreignKeyName: "properties_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      property_activity_events: {
+        Row: {
+          actor_user_id: string | null
+          created_at: string
+          event_at: string
+          event_description_he: string | null
+          event_title_he: string
+          event_type: string
+          id: string
+          metadata_json: Json | null
+          property_id: string
+          workspace_id: string
+        }
+        Insert: {
+          actor_user_id?: string | null
+          created_at?: string
+          event_at?: string
+          event_description_he?: string | null
+          event_title_he: string
+          event_type: string
+          id?: string
+          metadata_json?: Json | null
+          property_id: string
+          workspace_id: string
+        }
+        Update: {
+          actor_user_id?: string | null
+          created_at?: string
+          event_at?: string
+          event_description_he?: string | null
+          event_title_he?: string
+          event_type?: string
+          id?: string
+          metadata_json?: Json | null
+          property_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_activity_events_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_activity_events_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -604,6 +667,75 @@ export type Database = {
             columns: ["property_id"]
             isOneToOne: false
             referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      property_follow_ups: {
+        Row: {
+          assigned_to_user_id: string | null
+          completed_at: string | null
+          created_at: string
+          created_by_user_id: string | null
+          description_he: string | null
+          due_date: string | null
+          id: string
+          priority: string
+          property_id: string
+          reminder_type: string
+          snoozed_until: string | null
+          status: string
+          title_he: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          assigned_to_user_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by_user_id?: string | null
+          description_he?: string | null
+          due_date?: string | null
+          id?: string
+          priority?: string
+          property_id: string
+          reminder_type?: string
+          snoozed_until?: string | null
+          status?: string
+          title_he: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          assigned_to_user_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by_user_id?: string | null
+          description_he?: string | null
+          due_date?: string | null
+          id?: string
+          priority?: string
+          property_id?: string
+          reminder_type?: string
+          snoozed_until?: string | null
+          status?: string
+          title_he?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_follow_ups_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_follow_ups_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },
         ]

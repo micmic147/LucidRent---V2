@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { logPropertyEvent } from "@/lib/activityLog";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -87,6 +88,11 @@ const AddProperty = () => {
     }
 
     queryClient.invalidateQueries({ queryKey: ["properties"] });
+
+    // Log activity event
+    if (data?.id) {
+      logPropertyEvent(workspaceId, data.id, "property_created", "הנכס נוסף למערכת", `${title}`, user.id);
+    }
 
     // Fire-and-forget geocoding
     if (data?.id && (address || city)) {

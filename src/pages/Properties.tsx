@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Building2, MapPin, Search, AlertTriangle } from "lucide-react";
+import { Plus, Building2, MapPin, Search, AlertTriangle, Star, Bookmark, Trophy } from "lucide-react";
 import { statusColors } from "@/lib/constants";
 
 const statusOptions = [
@@ -25,13 +25,18 @@ const statusOptions = [
   { value: "נדחה", label: "נדחה" },
 ];
 
-// statusColors imported from @/lib/constants
-
 const sortOptions = [
   { value: "newest", label: "חדש ביותר" },
   { value: "rent_asc", label: "שכירות ↑" },
   { value: "rent_desc", label: "שכירות ↓" },
   { value: "score", label: "ציון ↓" },
+];
+
+const priorityFilters = [
+  { value: "all", label: "הכל" },
+  { value: "favorites", label: "⭐ מועדפות" },
+  { value: "shortlisted", label: "📋 ברשימה" },
+  { value: "top", label: "🏆 מובילות" },
 ];
 
 const Properties = () => {
@@ -40,6 +45,7 @@ const Properties = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
+  const [priorityFilter, setPriorityFilter] = useState("all");
 
   const { data: properties, isLoading } = useQuery({
     queryKey: ["properties", workspaceId],
@@ -56,6 +62,12 @@ const Properties = () => {
 
   let filtered = (properties ?? [])
     .filter((p) => statusFilter === "all" || p.status === statusFilter)
+    .filter((p) => {
+      if (priorityFilter === "favorites") return (p as any).is_favorite;
+      if (priorityFilter === "shortlisted") return (p as any).is_shortlisted;
+      if (priorityFilter === "top") return (p as any).is_top_candidate;
+      return true;
+    })
     .filter((p) => {
       if (!search) return true;
       const s = search.toLowerCase();
@@ -96,8 +108,16 @@ const Properties = () => {
               ))}
             </SelectContent>
           </Select>
+          <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+            <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {priorityFilters.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Select value={sortBy} onValueChange={setSortBy}>
-            <SelectTrigger className="w-[130px]"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
             <SelectContent>
               {sortOptions.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
@@ -136,6 +156,9 @@ const Properties = () => {
       <div className="space-y-3">
         {filtered.map((property) => {
           const statusClass = statusColors[property.status] ?? statusColors["חדש"];
+          const isFav = (property as any).is_favorite;
+          const isShort = (property as any).is_shortlisted;
+          const isTop = (property as any).is_top_candidate;
           return (
             <Card
               key={property.id}
@@ -145,7 +168,12 @@ const Properties = () => {
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="space-y-1 flex-1 min-w-0">
-                    <h3 className="font-semibold text-foreground truncate">{property.title}</h3>
+                    <div className="flex items-center gap-1.5">
+                      {isFav && <Star className="w-3.5 h-3.5 text-yellow-500 shrink-0" fill="currentColor" />}
+                      {isTop && <Trophy className="w-3.5 h-3.5 text-amber-600 shrink-0" fill="currentColor" />}
+                      {isShort && <Bookmark className="w-3.5 h-3.5 text-blue-500 shrink-0" fill="currentColor" />}
+                      <h3 className="font-semibold text-foreground truncate">{property.title}</h3>
+                    </div>
                     {(property.address || property.city) && (
                       <p className="text-sm text-muted-foreground flex items-center gap-1">
                         <MapPin className="w-3 h-3 shrink-0" />
