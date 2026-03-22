@@ -130,7 +130,7 @@ const Help = () => {
       {/* Section D — FAQ */}
       <section className="space-y-4">
         <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-          <MessageSquareQuestion className="w-5 h-5 text-primary" />
+          <MessageCircleQuestion className="w-5 h-5 text-primary" />
           שאלות נפוצות
         </h2>
         <Card>
