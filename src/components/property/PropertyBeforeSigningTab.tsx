@@ -7,8 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
-import { ClipboardCheck, ChevronDown, ChevronUp } from "lucide-react";
+import { ClipboardCheck, ChevronDown, ChevronUp, Bell } from "lucide-react";
 import { logPropertyEvent } from "@/lib/activityLog";
+import { toast } from "sonner";
+import { addDays, format } from "date-fns";
 
 const DEFAULT_ITEMS = [
   { key: "draft_contract", title: "התקבלה טיוטת חוזה", required: true },
