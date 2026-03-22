@@ -12,7 +12,7 @@ import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { UserPlus, Users, Info, Shield, SlidersHorizontal, Home, DollarSign, Settings2, ChevronLeft } from "lucide-react";
+import { UserPlus, Users, Info, Shield, SlidersHorizontal, Home, DollarSign, Settings2, ChevronLeft, Copy, Trash2, Clock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const weightLabels: Record<string, string> = {
@@ -148,6 +148,12 @@ const Settings = () => {
       return;
     }
 
+    // Self-invite check
+    if (trimmed.toLowerCase() === user.email?.toLowerCase()) {
+      toast.error("לא ניתן להזמין את עצמכם");
+      return;
+    }
+
     setInviting(true);
     try {
       const { data, error } = await supabase.functions.invoke("invite-partner", {
@@ -155,7 +161,6 @@ const Settings = () => {
       });
 
       if (error) {
-        // supabase.functions.invoke puts non-2xx response body in error.context
         let msg = "שגיאה בשליחת ההזמנה";
         try {
           const body = await (error as any).context?.json();
@@ -173,6 +178,28 @@ const Settings = () => {
       toast.error("שגיאה בשליחת ההזמנה");
     }
     setInviting(false);
+  };
+
+  const handleCancelInvite = async (memberId: string) => {
+    const { error } = await supabase
+      .from("workspace_members")
+      .delete()
+      .eq("id", memberId);
+    if (error) {
+      toast.error("שגיאה בביטול ההזמנה");
+    } else {
+      toast.success("ההזמנה בוטלה");
+      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+    }
+  };
+
+  const handleCopyInviteLink = () => {
+    const link = `${window.location.origin}/auth?mode=signup`;
+    navigator.clipboard.writeText(link).then(() => {
+      toast.success("הקישור הועתק! שלחו אותו לשותף/ה");
+    }).catch(() => {
+      toast.error("לא הצלחנו להעתיק את הקישור");
+    });
   };
 
   if (isLoading) return <p className="text-center text-muted-foreground py-8">טוען...</p>;
@@ -220,10 +247,10 @@ const Settings = () => {
           <CardDescription>אנשים שמשתפים את החיפוש הזה</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Active Members */}
           {(() => {
             const active = members?.filter(m => m.invitation_status === "accepted") ?? [];
             const pending = members?.filter(m => m.invitation_status !== "accepted") ?? [];
+            const isOwner = workspace?.owner_user_id === user?.id;
             return (
               <>
                 {active.length > 0 && (
@@ -231,7 +258,12 @@ const Settings = () => {
                     <p className="text-xs font-semibold text-muted-foreground">חברים פעילים</p>
                     {active.map(m => (
                       <div key={m.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted">
-                        <span className="text-sm font-medium">{getMemberName(m.user_id)}</span>
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
+                            {(getMemberName(m.user_id))[0]}
+                          </div>
+                          <span className="text-sm font-medium">{getMemberName(m.user_id)}</span>
+                        </div>
                         <Badge variant="outline" className="text-xs">
                           {m.role === "owner" ? "מנהל" : m.role === "editor" ? "עורך" : "צופה"}
                         </Badge>
@@ -241,15 +273,28 @@ const Settings = () => {
                 )}
                 {pending.length > 0 && (
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold text-muted-foreground">הזמנות ממתינות</p>
+                    <p className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+                      <Clock className="w-3 h-3" />הזמנות ממתינות
+                    </p>
                     {pending.map(m => (
                       <div key={m.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/60 border border-dashed border-border">
                         <span className="text-sm font-medium" dir="ltr">
                           {m.invited_email || getMemberName(m.user_id)}
                         </span>
-                        <Badge variant="outline" className="text-xs text-warning border-warning/30">
-                          ממתין לאישור
-                        </Badge>
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant="outline" className="text-xs text-amber-600 border-amber-300">
+                            ממתין
+                          </Badge>
+                          {isOwner && (
+                            <button
+                              onClick={() => handleCancelInvite(m.id)}
+                              className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                              title="בטל הזמנה"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -270,6 +315,13 @@ const Settings = () => {
               <UserPlus className="w-4 h-4" />{inviting ? "שולח..." : "הזמן"}
             </Button>
           </div>
+          <button
+            onClick={handleCopyInviteLink}
+            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors"
+          >
+            <Copy className="w-3 h-3" />
+            העתק קישור הרשמה לשיתוף ידני
+          </button>
         </CardContent>
       </Card>
 
