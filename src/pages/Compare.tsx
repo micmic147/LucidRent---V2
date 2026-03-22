@@ -350,6 +350,29 @@ const Compare = () => {
         </Card>
       )}
 
+      {/* Comparison Insights */}
+      {selected.length >= 2 && (() => {
+        const insights = generateComparisonInsights(selected, prefs);
+        if (insights.length === 0) return null;
+        return (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm flex items-center gap-1.5">
+                <Lightbulb className="w-4 h-4 text-warning" />תובנות השוואה
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1.5">
+              {insights.map((insight, i) => (
+                <p key={i} className="text-sm flex items-start gap-2">
+                  <span className="text-primary mt-0.5 shrink-0">•</span>
+                  {insight}
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+        );
+      })()}
+
       {/* Property Selector */}
       <div className="space-y-2">
         <p className="text-sm text-muted-foreground">בחרו דירות ({selectedIds.length}/5):</p>

@@ -233,7 +233,12 @@ const PropertyDetail = () => {
           <TabsTrigger value="decision">החלטה</TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
-          <PropertyOverviewTab property={property} workspaceId={property.workspace_id} />
+          <div className="space-y-4">
+            <PropertyCompletenessCard
+              completeness={computeDetailedCompleteness(property, visitCount ?? 0, questionStats?.answered ?? 0, questionStats?.total ?? 0)}
+            />
+            <PropertyOverviewTab property={property} workspaceId={property.workspace_id} />
+          </div>
         </TabsContent>
         <TabsContent value="details">
           <PropertyBasicDetailsTab property={property} />

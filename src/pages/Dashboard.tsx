@@ -388,6 +388,60 @@ const Dashboard = () => {
         </CardContent>
       </Card>
 
+      {/* Low Completeness Properties */}
+      {(() => {
+        const lowCompleteness = active.filter(p => (p.data_completion_percent ?? 0) < 50);
+        const almostReady = active.filter(p => (p.data_completion_percent ?? 0) >= 75 && (p.data_completion_percent ?? 0) < 90);
+        return (
+          <>
+            {lowCompleteness.length > 0 && (
+              <div className="space-y-2">
+                <h2 className="font-semibold text-sm text-muted-foreground flex items-center gap-1.5">
+                  <HelpCircle className="w-4 h-4 text-warning" />דירות עם מידע חסר
+                </h2>
+                {lowCompleteness.slice(0, 4).map(p => (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between p-3 rounded-lg border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors"
+                    onClick={() => navigate(`/properties/${p.id}`)}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium truncate">{p.title}</p>
+                      <p className="text-xs text-muted-foreground">{p.city}</p>
+                    </div>
+                    <Badge variant="outline" className="text-warning border-warning/30 text-xs shrink-0">
+                      {Math.round(p.data_completion_percent ?? 0)}% מידע
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+            {almostReady.length > 0 && (
+              <div className="space-y-2">
+                <h2 className="font-semibold text-sm text-muted-foreground flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-primary" />כמעט מוכנות להחלטה
+                </h2>
+                {almostReady.slice(0, 3).map(p => (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between p-3 rounded-lg border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors"
+                    onClick={() => navigate(`/properties/${p.id}`)}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium truncate">{p.title}</p>
+                      <p className="text-xs text-muted-foreground">{p.city}</p>
+                    </div>
+                    <Badge variant="outline" className="text-primary border-primary/30 text-xs shrink-0">
+                      {Math.round(p.data_completion_percent ?? 0)}% מידע
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        );
+      })()}
+
       {/* Recent Activity */}
       {recent.length > 0 && (
         <div className="space-y-2">

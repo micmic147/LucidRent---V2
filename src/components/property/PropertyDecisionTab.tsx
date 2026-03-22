@@ -70,6 +70,9 @@ const PropertyDecisionTab = ({ property, workspaceId }: Props) => {
 
   return (
     <div className="space-y-4">
+      {/* Completeness Card */}
+      <PropertyCompletenessCard completeness={completeness} />
+
       {/* Score */}
       <Card>
         <CardContent className="p-4">
