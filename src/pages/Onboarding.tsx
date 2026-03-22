@@ -261,6 +261,16 @@ const Onboarding = () => {
 
                 <div className="space-y-4">
                   <div className="space-y-2">
+                    <Label>השם שלך</Label>
+                    <Input
+                      value={displayName}
+                      onChange={e => setDisplayName(e.target.value)}
+                      placeholder="למשל: ישראל ישראלי"
+                      className="h-11"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
                     <Label>עיר / אזור מועדף</Label>
                     <Input
                       value={city}

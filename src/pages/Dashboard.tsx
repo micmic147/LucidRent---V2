@@ -10,9 +10,12 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
   Plus, Building2, AlertTriangle, DollarSign, Star, Calendar,
-  ClipboardList, TrendingUp, Eye, HelpCircle, Settings, Bell, Trophy, Bookmark, CheckCircle2, ClipboardCheck
+  ClipboardList, TrendingUp, Eye, HelpCircle, Settings, Bell, Trophy, Bookmark, CheckCircle2, ClipboardCheck,
+  Share2, UserPlus
 } from "lucide-react";
 import { allStatuses, budgetBadgeClass as budgetBadgeClassFn, budgetLabel as budgetLabelFn } from "@/lib/constants";
+import { shareApp } from "@/lib/shareUtils";
+import { toast } from "sonner";
 
 
 const Dashboard = () => {
