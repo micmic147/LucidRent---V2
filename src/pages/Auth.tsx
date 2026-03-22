@@ -81,10 +81,21 @@ const Auth = () => {
                   <svg className="w-6 h-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                 </div>
                 <p className="text-lg font-semibold">ההרשמה הושלמה!</p>
-                <p className="text-sm text-muted-foreground">בדקו את האימייל שלכם לאימות החשבון</p>
+                <p className="text-sm text-muted-foreground">שלחנו אליך מייל לאימות החשבון. בדקו את תיבת הדואר הנכנס.</p>
                 <Button variant="outline" onClick={() => { setSignupSuccess(false); setIsLogin(true); }}>
                   חזרה להתחברות
                 </Button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const { error } = await supabase.auth.resend({ type: "signup", email });
+                    if (error) toast.error("שגיאה בשליחה חוזרת");
+                    else toast.success("המייל נשלח שוב!");
+                  }}
+                  className="text-sm text-muted-foreground hover:text-primary transition-colors block mx-auto"
+                >
+                  לא מצאת את המייל? שלח שוב
+                </button>
               </div>
             ) : (
             <>
