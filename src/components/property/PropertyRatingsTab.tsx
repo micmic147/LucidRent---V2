@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import YesNoSelector from "@/components/ui/yes-no-selector";
 import { Textarea } from "@/components/ui/textarea";
 import { Star } from "lucide-react";
 import { toast } from "sonner";
@@ -97,7 +97,7 @@ const PropertyRatingsTab = ({ propertyId, workspaceId }: Props) => {
 
           <div className="flex items-center justify-between pt-2 border-t border-border">
             <Label className="text-sm font-medium">הייתי חותם/ת היום?</Label>
-            <Switch checked={form.would_sign_today === true} onCheckedChange={v => setForm((f: any) => ({ ...f, would_sign_today: v }))} />
+            <YesNoSelector value={form.would_sign_today} onChange={v => setForm((f: any) => ({ ...f, would_sign_today: v }))} yesLabel="כן" noLabel="לא" className="w-[120px]" />
           </div>
 
           <div className="space-y-1">

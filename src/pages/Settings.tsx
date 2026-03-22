@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import YesNoSelector from "@/components/ui/yes-no-selector";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -273,7 +273,7 @@ const Settings = () => {
                   {tag}
                 </Badge>
               </div>
-              <Switch checked={form[key]} onCheckedChange={v => setForm({ ...form, [key]: v })} />
+              <YesNoSelector value={form[key]} onChange={v => setForm({ ...form, [key]: v })} yesLabel="כן" noLabel="לא" className="w-[110px]" />
             </div>
           ))}
         </CardContent>

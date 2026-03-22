@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import YesNoSelector from "@/components/ui/yes-no-selector";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertTriangle, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -160,7 +160,7 @@ const PropertyRedFlagsTab = ({ propertyId, workspaceId }: Props) => {
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant="outline" className={sev.className}>{sev.label}</Badge>
-                  <Switch checked={flag.is_resolved} onCheckedChange={() => toggleResolved(flag)} />
+                  <YesNoSelector value={flag.is_resolved} onChange={() => toggleResolved(flag)} yesLabel="טופל" noLabel="לא" className="w-[110px]" />
                 </div>
               </div>
             </CardContent>

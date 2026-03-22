@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
+import YesNoSelector from "@/components/ui/yes-no-selector";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -125,7 +125,7 @@ const VisitForm = () => {
     <div className="space-y-2 py-3 border-b border-border last:border-0">
       <div className="flex items-center justify-between min-h-[44px]">
         <Label className="text-sm font-medium">{label}</Label>
-        <Switch checked={checked} onCheckedChange={onCheck} />
+        <YesNoSelector value={checked} onChange={onCheck} yesLabel="בדקתי" noLabel="לא" className="w-[120px]" />
       </div>
       {checked && children && <div className="pr-1">{children}</div>}
     </div>
@@ -249,9 +249,9 @@ const VisitForm = () => {
               </CheckItem>
               <CheckItem label="בדיקת רטיבות" checked={checkedMoisture} onCheck={setCheckedMoisture}>
                 <div className="space-y-2">
-                  <div className="flex items-center gap-3 min-h-[44px]">
+                  <div className="flex items-center justify-between min-h-[44px]">
                     <Label className="text-sm text-destructive font-medium">נמצאה רטיבות?</Label>
-                    <Switch checked={moistureFound} onCheckedChange={setMoistureFound} />
+                    <YesNoSelector value={moistureFound} onChange={setMoistureFound} yesLabel="כן" noLabel="לא" className="w-[120px]" />
                   </div>
                   {moistureFound && (
                     <div className="bg-destructive/5 border border-destructive/20 rounded-lg p-3 space-y-2">
@@ -279,11 +279,11 @@ const VisitForm = () => {
             <AccordionContent className="px-4 pb-4 space-y-3">
               <div className="flex items-center justify-between min-h-[44px] py-2">
                 <Label className="text-sm">צילמתי תמונות</Label>
-                <Switch checked={photosTaken} onCheckedChange={setPhotosTaken} />
+                <YesNoSelector value={photosTaken} onChange={setPhotosTaken} yesLabel="כן" noLabel="לא" className="w-[120px]" />
               </div>
               <div className="flex items-center justify-between min-h-[44px] py-2">
                 <Label className="text-sm">ביקשתי טיוטת חוזה</Label>
-                <Switch checked={draftContractRequested} onCheckedChange={setDraftContractRequested} />
+                <YesNoSelector value={draftContractRequested} onChange={setDraftContractRequested} yesLabel="כן" noLabel="לא" className="w-[120px]" />
               </div>
             </AccordionContent>
           </AccordionItem>

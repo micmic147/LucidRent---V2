@@ -1,5 +1,5 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+import YesNoSelector from "@/components/ui/yes-no-selector";
 import { Label } from "@/components/ui/label";
 import { allStatuses } from "@/lib/constants";
 
@@ -20,7 +20,7 @@ const MapFilters = ({ filters, onChange }: Props) => {
   const set = (key: keyof MapFilterState, val: any) => onChange({ ...filters, [key]: val });
 
   return (
-    <div className="flex flex-wrap items-center gap-3 p-3 bg-card border border-border rounded-lg" dir="rtl">
+    <div className="flex flex-wrap items-end gap-3 p-3 bg-card border border-border rounded-lg" dir="rtl">
       <div className="space-y-1 min-w-[140px]">
         <Label className="text-xs">סטטוס</Label>
         <Select value={filters.status} onValueChange={v => set("status", v)}>
@@ -38,9 +38,15 @@ const MapFilters = ({ filters, onChange }: Props) => {
         { key: "onlyLeading" as const, label: "מועמדים מובילים" },
         { key: "noRedFlags" as const, label: "בלי דגל אדום קריטי" },
       ].map(({ key, label }) => (
-        <div key={key} className="flex items-center gap-1.5">
-          <Switch id={key} checked={filters[key]} onCheckedChange={v => set(key, v)} className="scale-75" />
-          <Label htmlFor={key} className="text-xs cursor-pointer whitespace-nowrap">{label}</Label>
+        <div key={key} className="space-y-1">
+          <Label className="text-xs whitespace-nowrap">{label}</Label>
+          <YesNoSelector
+            value={filters[key] ? true : false}
+            onChange={v => set(key, v)}
+            yesLabel="כן"
+            noLabel="לא"
+            className="h-8 text-xs"
+          />
         </div>
       ))}
     </div>
