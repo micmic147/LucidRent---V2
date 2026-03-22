@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
   Plus, Building2, AlertTriangle, DollarSign, Star, Calendar,
-  ClipboardList, TrendingUp, Eye, HelpCircle, Settings, Bell, Trophy, Bookmark, CheckCircle2
+  ClipboardList, TrendingUp, Eye, HelpCircle, Settings, Bell, Trophy, Bookmark, CheckCircle2, ClipboardCheck
 } from "lucide-react";
 import { allStatuses, budgetBadgeClass as budgetBadgeClassFn, budgetLabel as budgetLabelFn } from "@/lib/constants";
 
@@ -60,6 +60,20 @@ const Dashboard = () => {
         .in("status", ["pending", "snoozed"])
         .order("due_date", { ascending: true })
         .limit(10);
+      return (data ?? []) as any[];
+    },
+    enabled: !!workspaceId,
+  });
+
+  const { data: signingItems } = useQuery({
+    queryKey: ["dashboard-signing", workspaceId],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("property_before_signing_items" as any)
+        .select("*, properties!inner(id, title, status, is_top_candidate)")
+        .eq("workspace_id", workspaceId!)
+        .eq("is_completed", false)
+        .eq("is_required", true);
       return (data ?? []) as any[];
     },
     enabled: !!workspaceId,
@@ -252,7 +266,42 @@ const Dashboard = () => {
         </div>
       )}
 
-      {/* Top Candidates */}
+      {/* Signing Readiness */}
+      {(() => {
+        const signingByProperty = new Map<string, { title: string; count: number }>();
+        (signingItems ?? []).forEach((item: any) => {
+          const pid = item.properties?.id;
+          if (!pid) return;
+          const existing = signingByProperty.get(pid);
+          if (existing) existing.count++;
+          else signingByProperty.set(pid, { title: item.properties?.title || "", count: 1 });
+        });
+        const entries = Array.from(signingByProperty.entries()).filter(([_, v]) => v.count > 0).slice(0, 4);
+        if (entries.length === 0) return null;
+        return (
+          <div className="space-y-2">
+            <h2 className="font-semibold text-sm text-muted-foreground flex items-center gap-1.5">
+              <ClipboardCheck className="w-4 h-4 text-warning" />חסרים פריטים לפני חתימה
+            </h2>
+            {entries.map(([pid, { title, count }]) => (
+              <div
+                key={pid}
+                className="flex items-center justify-between p-3 rounded-lg border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors"
+                onClick={() => navigate(`/properties/${pid}`)}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium truncate">{title}</p>
+                </div>
+                <Badge variant="outline" className="text-warning border-warning/30 text-xs shrink-0">
+                  {count} פריטים חסרים
+                </Badge>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
+
+
       {topByScore.length > 0 && (
         <div className="space-y-2">
           <h2 className="font-semibold text-sm text-muted-foreground flex items-center gap-1.5">

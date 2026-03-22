@@ -19,6 +19,7 @@ import PropertyDecisionTab from "@/components/property/PropertyDecisionTab";
 import PropertyMediaGallery from "@/components/property/PropertyMediaGallery";
 import PropertyTimelineTab from "@/components/property/PropertyTimelineTab";
 import PropertyFollowUpsTab from "@/components/property/PropertyFollowUpsTab";
+import PropertyBeforeSigningTab from "@/components/property/PropertyBeforeSigningTab";
 import PropertyCompletenessCard from "@/components/property/PropertyCompletenessCard";
 import CustomFieldsDisplay from "@/components/property/CustomFieldsDisplay";
 import { statusColors, budgetBadgeClass } from "@/lib/constants";
@@ -209,12 +210,13 @@ const PropertyDetail = () => {
 
       {/* Tabs */}
       <Tabs defaultValue="overview" dir="rtl">
-        <TabsList className="w-full grid grid-cols-5 lg:grid-cols-11">
+        <TabsList className="w-full grid grid-cols-6 lg:grid-cols-12">
           <TabsTrigger value="overview">סקירה</TabsTrigger>
           <TabsTrigger value="details">פרטים</TabsTrigger>
           <TabsTrigger value="financials">פיננסי</TabsTrigger>
           <TabsTrigger value="media">תמונות</TabsTrigger>
           <TabsTrigger value="visits">ביקורים</TabsTrigger>
+          <TabsTrigger value="signing">לפני חתימה</TabsTrigger>
           <TabsTrigger value="timeline" className="hidden lg:flex">ציר זמן</TabsTrigger>
           <TabsTrigger value="followups" className="hidden lg:flex">מעקבים</TabsTrigger>
           <TabsTrigger value="questions" className="hidden lg:flex">שאלות</TabsTrigger>
@@ -252,6 +254,9 @@ const PropertyDetail = () => {
         </TabsContent>
         <TabsContent value="visits">
           <PropertyVisitsTab propertyId={property.id} workspaceId={property.workspace_id} />
+        </TabsContent>
+        <TabsContent value="signing">
+          <PropertyBeforeSigningTab propertyId={property.id} workspaceId={property.workspace_id} />
         </TabsContent>
         <TabsContent value="timeline">
           <PropertyTimelineTab propertyId={property.id} workspaceId={property.workspace_id} />
