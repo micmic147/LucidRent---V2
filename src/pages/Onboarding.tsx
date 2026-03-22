@@ -129,6 +129,15 @@ const Onboarding = () => {
 
     setSaving(true);
     try {
+      // Save display name to profile
+      if (displayName.trim()) {
+        const { error: nameErr } = await supabase
+          .from("profiles")
+          .update({ display_name: displayName.trim() })
+          .eq("user_id", user!.id);
+        if (nameErr) console.error("Save name error:", nameErr);
+      }
+
       // Save city to workspace
       if (city.trim()) {
         const { error: cityErr } = await supabase
