@@ -1,7 +1,7 @@
 import {
   Building2, Search, Users, GitCompare, MapPin, AlertTriangle,
   Bell, ClipboardCheck, CheckCircle2, Lightbulb, RefreshCw,
-  HelpCircle, Rocket, ListChecks, MessageSquareQuestion, DollarSign,
+  HelpCircle, Rocket, ListChecks, MessageCircleQuestion, DollarSign,
   Star, Eye, Plus, Settings
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
