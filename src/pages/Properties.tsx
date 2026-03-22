@@ -96,18 +96,12 @@ const Properties = () => {
       {/* Filters */}
       <div className="space-y-2">
         <div className="relative">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-          <Input
-            placeholder="חיפוש לפי שם, כתובת, עיר..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pr-9 h-10"
-            aria-label="חיפוש נכסים"
-          />
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input placeholder="חיפוש לפי כתובת, עיר..." value={search} onChange={(e) => setSearch(e.target.value)} className="pr-9" />
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="flex gap-2">
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-full h-10 text-xs sm:text-sm"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
             <SelectContent>
               {statusOptions.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
@@ -115,7 +109,7 @@ const Properties = () => {
             </SelectContent>
           </Select>
           <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-            <SelectTrigger className="w-full h-10 text-xs sm:text-sm"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
             <SelectContent>
               {priorityFilters.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
@@ -123,7 +117,7 @@ const Properties = () => {
             </SelectContent>
           </Select>
           <Select value={sortBy} onValueChange={setSortBy}>
-            <SelectTrigger className="w-full h-10 text-xs sm:text-sm"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
             <SelectContent>
               {sortOptions.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
@@ -151,28 +145,10 @@ const Properties = () => {
       )}
 
       {!isLoading && filtered.length === 0 && (
-        <Card className="border-2 border-dashed border-primary/20 bg-primary/5">
-          <CardContent className="p-10 text-center space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto">
-              <Building2 className="w-7 h-7 text-primary/60" />
-            </div>
-            <div>
-              <p className="text-base font-semibold text-foreground">
-                {search || statusFilter !== "all" || priorityFilter !== "all"
-                  ? "לא נמצאו נכסים התואמים את הסינון"
-                  : "עדיין לא הוספתם נכסים"}
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">
-                {search || statusFilter !== "all" || priorityFilter !== "all"
-                  ? "נסו לשנות את הסינון או לנקות את החיפוש"
-                  : "הוסיפו את הדירות שאתם בודקים ותתחילו לנהל את החיפוש"}
-              </p>
-            </div>
-            {!search && statusFilter === "all" && priorityFilter === "all" && (
-              <Button onClick={() => navigate("/properties/new")} className="gap-2 mx-auto">
-                <Plus className="w-4 h-4" />הוסף נכס ראשון
-              </Button>
-            )}
+        <Card className="border-dashed">
+          <CardContent className="p-8 text-center">
+            <Building2 className="w-12 h-12 mx-auto text-muted-foreground/40 mb-3" />
+            <p className="text-muted-foreground">אין נכסים{statusFilter !== "all" ? " בסטטוס זה" : " עדיין"}</p>
           </CardContent>
         </Card>
       )}
@@ -186,11 +162,7 @@ const Properties = () => {
           return (
             <Card
               key={property.id}
-              role="button"
-              tabIndex={0}
-              aria-label={`פתח פרטי נכס: ${property.title}`}
-              onKeyDown={(e) => e.key === "Enter" && navigate(`/properties/${property.id}`)}
-              className="cursor-pointer hover:shadow-md transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="cursor-pointer hover:shadow-md transition-shadow"
               onClick={() => navigate(`/properties/${property.id}`)}
             >
               <CardContent className="p-4">

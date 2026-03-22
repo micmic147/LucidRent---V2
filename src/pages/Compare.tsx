@@ -5,8 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useState, Fragment, useRef } from "react";
-import { GitCompare, AlertTriangle, Star, TrendingDown, HelpCircle, CheckCircle2, Lightbulb, ChevronLeft } from "lucide-react";
+import { useState, Fragment } from "react";
+import { GitCompare, AlertTriangle, Star, TrendingDown, HelpCircle, CheckCircle2, Lightbulb } from "lucide-react";
 import { generateComparisonInsights } from "@/lib/scoring";
 
 type Property = Record<string, any>;
@@ -58,9 +58,6 @@ const Compare = () => {
     },
     enabled: !!workspaceId,
   });
-
-  const tableRef = useRef<HTMLDivElement>(null);
-  const maxReached = selectedIds.length >= 5;
 
   const toggleSelect = (id: string) => {
     setSelectedIds(prev =>
@@ -194,21 +191,19 @@ const Compare = () => {
       <h1 className="text-xl font-bold">השוואת דירות</h1>
 
       {selected.length === 0 && (
-        <Card className="border-2 border-dashed border-primary/20 bg-primary/5">
-          <CardContent className="p-10 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
-              <GitCompare className="w-8 h-8 text-primary/60" />
-            </div>
-            <p className="text-base font-semibold text-foreground">בחרו דירות להשוואה</p>
-            <p className="text-sm text-muted-foreground mt-1.5">סמנו 2–5 דירות מהרשימה למטה כדי להשוות ביניהן</p>
+        <Card className="border-dashed border-2">
+          <CardContent className="p-8 text-center">
+            <GitCompare className="w-12 h-12 mx-auto text-muted-foreground/30 mb-3" />
+            <p className="text-lg font-semibold text-foreground">בחרו דירות להשוואה</p>
+            <p className="text-sm text-muted-foreground mt-1">סמנו 2-5 דירות מהרשימה למטה כדי להשוות ביניהן</p>
           </CardContent>
         </Card>
       )}
 
       {selected.length === 1 && (
-        <Card className="border-dashed bg-muted/40">
+        <Card className="border-dashed">
           <CardContent className="p-4 text-center">
-            <p className="text-sm text-muted-foreground">בחרו לפחות דירה נוספת אחת להשוואה</p>
+            <p className="text-sm text-muted-foreground">בחרו לפחות דירה אחת נוספת להשוואה</p>
           </CardContent>
         </Card>
       )}
@@ -226,104 +221,90 @@ const Compare = () => {
       )}
 
       {selected.length >= 1 && (
-        <Card className="overflow-hidden">
-          <div className="relative">
-            {/* Scroll hint gradient — right edge (RTL: start of scroll) */}
-            <div className="pointer-events-none absolute top-0 left-0 h-full w-10 bg-gradient-to-r from-card to-transparent z-20" />
-            {/* Scroll hint gradient — left edge */}
-            <div className="pointer-events-none absolute top-0 right-0 h-full w-10 bg-gradient-to-l from-card to-transparent z-20" />
-            {/* Scroll icon hint on mobile */}
-            <div className="flex items-center gap-1 text-xs text-muted-foreground px-3 pt-3 pb-1 md:hidden">
-              <ChevronLeft className="w-3 h-3" />
-              <span>גललल אופקית לצפייה בכל הנתונים</span>
-            </div>
-            <div ref={tableRef} className="overflow-x-auto scrollbar-hide">
-              <table className="w-full text-sm border-collapse" style={{ minWidth: `${Math.max(340, 120 + selected.length * 140)}px` }}>
-                {groups.map(group => (
-                  <tbody key={group.groupLabel}>
-                    <tr>
-                      <td colSpan={selected.length + 1} className="pt-5 pb-1.5 px-3">
-                        <span className="text-[11px] font-bold text-primary uppercase tracking-widest">{group.groupLabel}</span>
-                      </td>
+        <div className="overflow-x-auto -mx-4 px-4">
+          <table className="w-full text-sm border-collapse min-w-[400px]">
+            {groups.map(group => (
+              <tbody key={group.groupLabel}>
+                <tr>
+                  <td colSpan={selected.length + 1} className="pt-4 pb-1 px-2">
+                    <span className="text-xs font-semibold text-primary uppercase tracking-wide">{group.groupLabel}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <th className="text-right p-2 bg-muted font-medium text-muted-foreground text-xs sticky right-0 z-10">קריטריון</th>
+                  {selected.map(p => (
+                    <th key={p.id} className="p-2 bg-muted font-medium text-center min-w-[110px] text-xs">
+                      <div className="truncate">{p.title}</div>
+                    </th>
+                  ))}
+                </tr>
+                {group.rows.map(row => {
+                  const { best, worst } = getBestWorst(row);
+                  return (
+                    <tr key={row.label} className="border-b border-border/50">
+                      <td className="p-2 text-muted-foreground text-xs sticky right-0 bg-background z-10">{row.label}</td>
+                      {selected.map((p, i) => {
+                        const val = row.get(p);
+                        const isBest = i === best && selected.length >= 2;
+                        const isWorst = i === worst && selected.length >= 2;
+                        return (
+                          <td key={p.id} className={`p-2 text-center text-xs font-medium ${
+                            isBest ? "bg-success/10 text-success" : isWorst ? "bg-destructive/10 text-destructive" : ""
+                          } ${row.label === "תקציב" ? budgetClass(val as string) : ""}`}>
+                            {formatValue(val, row.format)}
+                          </td>
+                        );
+                      })}
                     </tr>
-                    <tr className="bg-muted/60">
-                      <th className="text-right px-3 py-2.5 font-semibold text-muted-foreground text-xs sticky right-0 bg-muted/60 z-10 border-b border-border/50">קריטריון</th>
-                      {selected.map(p => (
-                        <th key={p.id} className="px-3 py-2.5 font-semibold text-center text-xs border-b border-border/50">
-                          <div className="truncate max-w-[130px] mx-auto" title={p.title}>{p.title}</div>
-                        </th>
-                      ))}
-                    </tr>
-                    {group.rows.map((row, rowIdx) => {
-                      const { best, worst } = getBestWorst(row);
-                      return (
-                        <tr key={row.label} className={`border-b border-border/40 ${rowIdx % 2 === 0 ? "bg-background" : "bg-muted/20"}`}>
-                          <td className={`px-3 py-2 text-muted-foreground text-xs sticky right-0 z-10 ${rowIdx % 2 === 0 ? "bg-background" : "bg-muted/20"}`}>{row.label}</td>
-                          {selected.map((p, i) => {
-                            const val = row.get(p);
-                            const isBest = i === best && selected.length >= 2;
-                            const isWorst = i === worst && selected.length >= 2;
-                            return (
-                              <td key={p.id} className={`px-3 py-2 text-center text-xs font-semibold transition-colors ${
-                                isBest  ? "bg-success/15 text-success" :
-                                isWorst ? "bg-destructive/10 text-destructive" : ""
-                              } ${row.label === "תקציב" ? budgetClass(val as string) : ""}`}>
-                                {formatValue(val, row.format)}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                ))}
+                  );
+                })}
+              </tbody>
+            ))}
 
-                {/* Personal Ratings */}
-                {uniqueRaterIds.length > 0 && selected.length >= 2 && (
-                  <tbody>
-                    <tr>
-                      <td colSpan={selected.length + 1} className="pt-5 pb-1.5 px-3">
-                        <span className="text-[11px] font-bold text-primary uppercase tracking-widest">דירוגים אישיים</span>
+            {/* Personal Ratings */}
+            {uniqueRaterIds.length > 0 && selected.length >= 2 && (
+              <tbody>
+                <tr>
+                  <td colSpan={selected.length + 1} className="pt-4 pb-1 px-2">
+                    <span className="text-xs font-semibold text-primary uppercase tracking-wide">דירוגים אישיים</span>
+                  </td>
+                </tr>
+                {uniqueRaterIds.map(userId => (
+                  <Fragment key={userId}>
+                    <tr className="border-b border-border/50">
+                      <td className="p-2 text-muted-foreground text-xs sticky right-0 bg-background z-10">
+                        תחושת בטן ({getUserName(userId)})
                       </td>
+                      {selected.map(p => {
+                        const r = (ratings ?? []).find(r => r.property_id === p.id && r.user_id === userId);
+                        return (
+                          <td key={p.id} className="p-2 text-center text-xs font-medium">
+                            {r?.gut_feeling_score ? `${r.gut_feeling_score}/5` : "—"}
+                          </td>
+                        );
+                      })}
                     </tr>
-                    {uniqueRaterIds.map((userId, idx) => (
-                      <Fragment key={userId}>
-                        <tr className={`border-b border-border/40 ${idx % 2 === 0 ? "bg-background" : "bg-muted/20"}`}>
-                          <td className={`px-3 py-2 text-muted-foreground text-xs sticky right-0 z-10 ${idx % 2 === 0 ? "bg-background" : "bg-muted/20"}`}>
-                            תחושת בטן ({getUserName(userId)})
+                    <tr className="border-b border-border/50">
+                      <td className="p-2 text-muted-foreground text-xs sticky right-0 bg-background z-10">
+                        חותם/ת היום? ({getUserName(userId)})
+                      </td>
+                      {selected.map(p => {
+                        const r = (ratings ?? []).find(r => r.property_id === p.id && r.user_id === userId);
+                        return (
+                          <td key={p.id} className={`p-2 text-center text-xs font-medium ${
+                            r?.would_sign_today === true ? "text-success" : r?.would_sign_today === false ? "text-destructive" : ""
+                          }`}>
+                            {boolHe(r?.would_sign_today ?? null)}
                           </td>
-                          {selected.map(p => {
-                            const r = (ratings ?? []).find(r => r.property_id === p.id && r.user_id === userId);
-                            return (
-                              <td key={p.id} className="px-3 py-2 text-center text-xs font-semibold">
-                                {r?.gut_feeling_score ? `${r.gut_feeling_score}/5` : "—"}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                        <tr className={`border-b border-border/40 ${(idx + 1) % 2 === 0 ? "bg-background" : "bg-muted/20"}`}>
-                          <td className={`px-3 py-2 text-muted-foreground text-xs sticky right-0 z-10 ${(idx + 1) % 2 === 0 ? "bg-background" : "bg-muted/20"}`}>
-                            חותם/ת היום? ({getUserName(userId)})
-                          </td>
-                          {selected.map(p => {
-                            const r = (ratings ?? []).find(r => r.property_id === p.id && r.user_id === userId);
-                            return (
-                              <td key={p.id} className={`px-3 py-2 text-center text-xs font-semibold ${
-                                r?.would_sign_today === true ? "text-success" : r?.would_sign_today === false ? "text-destructive" : ""
-                              }`}>
-                                {boolHe(r?.would_sign_today ?? null)}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      </Fragment>
-                    ))}
-                  </tbody>
-                )}
-              </table>
-            </div>
-          </div>
-        </Card>
+                        );
+                      })}
+                    </tr>
+                  </Fragment>
+                ))}
+              </tbody>
+            )}
+          </table>
+        </div>
       )}
 
       {/* Decision Support Summary */}
@@ -394,66 +375,31 @@ const Compare = () => {
 
       {/* Property Selector */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-foreground">בחרו דירות להשוואה</p>
-          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-            maxReached ? "bg-warning/15 text-warning" : "bg-muted text-muted-foreground"
-          }`}>
-            {selectedIds.length}/5 נבחרו
-          </span>
-        </div>
-        {maxReached && (
-          <p className="text-xs text-warning bg-warning/10 rounded-lg px-3 py-2">
-            הגעתם למקסימום (5 דירות). בטלו בחירה כדי לבחור אחרת.
-          </p>
-        )}
-        {(properties ?? []).map(p => {
-          const isSelected = selectedIds.includes(p.id);
-          const isDisabled = maxReached && !isSelected;
-          return (
-            <label
-              key={p.id}
-              htmlFor={`compare-${p.id}`}
-              className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all duration-150 ${
-                isSelected
-                  ? "border-primary/40 bg-primary/5 shadow-sm"
-                  : isDisabled
-                  ? "border-border bg-muted/30 opacity-50 cursor-not-allowed"
-                  : "border-border bg-card hover:border-primary/30 hover:bg-muted/30"
-              }`}
-            >
-              <Checkbox
-                id={`compare-${p.id}`}
-                checked={isSelected}
-                disabled={isDisabled}
-                onCheckedChange={() => !isDisabled && toggleSelect(p.id)}
-                aria-label={`בחר ${p.title} להשוואה`}
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">{p.title}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {[p.city, p.rooms ? `${p.rooms} חד׳` : null, p.monthly_rent ? `₪${Number(p.monthly_rent).toLocaleString()}` : null].filter(Boolean).join(" · ")}
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {(p.red_flag_count ?? 0) > 0 && (
-                  <Badge variant="outline" className="text-destructive border-destructive/30 text-xs gap-1">
-                    <AlertTriangle className="w-3 h-3" />
-                    {p.red_flag_count}
-                  </Badge>
-                )}
-                {p.within_budget_status === "מעל התקציב" && (
-                  <Badge variant="outline" className="text-warning border-warning/30 text-xs">מעל</Badge>
-                )}
-                {p.final_match_score != null && (
-                  <Badge variant="outline" className={`font-bold text-xs ${isSelected ? "border-primary/40 text-primary" : ""}`}>
-                    {Math.round(Number(p.final_match_score))}
-                  </Badge>
-                )}
-              </div>
-            </label>
-          );
-        })}
+        <p className="text-sm text-muted-foreground">בחרו דירות ({selectedIds.length}/5):</p>
+        {(properties ?? []).map(p => (
+          <div key={p.id} className="flex items-center gap-3 p-3 rounded-lg bg-card border border-border">
+            <Checkbox checked={selectedIds.includes(p.id)} onCheckedChange={() => toggleSelect(p.id)} />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium truncate">{p.title}</p>
+              <p className="text-xs text-muted-foreground">
+                {p.city} · {p.rooms ? `${p.rooms} חד׳` : ""} · {p.monthly_rent ? `₪${Number(p.monthly_rent).toLocaleString()}` : ""}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {(p.red_flag_count ?? 0) > 0 && (
+                <Badge variant="outline" className="text-destructive border-destructive/30 text-xs">
+                  <AlertTriangle className="w-3 h-3" />
+                </Badge>
+              )}
+              {p.within_budget_status === "מעל התקציב" && (
+                <Badge variant="outline" className="text-warning border-warning/30 text-xs">מעל</Badge>
+              )}
+              {p.final_match_score != null && (
+                <Badge variant="outline" className="font-bold">{Math.round(Number(p.final_match_score))}</Badge>
+              )}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

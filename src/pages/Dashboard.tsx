@@ -10,10 +10,19 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
   Plus, Building2, AlertTriangle, DollarSign, Star, Calendar,
-  ClipboardList, TrendingUp, Eye, HelpCircle, Settings, Bell, Trophy, Bookmark, CheckCircle2, ClipboardCheck
+  ClipboardList, TrendingUp, Eye, HelpCircle, Settings, Bell, Trophy, Bookmark, CheckCircle2, ClipboardCheck,
+  Share2, UserPlus
 } from "lucide-react";
 import { allStatuses, budgetBadgeClass as budgetBadgeClassFn, budgetLabel as budgetLabelFn } from "@/lib/constants";
+import { shareApp } from "@/lib/shareUtils";
+import { toast } from "sonner";
 
+
+  const handleShare = async () => {
+    const result = await shareApp();
+    if (result === "copied") toast.success("הקישור הועתק ללוח!");
+    else if (result === "failed") toast.error("לא הצלחנו לשתף. נסו להעתיק את הקישור ידנית.");
+  };
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -176,11 +185,13 @@ const Dashboard = () => {
     return <Badge variant="outline" className={`${budgetBadgeClassFn(status)} text-xs`}>{label}</Badge>;
   };
 
+  const displayName = profile?.display_name || user?.user_metadata?.display_name || "";
+
   if (total === 0) {
     return (
       <div className="space-y-6 animate-slide-up">
         <div>
-          <h1 className="text-2xl font-extrabold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
+          <h1 className="text-2xl font-extrabold text-foreground">שלום{displayName ? `, ${displayName}` : ""} 👋</h1>
           <p className="text-muted-foreground mt-1">בואו נמצא את הדירה המושלמת</p>
         </div>
         <Card className="border-dashed border-2 border-primary/20 bg-primary/[0.02]">
@@ -202,6 +213,22 @@ const Dashboard = () => {
             </div>
           </CardContent>
         </Card>
+        <Card className="border-border/50">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Share2 className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-medium">שתפו את LucidRent עם חברים</p>
+                <p className="text-xs text-muted-foreground">או הזמינו שותף/ה לחיפוש דרך ההגדרות</p>
+              </div>
+            </div>
+            <Button size="sm" variant="outline" onClick={handleShare} className="gap-1.5 shrink-0">
+              <Share2 className="w-4 h-4" />שיתוף
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -211,7 +238,7 @@ const Dashboard = () => {
       
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold text-foreground">שלום, {profile?.display_name || "משתמש"} 👋</h1>
+          <h1 className="text-2xl font-extrabold text-foreground">שלום{displayName ? `, ${displayName}` : ""} 👋</h1>
           <p className="text-muted-foreground text-sm mt-0.5">סטטוס החיפוש שלך</p>
         </div>
         <Button onClick={() => navigate("/properties/new")} size="sm" className="gap-1.5 h-9 shadow-card">
@@ -232,8 +259,8 @@ const Dashboard = () => {
           <Card key={label}>
             <CardContent className="p-3 text-center">
               <Icon className={`w-4 h-4 mx-auto mb-1 ${color}`} />
-              <p className="text-xl font-bold leading-none">{value}</p>
-              <p className="text-xs text-muted-foreground leading-tight mt-1">{label}</p>
+              <p className="text-xl font-bold">{value}</p>
+              <p className="text-[10px] text-muted-foreground leading-tight">{label}</p>
             </CardContent>
           </Card>
         ))}
@@ -250,10 +277,7 @@ const Dashboard = () => {
             return (
               <div
                 key={fu.id}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => e.key === "Enter" && navigate(`/properties/${fu.property_id}`)}
-                className={`flex items-center justify-between p-3 rounded-xl border bg-card cursor-pointer hover:bg-muted/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${overdue ? "border-destructive/40" : "border-border"}`}
+                className={`flex items-center justify-between p-3 rounded-lg border bg-card cursor-pointer hover:bg-muted/50 transition-colors ${overdue ? "border-destructive/40" : "border-border"}`}
                 onClick={() => navigate(`/properties/${fu.property_id}`)}
               >
                 <div className="min-w-0 flex-1">
@@ -293,10 +317,7 @@ const Dashboard = () => {
             {entries.map(([pid, { title, count }]) => (
               <div
                 key={pid}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => e.key === "Enter" && navigate(`/properties/${pid}`)}
-                className="flex items-center justify-between p-3 rounded-xl border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex items-center justify-between p-3 rounded-lg border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors"
                 onClick={() => navigate(`/properties/${pid}`)}
               >
                 <div className="min-w-0 flex-1">
@@ -349,10 +370,7 @@ const Dashboard = () => {
           {favorites.slice(0, 3).map(p => (
             <div
               key={p.id}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => e.key === "Enter" && navigate(`/properties/${p.id}`)}
-              className="flex items-center justify-between p-3 rounded-xl border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex items-center justify-between p-3 rounded-lg border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors"
               onClick={() => navigate(`/properties/${p.id}`)}
             >
               <div className="min-w-0 flex-1">
@@ -374,10 +392,7 @@ const Dashboard = () => {
           {needsAttention.map(p => (
             <div
               key={p.id}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => e.key === "Enter" && navigate(`/properties/${p.id}`)}
-              className="flex items-center justify-between p-3 rounded-xl border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex items-center justify-between p-3 rounded-lg border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors"
               onClick={() => navigate(`/properties/${p.id}`)}
             >
               <div className="min-w-0 flex-1">
@@ -423,13 +438,13 @@ const Dashboard = () => {
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid grid-cols-2 gap-3 text-center">
-            <div className="p-3 rounded-xl bg-muted">
-              <p className="text-lg font-bold leading-none">{avgScore > 0 ? Math.round(avgScore) : "—"}</p>
-              <p className="text-xs text-muted-foreground mt-1">ציון ממוצע</p>
+            <div className="p-2 rounded-lg bg-muted">
+              <p className="text-lg font-bold">{avgScore > 0 ? Math.round(avgScore) : "—"}</p>
+              <p className="text-[10px] text-muted-foreground">ציון ממוצע</p>
             </div>
-            <div className="p-3 rounded-xl bg-muted">
-              <p className="text-lg font-bold leading-none">{avgCost > 0 ? `₪${Math.round(avgCost).toLocaleString()}` : "—"}</p>
-              <p className="text-xs text-muted-foreground mt-1">עלות ממוצעת</p>
+            <div className="p-2 rounded-lg bg-muted">
+              <p className="text-lg font-bold">{avgCost > 0 ? `₪${Math.round(avgCost).toLocaleString()}` : "—"}</p>
+              <p className="text-[10px] text-muted-foreground">עלות ממוצעת</p>
             </div>
           </div>
           <div className="space-y-1.5">

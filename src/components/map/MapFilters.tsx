@@ -20,12 +20,11 @@ const MapFilters = ({ filters, onChange }: Props) => {
   const set = (key: keyof MapFilterState, val: any) => onChange({ ...filters, [key]: val });
 
   return (
-    <div className="bg-card border border-border rounded-xl p-3 space-y-3" dir="rtl">
-      {/* Status filter — full width */}
-      <div className="space-y-1">
-        <Label className="text-xs font-medium text-muted-foreground">סטטוס</Label>
+    <div className="flex flex-wrap items-end gap-3 p-3 bg-card border border-border rounded-lg" dir="rtl">
+      <div className="space-y-1 min-w-[140px]">
+        <Label className="text-xs">סטטוס</Label>
         <Select value={filters.status} onValueChange={v => set("status", v)}>
-          <SelectTrigger className="h-10 text-sm w-full"><SelectValue placeholder="הכל" /></SelectTrigger>
+          <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="הכל" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">הכל</SelectItem>
             {allStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
@@ -33,25 +32,23 @@ const MapFilters = ({ filters, onChange }: Props) => {
         </Select>
       </div>
 
-      {/* Boolean filters — 2 per row on mobile, 4 on larger */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {[
-          { key: "onlyBudget" as const, label: "במסגרת תקציב" },
-          { key: "onlyMamad" as const, label: 'עם ממ"ד' },
-          { key: "onlyLeading" as const, label: "מועמדים" },
-          { key: "noRedFlags" as const, label: "ללא דגלים" },
-        ].map(({ key, label }) => (
-          <div key={key} className="space-y-1">
-            <Label className="text-xs font-medium text-muted-foreground">{label}</Label>
-            <YesNoSelector
-              value={filters[key] ? true : false}
-              onChange={v => set(key, v)}
-              yesLabel="כן"
-              noLabel="לא"
-            />
-          </div>
-        ))}
-      </div>
+      {[
+        { key: "onlyBudget" as const, label: "במסגרת התקציב" },
+        { key: "onlyMamad" as const, label: 'עם ממ"ד' },
+        { key: "onlyLeading" as const, label: "מועמדים מובילים" },
+        { key: "noRedFlags" as const, label: "בלי דגל אדום קריטי" },
+      ].map(({ key, label }) => (
+        <div key={key} className="space-y-1">
+          <Label className="text-xs whitespace-nowrap">{label}</Label>
+          <YesNoSelector
+            value={filters[key] ? true : false}
+            onChange={v => set(key, v)}
+            yesLabel="כן"
+            noLabel="לא"
+            className="h-8 text-xs"
+          />
+        </div>
+      ))}
     </div>
   );
 };

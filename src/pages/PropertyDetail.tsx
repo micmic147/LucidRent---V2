@@ -6,7 +6,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowRight, MapPin, CalendarPlus, Edit, AlertTriangle, BarChart3, Star, Bookmark, Trophy } from "lucide-react";
 import WhatsAppTemplateMenu from "@/components/property/WhatsAppTemplateMenu";
@@ -111,37 +110,7 @@ const PropertyDetail = () => {
     queryClient.invalidateQueries({ queryKey: ["property-timeline", id] });
   };
 
-  if (isLoading) return (
-    <div className="space-y-4 pb-6">
-      <Skeleton className="h-5 w-28" />
-      <Card>
-        <CardContent className="p-4 space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="space-y-2 flex-1 min-w-0">
-              <Skeleton className="h-6 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
-              <Skeleton className="h-5 w-1/3" />
-            </div>
-            <div className="space-y-1.5 shrink-0">
-              <Skeleton className="h-6 w-20" />
-              <Skeleton className="h-6 w-16" />
-            </div>
-          </div>
-          <div className="flex gap-1.5">
-            <Skeleton className="h-10 w-10 rounded-md" />
-            <Skeleton className="h-10 w-10 rounded-md" />
-            <Skeleton className="h-10 w-10 rounded-md" />
-          </div>
-          <div className="flex gap-2">
-            <Skeleton className="h-9 w-20" />
-            <Skeleton className="h-9 w-28" />
-          </div>
-        </CardContent>
-      </Card>
-      <Skeleton className="h-10 w-full rounded-lg" />
-      <Card><CardContent className="p-4"><Skeleton className="h-40 w-full" /></CardContent></Card>
-    </div>
-  );
+  if (isLoading) return <p className="text-center py-8 text-muted-foreground">טוען...</p>;
   if (!property) return <p className="text-center py-8 text-muted-foreground">הנכס לא נמצא</p>;
 
   const statusClass = statusColors[property.status] ?? statusColors["חדש"];
@@ -164,7 +133,7 @@ const PropertyDetail = () => {
         <CardContent className="p-4">
           <div className="flex items-start justify-between gap-2">
             <div className="space-y-1 min-w-0">
-              <h1 className="text-xl font-bold text-foreground truncate leading-tight">{property.title}</h1>
+              <h1 className="text-lg font-bold text-foreground truncate">{property.title}</h1>
               {property.address && (
                 <p className="text-sm text-muted-foreground flex items-center gap-1">
                   <MapPin className="w-3 h-3 shrink-0" />
@@ -193,34 +162,31 @@ const PropertyDetail = () => {
             </div>
           </div>
 
-          {/* Priority toggles — minimum 44px touch target */}
-          <div className="flex items-center gap-1 mt-3">
+          {/* Priority toggles */}
+          <div className="flex items-center gap-1.5 mt-3">
             <Button
               size="icon" variant="ghost"
-              className={`h-11 w-11 rounded-lg transition-all duration-150 ${isFav ? "text-yellow-500 bg-yellow-50 hover:bg-yellow-100" : "text-muted-foreground hover:text-yellow-500"}`}
+              className={`h-8 w-8 ${isFav ? "text-yellow-500" : "text-muted-foreground"}`}
               onClick={() => togglePriority("is_favorite")}
               title="מועדפת"
-              aria-label="סמן כמועדפת"
             >
-              <Star className="w-5 h-5" fill={isFav ? "currentColor" : "none"} />
+              <Star className="w-4 h-4" fill={isFav ? "currentColor" : "none"} />
             </Button>
             <Button
               size="icon" variant="ghost"
-              className={`h-11 w-11 rounded-lg transition-all duration-150 ${isShort ? "text-blue-500 bg-blue-50 hover:bg-blue-100" : "text-muted-foreground hover:text-blue-500"}`}
+              className={`h-8 w-8 ${isShort ? "text-blue-500" : "text-muted-foreground"}`}
               onClick={() => togglePriority("is_shortlisted")}
               title="ברשימת מועמדים"
-              aria-label="הוסף לרשימת מועמדים"
             >
-              <Bookmark className="w-5 h-5" fill={isShort ? "currentColor" : "none"} />
+              <Bookmark className="w-4 h-4" fill={isShort ? "currentColor" : "none"} />
             </Button>
             <Button
               size="icon" variant="ghost"
-              className={`h-11 w-11 rounded-lg transition-all duration-150 ${isTop ? "text-amber-600 bg-amber-50 hover:bg-amber-100" : "text-muted-foreground hover:text-amber-600"}`}
+              className={`h-8 w-8 ${isTop ? "text-amber-600" : "text-muted-foreground"}`}
               onClick={() => togglePriority("is_top_candidate")}
               title="מועמדת מובילה"
-              aria-label="סמן כמועמדת מובילה"
             >
-              <Trophy className="w-5 h-5" fill={isTop ? "currentColor" : "none"} />
+              <Trophy className="w-4 h-4" fill={isTop ? "currentColor" : "none"} />
             </Button>
           </div>
 
@@ -269,26 +235,31 @@ const PropertyDetail = () => {
 
       {/* Tabs */}
       <Tabs defaultValue="overview" dir="rtl">
-        {/* Single scrollable tab bar — works on any screen size */}
-        <div className="relative">
-          <TabsList className="w-full flex justify-start overflow-x-auto scrollbar-hide h-auto p-1 gap-0.5 bg-muted rounded-xl">
-            <TabsTrigger value="overview"   className="shrink-0 text-xs sm:text-sm px-3 py-2 rounded-lg">סקירה</TabsTrigger>
-            <TabsTrigger value="details"    className="shrink-0 text-xs sm:text-sm px-3 py-2 rounded-lg">פרטים</TabsTrigger>
-            <TabsTrigger value="financials" className="shrink-0 text-xs sm:text-sm px-3 py-2 rounded-lg">פיננסי</TabsTrigger>
-            <TabsTrigger value="media"      className="shrink-0 text-xs sm:text-sm px-3 py-2 rounded-lg">תמונות</TabsTrigger>
-            <TabsTrigger value="visits"     className="shrink-0 text-xs sm:text-sm px-3 py-2 rounded-lg">ביקורים</TabsTrigger>
-            <TabsTrigger value="signing"    className="shrink-0 text-xs sm:text-sm px-3 py-2 rounded-lg">לפני חתימה</TabsTrigger>
-            <TabsTrigger value="timeline"   className="shrink-0 text-xs sm:text-sm px-3 py-2 rounded-lg">ציר זמן</TabsTrigger>
-            <TabsTrigger value="followups"  className="shrink-0 text-xs sm:text-sm px-3 py-2 rounded-lg">מעקבים</TabsTrigger>
-            <TabsTrigger value="questions"  className="shrink-0 text-xs sm:text-sm px-3 py-2 rounded-lg">שאלות</TabsTrigger>
-            <TabsTrigger value="flags"      className="shrink-0 text-xs sm:text-sm px-3 py-2 rounded-lg">דגלים</TabsTrigger>
-            <TabsTrigger value="ratings"    className="shrink-0 text-xs sm:text-sm px-3 py-2 rounded-lg">דירוג</TabsTrigger>
-            <TabsTrigger value="decision"   className="shrink-0 text-xs sm:text-sm px-3 py-2 rounded-lg">החלטה</TabsTrigger>
-          </TabsList>
-          {/* Gradient fade on left edge to hint scrollability */}
-          <div className="pointer-events-none absolute top-0 left-0 h-full w-8 bg-gradient-to-r from-muted to-transparent rounded-xl" />
-        </div>
-        <TabsContent value="overview" className="tab-content-enter">
+        <TabsList className="w-full grid grid-cols-6 lg:grid-cols-12">
+          <TabsTrigger value="overview">סקירה</TabsTrigger>
+          <TabsTrigger value="details">פרטים</TabsTrigger>
+          <TabsTrigger value="financials">פיננסי</TabsTrigger>
+          <TabsTrigger value="media">תמונות</TabsTrigger>
+          <TabsTrigger value="visits">ביקורים</TabsTrigger>
+          <TabsTrigger value="signing">לפני חתימה</TabsTrigger>
+          <TabsTrigger value="timeline" className="hidden lg:flex">ציר זמן</TabsTrigger>
+          <TabsTrigger value="followups" className="hidden lg:flex">מעקבים</TabsTrigger>
+          <TabsTrigger value="questions" className="hidden lg:flex">שאלות</TabsTrigger>
+          <TabsTrigger value="flags" className="hidden lg:flex">דגלים</TabsTrigger>
+          <TabsTrigger value="ratings" className="hidden lg:flex">דירוג</TabsTrigger>
+          <TabsTrigger value="decision" className="hidden lg:flex">החלטה</TabsTrigger>
+        </TabsList>
+        <TabsList className="w-full grid grid-cols-3 mt-1 lg:hidden">
+          <TabsTrigger value="timeline">ציר זמן</TabsTrigger>
+          <TabsTrigger value="followups">מעקבים</TabsTrigger>
+          <TabsTrigger value="questions">שאלות</TabsTrigger>
+        </TabsList>
+        <TabsList className="w-full grid grid-cols-3 mt-1 lg:hidden">
+          <TabsTrigger value="flags">דגלים</TabsTrigger>
+          <TabsTrigger value="ratings">דירוג</TabsTrigger>
+          <TabsTrigger value="decision">החלטה</TabsTrigger>
+        </TabsList>
+        <TabsContent value="overview">
           <div className="space-y-4">
             <PropertyCompletenessCard
               completeness={computeDetailedCompleteness(property, visitCount ?? 0, questionStats?.answered ?? 0, questionStats?.total ?? 0)}
@@ -296,38 +267,38 @@ const PropertyDetail = () => {
             <PropertyOverviewTab property={property} workspaceId={property.workspace_id} />
           </div>
         </TabsContent>
-        <TabsContent value="details" className="tab-content-enter">
+        <TabsContent value="details">
           <PropertyBasicDetailsTab property={property} />
           <CustomFieldsDisplay propertyId={property.id} />
         </TabsContent>
-        <TabsContent value="financials" className="tab-content-enter">
+        <TabsContent value="financials">
           <PropertyFinancialsTab property={property} />
         </TabsContent>
-        <TabsContent value="media" className="tab-content-enter">
+        <TabsContent value="media">
           <PropertyMediaGallery propertyId={property.id} workspaceId={property.workspace_id} />
         </TabsContent>
-        <TabsContent value="visits" className="tab-content-enter">
+        <TabsContent value="visits">
           <PropertyVisitsTab propertyId={property.id} workspaceId={property.workspace_id} />
         </TabsContent>
-        <TabsContent value="signing" className="tab-content-enter">
+        <TabsContent value="signing">
           <PropertyBeforeSigningTab propertyId={property.id} workspaceId={property.workspace_id} />
         </TabsContent>
-        <TabsContent value="timeline" className="tab-content-enter">
+        <TabsContent value="timeline">
           <PropertyTimelineTab propertyId={property.id} workspaceId={property.workspace_id} />
         </TabsContent>
-        <TabsContent value="followups" className="tab-content-enter">
+        <TabsContent value="followups">
           <PropertyFollowUpsTab propertyId={property.id} workspaceId={property.workspace_id} />
         </TabsContent>
-        <TabsContent value="questions" className="tab-content-enter">
+        <TabsContent value="questions">
           <PropertyQuestionsTab propertyId={property.id} workspaceId={property.workspace_id} />
         </TabsContent>
-        <TabsContent value="flags" className="tab-content-enter">
+        <TabsContent value="flags">
           <PropertyRedFlagsTab propertyId={property.id} workspaceId={property.workspace_id} />
         </TabsContent>
-        <TabsContent value="ratings" className="tab-content-enter">
+        <TabsContent value="ratings">
           <PropertyRatingsTab propertyId={property.id} workspaceId={property.workspace_id} />
         </TabsContent>
-        <TabsContent value="decision" className="tab-content-enter">
+        <TabsContent value="decision">
           <PropertyDecisionTab property={property} workspaceId={property.workspace_id} />
         </TabsContent>
       </Tabs>

@@ -21,6 +21,7 @@ import Profile from "@/pages/Profile";
 import VisitForm from "@/pages/VisitForm";
 import SearchMap from "@/pages/SearchMap";
 import Help from "@/pages/Help";
+import ResetPassword from "@/pages/ResetPassword";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -48,6 +49,7 @@ const App = () => (
           <Routes>
             <Route path="/welcome" element={<PublicRoute><Welcome /></PublicRoute>} />
             <Route path="/auth" element={<PublicRoute><Auth /></PublicRoute>} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
             <Route element={<ProtectedRoute><OnboardingGate><AppLayout /></OnboardingGate></ProtectedRoute>}>
               <Route path="/" element={<Dashboard />} />
