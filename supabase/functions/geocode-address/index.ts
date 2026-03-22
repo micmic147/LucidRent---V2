@@ -45,6 +45,20 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Verify caller has access to this property via RLS
+    const { data: prop, error: propError } = await callerClient
+      .from("properties")
+      .select("id, workspace_id")
+      .eq("id", propertyId)
+      .single();
+
+    if (propError || !prop) {
+      return new Response(JSON.stringify({ error: "Property not found or access denied" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const apiKey = Deno.env.get("GOOGLE_MAPS_API_KEY");
     if (!apiKey) {
       return new Response(JSON.stringify({ error: "Google Maps API key not configured" }), {
@@ -59,7 +73,6 @@ Deno.serve(async (req) => {
     const geoRes = await fetch(url);
     const geoData = await geoRes.json();
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceKey);
 
