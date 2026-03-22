@@ -82,13 +82,28 @@ Deno.serve(async (req) => {
       (u) => u.email?.toLowerCase() === normalizedEmail
     );
 
+    let targetUserId: string;
+    let inviteMessage: string;
+
     if (!targetUser) {
-      return new Response(
-        JSON.stringify({
-          error: "המשתמש/ת עם האימייל הזה לא נמצא/ה במערכת. השותף/ה צריך/ה להירשם קודם ל־LucidRent ואז תוכלו להזמין אותו/ה.",
-        }),
-        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      // User not registered — send invitation email via Supabase Auth
+      const { data: inviteData, error: inviteErr } = await adminClient.auth.admin.inviteUserByEmail(normalizedEmail, {
+        data: { invited_to_workspace: workspace_id },
+      });
+
+      if (inviteErr || !inviteData?.user) {
+        console.error("Invite error:", inviteErr);
+        return new Response(
+          JSON.stringify({ error: "שגיאה בשליחת ההזמנה. נסו שוב." }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      targetUserId = inviteData.user.id;
+      inviteMessage = "נשלח אימייל הזמנה לשותף/ה! לאחר שיאשרו, הם יצטרפו אוטומטית למרחב החיפוש שלכם.";
+    } else {
+      targetUserId = targetUser.id;
+      inviteMessage = "השותף/ה הוזמן/ה בהצלחה!";
     }
 
     if (targetUser.id === callerUserId) {
