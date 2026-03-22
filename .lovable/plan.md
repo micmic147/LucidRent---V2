@@ -1,34 +1,30 @@
 
 
-# Fix: Add Missing Rooms Field to AddProperty Form
+# Fix Onboarding "Workspace Not Found" Error
 
-## Problem
-The "מספר חדרים" (rooms) input is missing from the AddProperty form UI. The state variable, validation, and DB insert all reference `rooms`, but no input field exists in the template — so users can never set it, and validation always blocks submission.
+## Root Cause
+The `handleStep2Save` function in `Onboarding.tsx` queries the user's profile for `workspace_id`. If the query returns null (due to a timing issue, RLS edge case, or the profile not being fully set up yet), it shows "שגיאה — לא נמצא מרחב חיפוש" and blocks progress.
 
-## Fix
+The code also doesn't log the actual error from the Supabase query, making debugging harder.
 
-### Modify: `src/pages/AddProperty.tsx`
+## Fix: `src/pages/Onboarding.tsx`
 
-Add a rooms field between the address module and the rent field. Use a `Select` dropdown (matching the existing pattern) with options 1–7+.
+1. **Load workspace_id once on mount** (alongside the `onboarding_step` check) and store it in state. This avoids a second query during save and lets us show a clear state if workspace is missing.
 
-Insert a new section after line 204 (closing `</div>` of address module) and before line 206 (Cost section):
+2. **Add retry logic**: If workspace_id is null on mount, retry up to 3 times with 1s delay (handles trigger timing race condition).
 
-```tsx
-{/* Rooms */}
-<div className="space-y-1.5">
-  <Label className="text-sm">מספר חדרים *</Label>
-  <Select value={rooms} onValueChange={setRooms}>
-    <SelectTrigger className="h-12"><SelectValue placeholder="בחרו מספר חדרים" /></SelectTrigger>
-    <SelectContent>
-      {[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7].map(n => (
-        <SelectItem key={n} value={String(n)}>{n}</SelectItem>
-      ))}
-    </SelectContent>
-  </Select>
-</div>
-```
+3. **Add error logging**: Log the actual Supabase error when the profile query fails.
 
-This uses the same `Select` component already imported. Half-room values (1.5, 2.5, etc.) are standard in Israeli real estate listings.
+4. **Move city/budget save to step 1 → step 2 transition** so that if step 2 save fails, step 1 data is already persisted. Currently `handleStep1Next` saves nothing — if the user completes step 1 and the step 2 save fails, city/budget data is lost.
 
-No other files need changes — validation, state, and DB insert already handle `rooms` correctly.
+5. **Split saves**: `handleStep1Next` saves city + budgets to workspace/workspace_preferences. `handleStep2Save` saves only requirements. This makes each step independently robust.
+
+Specific changes:
+- In the `useEffect` load function: also fetch and store `workspace_id` in state, with retry
+- `handleStep1Next` → becomes async, saves city + budgets before advancing
+- `handleStep2Save` → only saves mamad/parking/elevator/bedrooms/notes
+- Better error messages with console.error for debugging
+
+## AddProperty Check
+AddProperty.tsx looks correct — rooms field is present, validation logic works, workspace comes from context. No changes needed there.
 
