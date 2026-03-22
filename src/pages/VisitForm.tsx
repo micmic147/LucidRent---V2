@@ -125,7 +125,7 @@ const VisitForm = () => {
     <div className="space-y-2 py-3 border-b border-border last:border-0">
       <div className="flex items-center justify-between min-h-[44px]">
         <Label className="text-sm font-medium">{label}</Label>
-        <Switch checked={checked} onCheckedChange={onCheck} />
+        <YesNoSelector value={checked} onChange={onCheck} yesLabel="בדקתי" noLabel="לא" className="w-[120px]" />
       </div>
       {checked && children && <div className="pr-1">{children}</div>}
     </div>
