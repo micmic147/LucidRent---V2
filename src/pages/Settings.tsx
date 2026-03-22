@@ -148,6 +148,12 @@ const Settings = () => {
       return;
     }
 
+    // Self-invite check
+    if (trimmed.toLowerCase() === user.email?.toLowerCase()) {
+      toast.error("לא ניתן להזמין את עצמכם");
+      return;
+    }
+
     setInviting(true);
     try {
       const { data, error } = await supabase.functions.invoke("invite-partner", {
@@ -155,7 +161,6 @@ const Settings = () => {
       });
 
       if (error) {
-        // supabase.functions.invoke puts non-2xx response body in error.context
         let msg = "שגיאה בשליחת ההזמנה";
         try {
           const body = await (error as any).context?.json();
@@ -173,6 +178,28 @@ const Settings = () => {
       toast.error("שגיאה בשליחת ההזמנה");
     }
     setInviting(false);
+  };
+
+  const handleCancelInvite = async (memberId: string) => {
+    const { error } = await supabase
+      .from("workspace_members")
+      .delete()
+      .eq("id", memberId);
+    if (error) {
+      toast.error("שגיאה בביטול ההזמנה");
+    } else {
+      toast.success("ההזמנה בוטלה");
+      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+    }
+  };
+
+  const handleCopyInviteLink = () => {
+    const link = `${window.location.origin}/auth?mode=signup`;
+    navigator.clipboard.writeText(link).then(() => {
+      toast.success("הקישור הועתק! שלחו אותו לשותף/ה");
+    }).catch(() => {
+      toast.error("לא הצלחנו להעתיק את הקישור");
+    });
   };
 
   if (isLoading) return <p className="text-center text-muted-foreground py-8">טוען...</p>;
