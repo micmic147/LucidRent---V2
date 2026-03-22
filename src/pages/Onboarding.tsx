@@ -26,7 +26,8 @@ const Onboarding = () => {
   const [loading, setLoading] = useState(true);
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
 
-  // Step 1 fields
+  // Step 0 fields
+  const [displayName, setDisplayName] = useState("");
   const [city, setCity] = useState("");
   const [minBudget, setMinBudget] = useState<number | null>(null);
   const [maxBudget, setMaxBudget] = useState<number | null>(null);
