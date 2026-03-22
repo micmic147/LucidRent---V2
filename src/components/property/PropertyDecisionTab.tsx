@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, CheckCircle2, XCircle, TrendingUp, HelpCircle } from "lucide-react";
-import { getStrengths, getWeaknesses, getHardConstraintFailures } from "@/lib/scoring";
+import { getStrengths, getWeaknesses, getHardConstraintFailures, computeDetailedCompleteness } from "@/lib/scoring";
+import PropertyCompletenessCard from "@/components/property/PropertyCompletenessCard";
 
 interface Props {
   property: any;
