@@ -184,14 +184,26 @@ const PropertyBeforeSigningTab = ({ propertyId, workspaceId }: Props) => {
                     )}
                   </div>
 
-                  {/* Notes toggle */}
-                  <button
-                    onClick={() => setExpandedNotes(expandedNotes === item.id ? null : item.id)}
-                    className="text-xs text-muted-foreground hover:text-foreground mt-0.5 flex items-center gap-0.5"
-                  >
-                    {expandedNotes === item.id ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                    {item.notes ? "הערה" : "הוסף הערה"}
-                  </button>
+                  {/* Actions row */}
+                  <div className="flex items-center gap-1 mt-0.5">
+                    <button
+                      onClick={() => setExpandedNotes(expandedNotes === item.id ? null : item.id)}
+                      className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-0.5"
+                    >
+                      {expandedNotes === item.id ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                      {item.notes ? "הערה" : "הוסף הערה"}
+                    </button>
+                    {!item.is_completed && (
+                      <button
+                        onClick={() => createReminder(item)}
+                        className="text-xs text-muted-foreground hover:text-primary flex items-center gap-0.5 mr-2"
+                        title="צור תזכורת"
+                      >
+                        <Bell className="w-3 h-3" />
+                        תזכורת
+                      </button>
+                    )}
+                  </div>
 
                   {expandedNotes === item.id && (
                     <Input

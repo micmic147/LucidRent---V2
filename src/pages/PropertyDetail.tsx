@@ -213,7 +213,7 @@ const PropertyDetail = () => {
             )}
           </div>
 
-          <div className="flex gap-2 mt-3">
+          <div className="flex gap-2 mt-3 items-center">
             <Button size="sm" variant="outline" onClick={() => navigate(`/properties/${id}/edit`)} className="gap-1">
               <Edit className="w-4 h-4" />
               ערוך
@@ -222,6 +222,13 @@ const PropertyDetail = () => {
               <CalendarPlus className="w-4 h-4" />
               הוסף ביקור
             </Button>
+            {primaryContact?.phone && (
+              <WhatsAppTemplateMenu
+                phone={primaryContact.phone}
+                contactName={primaryContact.name}
+                propertyAddress={property.address ? `${property.address}${property.city ? `, ${property.city}` : ""}` : undefined}
+              />
+            )}
           </div>
         </CardContent>
       </Card>
