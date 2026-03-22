@@ -141,10 +141,24 @@ const Settings = () => {
   const handleInvite = async () => {
     if (!inviteEmail.trim() || !workspaceId || !user) return;
     setInviting(true);
-    // MVP: Real invite requires edge function + email service.
-    // For now, show informational message.
-    toast.info("מערכת ההזמנות בפיתוח — שתפו את כתובת האימייל שלכם כדי שהשותף/ה ייכנסו לאותו חשבון");
-    setInviteEmail("");
+    try {
+      const { data, error } = await supabase.functions.invoke("invite-partner", {
+        body: { email: inviteEmail.trim(), workspace_id: workspaceId },
+      });
+
+      if (error) {
+        const msg = data?.error || "שגיאה בשליחת ההזמנה";
+        toast.error(msg);
+      } else if (data?.error) {
+        toast.error(data.error);
+      } else {
+        toast.success(data?.message || "השותף/ה הוזמן/ה בהצלחה!");
+        setInviteEmail("");
+        queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+      }
+    } catch (e) {
+      toast.error("שגיאה בשליחת ההזמנה");
+    }
     setInviting(false);
   };
 
