@@ -12,6 +12,7 @@ const navItems = [
   { path: "/contacts", label: "אנשי קשר", icon: Users },
   { path: "/map", label: "מפה", icon: MapPin },
   { path: "/compare", label: "השוואה", icon: GitCompare },
+  { path: "/help", label: "עזרה", icon: HelpCircle },
   { path: "/settings", label: "הגדרות", icon: Settings },
 ];
 

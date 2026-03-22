@@ -13,6 +13,7 @@ import {
   ClipboardList, TrendingUp, Eye, HelpCircle, Settings, Bell, Trophy, Bookmark, CheckCircle2, ClipboardCheck
 } from "lucide-react";
 import { allStatuses, budgetBadgeClass as budgetBadgeClassFn, budgetLabel as budgetLabelFn } from "@/lib/constants";
+import OnboardingModal from "@/components/OnboardingModal";
 
 const Dashboard = () => {
   const { user } = useAuth();

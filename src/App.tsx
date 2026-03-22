@@ -58,6 +58,7 @@ const App = () => (
               <Route path="/compare" element={<Compare />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/settings/fields" element={<FieldSettings />} />
+              <Route path="/help" element={<Help />} />
               <Route path="/profile" element={<Profile />} />
             </Route>
             <Route path="*" element={<NotFound />} />
