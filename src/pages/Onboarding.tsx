@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -11,10 +11,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import YesNoSelector from "@/components/ui/yes-no-selector";
 import { toast } from "sonner";
 import {
-  MapPin, DollarSign, Shield, ArrowLeft, ArrowRight, Building2, Plus, LayoutDashboard,
-  Rocket, CheckCircle2, Search, BarChart3, AlertTriangle, ListChecks
+  MapPin, DollarSign, Shield, ArrowLeft, ArrowRight, Plus, LayoutDashboard,
+  Rocket, BarChart3, AlertTriangle, ListChecks
 } from "lucide-react";
 import logo from "@/assets/logo-2.png";
+
+const delay = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 const Onboarding = () => {
   const { user } = useAuth();
@@ -22,6 +24,7 @@ const Onboarding = () => {
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
 
   // Step 1 fields
   const [city, setCity] = useState("");
@@ -35,79 +38,168 @@ const Onboarding = () => {
   const [minBedrooms, setMinBedrooms] = useState<string>("");
   const [extraNotes, setExtraNotes] = useState("");
 
-  // Load current onboarding step to resume
+  const fetchWorkspaceId = useCallback(async (): Promise<string | null> => {
+    if (!user) return null;
+
+    // Try profile first
+    const { data: profile, error: profileErr } = await supabase
+      .from("profiles")
+      .select("workspace_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (profileErr) console.error("Profile fetch error:", profileErr);
+    if (profile?.workspace_id) return profile.workspace_id;
+
+    // Fallback: call ensure_current_user_workspace RPC
+    const { data: rpcData, error: rpcErr } = await supabase.rpc(
+      "ensure_current_user_workspace" as any
+    );
+    if (rpcErr) console.error("RPC ensure workspace error:", rpcErr);
+    return (rpcData as string) || null;
+  }, [user]);
+
+  // Load onboarding step + workspace_id on mount with retry
   useEffect(() => {
     if (!user) return;
+    let cancelled = false;
+
     const load = async () => {
-      const { data: profile } = await supabase
+      // Check onboarding step
+      const { data: profile, error: profileErr } = await supabase
         .from("profiles")
-        .select("onboarding_step")
+        .select("onboarding_step, workspace_id")
         .eq("user_id", user.id)
-        .single();
+        .maybeSingle();
+
+      if (profileErr) console.error("Load profile error:", profileErr);
+
+      if (cancelled) return;
 
       if (profile?.onboarding_step === "completed") {
         navigate("/", { replace: true });
         return;
       }
       if (profile?.onboarding_step === "setup") {
-        setStep(2); // skip to explainer
+        setStep(2);
       }
+
+      // Get workspace_id with retry
+      let wsId = profile?.workspace_id || null;
+      if (!wsId) {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          if (cancelled) return;
+          await delay(1000);
+          wsId = await fetchWorkspaceId();
+          if (wsId) break;
+        }
+      }
+
+      if (cancelled) return;
+      setWorkspaceId(wsId);
+      if (!wsId) console.warn("Workspace ID still null after retries");
       setLoading(false);
     };
+
     load();
-  }, [user, navigate]);
+    return () => { cancelled = true; };
+  }, [user, navigate, fetchWorkspaceId]);
 
-  const getWorkspaceId = async () => {
-    const { data } = await supabase
-      .from("profiles")
-      .select("workspace_id")
-      .eq("user_id", user!.id)
-      .single();
-    return data?.workspace_id;
-  };
+  const handleStep1Next = async () => {
+    if (!workspaceId) {
+      // Last-resort retry
+      const wsId = await fetchWorkspaceId();
+      if (wsId) {
+        setWorkspaceId(wsId);
+      } else {
+        toast.error("שגיאה — לא נמצא מרחב חיפוש. נסו לרענן את הדף.");
+        return;
+      }
+    }
 
-  const handleStep1Next = () => {
-    setStep(1);
+    const wsId = workspaceId || (await fetchWorkspaceId());
+    if (!wsId) {
+      toast.error("שגיאה — לא נמצא מרחב חיפוש. נסו לרענן את הדף.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      // Save city to workspace
+      if (city.trim()) {
+        const { error: cityErr } = await supabase
+          .from("workspaces")
+          .update({ city_focus: city.trim() })
+          .eq("id", wsId);
+        if (cityErr) console.error("Save city error:", cityErr);
+      }
+
+      // Save budgets to workspace_preferences
+      const { error: budgetErr } = await supabase
+        .from("workspace_preferences")
+        .update({
+          borderline_budget: minBudget,
+          max_budget: maxBudget,
+        })
+        .eq("workspace_id", wsId);
+      if (budgetErr) console.error("Save budget error:", budgetErr);
+
+      setStep(1);
+    } catch (e) {
+      console.error("Step 1 save error:", e);
+      toast.error("שגיאה בשמירת הנתונים");
+    }
+    setSaving(false);
   };
 
   const handleStep2Save = async () => {
+    const wsId = workspaceId || (await fetchWorkspaceId());
+    if (!wsId) {
+      toast.error("שגיאה — לא נמצא מרחב חיפוש. נסו לרענן את הדף.");
+      return;
+    }
+
     setSaving(true);
     try {
-      const workspaceId = await getWorkspaceId();
-      if (!workspaceId) {
-        toast.error("שגיאה — לא נמצא מרחב חיפוש");
+      const { error: prefErr } = await supabase
+        .from("workspace_preferences")
+        .update({
+          mamad_required: mamadRequired ?? false,
+          parking_required: parkingRequired ?? false,
+          elevator_required: elevatorRequired ?? false,
+          minimum_bedrooms: minBedrooms ? Number(minBedrooms) : null,
+          deal_breakers_notes: extraNotes.trim() || null,
+        })
+        .eq("workspace_id", wsId);
+
+      if (prefErr) {
+        console.error("Save preferences error:", prefErr);
+        toast.error("שגיאה בשמירת ההעדפות");
         setSaving(false);
         return;
       }
 
-      // Save to workspace city_focus
-      if (city.trim()) {
-        await supabase.from("workspaces").update({ city_focus: city.trim() }).eq("id", workspaceId);
-      }
-
-      // Save preferences
-      await supabase.from("workspace_preferences").update({
-        borderline_budget: minBudget,
-        max_budget: maxBudget,
-        mamad_required: mamadRequired ?? false,
-        parking_required: parkingRequired ?? false,
-        elevator_required: elevatorRequired ?? false,
-        minimum_bedrooms: minBedrooms ? Number(minBedrooms) : null,
-        deal_breakers_notes: extraNotes.trim() || null,
-      }).eq("workspace_id", workspaceId);
-
       // Update onboarding_step to 'setup'
-      await supabase.from("profiles").update({ onboarding_step: "setup" } as any).eq("user_id", user!.id);
+      const { error: stepErr } = await supabase
+        .from("profiles")
+        .update({ onboarding_step: "setup" } as any)
+        .eq("user_id", user!.id);
+      if (stepErr) console.error("Update onboarding step error:", stepErr);
 
       setStep(2);
-    } catch {
+    } catch (e) {
+      console.error("Step 2 save error:", e);
       toast.error("שגיאה בשמירת ההעדפות");
     }
     setSaving(false);
   };
 
   const handleComplete = async (destination: string) => {
-    await supabase.from("profiles").update({ onboarding_step: "completed" } as any).eq("user_id", user!.id);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ onboarding_step: "completed" } as any)
+      .eq("user_id", user!.id);
+    if (error) console.error("Complete onboarding error:", error);
     navigate(destination, { replace: true });
   };
 
@@ -195,9 +287,9 @@ const Onboarding = () => {
                   </div>
                 </div>
 
-                <Button onClick={handleStep1Next} className="w-full h-11 text-base gap-2">
-                  המשך
-                  <ArrowLeft className="w-4 h-4" />
+                <Button onClick={handleStep1Next} className="w-full h-11 text-base gap-2" disabled={saving}>
+                  {saving ? "שומר..." : "המשך"}
+                  {!saving && <ArrowLeft className="w-4 h-4" />}
                 </Button>
               </CardContent>
             </Card>
@@ -260,7 +352,7 @@ const Onboarding = () => {
                   </Button>
                   <Button onClick={handleStep2Save} className="flex-1 h-11 text-base gap-2" disabled={saving}>
                     {saving ? "שומר..." : "שמור והמשך"}
-                    <ArrowLeft className="w-4 h-4" />
+                    {!saving && <ArrowLeft className="w-4 h-4" />}
                   </Button>
                 </div>
               </CardContent>
@@ -280,7 +372,6 @@ const Onboarding = () => {
                   </p>
                 </div>
 
-                {/* Quick tips */}
                 <div className="space-y-2.5">
                   <p className="text-sm font-semibold text-foreground">איך להתחיל:</p>
                   {[
