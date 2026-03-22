@@ -1,99 +1,41 @@
 
 
-# WhatsApp Templates + Before-Signing Checklist
+# WhatsApp from Property Detail + Reminder from Checklist Items
 
-## Database Migration
+## Feature 1: WhatsApp Template Menu in Property Detail Header
 
-**New table: `property_before_signing_items`**
-```sql
-CREATE TABLE public.property_before_signing_items (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  workspace_id uuid NOT NULL,
-  property_id uuid NOT NULL,
-  item_key text NOT NULL,
-  item_title_he text NOT NULL,
-  item_description_he text,
-  is_required boolean NOT NULL DEFAULT true,
-  is_completed boolean NOT NULL DEFAULT false,
-  completed_by_user_id uuid,
-  completed_at timestamptz,
-  notes text,
-  order_index integer NOT NULL DEFAULT 0,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE(property_id, item_key)
-);
--- RLS: workspace members full CRUD
--- Index on property_id
--- updated_at trigger
-```
+**Goal**: Add a WhatsApp quick-action button in the property detail header that sends templates to the property's primary contact.
 
-No changes needed for WhatsApp templates — those are client-side constants.
+**Approach**:
+- In `PropertyDetail.tsx`, query `property_contacts` joined with `contacts` to get the primary contact's phone and name
+- Import and render `WhatsAppTemplateMenu` in the action buttons row (next to "ערוך" and "הוסף ביקור"), passing the contact's phone, name, property address, and user display name
+- Only show when a primary contact with a valid mobile number exists
 
-## New Files
+**Modified file**: `src/pages/PropertyDetail.tsx`
+- Add query for primary contact: `property_contacts` where `property_id = id` and `is_primary = true`, joined with `contacts` to get `phone` and `full_name`
+- Import `WhatsAppTemplateMenu`
+- Render it in the buttons row with appropriate props
 
-### 1. `src/lib/whatsappTemplates.ts`
-Client-side template definitions and helper functions:
-- Array of template objects: `{ id, label_he, buildMessage(context) }`
-- Context type: `{ contactName?, propertyAddress?, userName? }`
-- 7 templates: תיאום ביקור, פרטים נוספים, עלויות, טיוטת חוזה, מעקב, דחייה, זמינות
-- Reuse `normalizePhoneForWhatsApp` and `isLikelyMobile` from Contacts (extract to shared util)
-- `buildWhatsAppUrl(phone, message)` helper
+## Feature 2: Create Reminder from Incomplete Checklist Item
 
-### 2. `src/components/property/WhatsAppTemplateMenu.tsx`
-A dropdown/popover component:
-- Takes `phone`, `contactName?`, `propertyAddress?`, `userName?`
-- Shows WhatsApp icon button that opens a popover with template list
-- Clicking a template opens `wa.me` with prefilled text
-- Optional: preview the message before opening
-- Hides entirely if phone is missing/invalid
+**Goal**: Each incomplete before-signing checklist item gets a small "צור תזכורת" button that creates a follow-up reminder for that item.
 
-### 3. `src/components/property/PropertyBeforeSigningTab.tsx`
-New tab component for property detail:
-- On first load for a property, seed default checklist items (14 items) via upsert
-- Show progress: "X מתוך Y הושלמו"
-- Checkbox list with optional notes per item
-- Toggle completion state with optimistic UI
-- Log timeline events on completion if `logPropertyEvent` is available
+**Approach**:
+- In `PropertyBeforeSigningTab.tsx`, add a `Bell` icon button on incomplete items
+- Clicking it inserts a `property_follow_ups` row with `title_he` = item title, `reminder_type` = "תזכורת לפני חתימה", `due_date` = 3 days from now, `priority` = "גבוהה" for required items / "בינונית" for optional
+- Show a toast confirmation
+- Log a timeline event
 
-## Modified Files
-
-### `src/pages/Contacts.tsx`
-- Extract `normalizePhoneForWhatsApp`, `isLikelyMobile`, `WhatsAppIcon` to `src/lib/whatsappTemplates.ts`
-- Import them back
-- Add `WhatsAppTemplateMenu` next to the existing WhatsApp icon on each contact card
-
-### `src/pages/PropertyDetail.tsx`
-- Import `PropertyBeforeSigningTab`
-- Add "לפני חתימה" tab (new tab trigger + content)
-- Adjust grid: 12 tabs on desktop (grid-cols-6 x 2 rows), 3 mobile tab rows
-
-### `src/pages/Dashboard.tsx`
-- Add a widget for properties close to signing (status "במשא ומתן" or is_top_candidate) with incomplete signing checklist items
-- Query `property_before_signing_items` where `is_completed = false` for relevant properties
-
-## Template Content (Hebrew)
-
-1. **תיאום ביקור**: "שלום {name}, ראיתי את הדירה ב{address} ואשמח לתאם ביקור. מתי נוח?"
-2. **פרטים נוספים**: "שלום {name}, אשמח לפרטים נוספים על הדירה ב{address} — גודל, מצב, תאריך כניסה."
-3. **עלויות נלוות**: "שלום {name}, אשמח לדעת מה גובה ועד הבית, ארנונה ועלויות נוספות בדירה ב{address}."
-4. **טיוטת חוזה**: "שלום {name}, אנחנו מעוניינים בדירה ב{address}. האם אפשר לקבל טיוטת חוזה?"
-5. **מעקב**: "שלום {name}, רציתי לעקוב בנוגע לדירה ב{address}. האם יש עדכונים?"
-6. **דחייה**: "שלום {name}, תודה על ההיכרות. החלטנו לא להתקדם עם הדירה ב{address}. בהצלחה!"
-7. **זמינות**: "שלום, האם הדירה ב{address} עדיין פנויה?"
+**Modified file**: `src/components/property/PropertyBeforeSigningTab.tsx`
+- Add `Bell` icon import
+- Add `createReminder(item)` function
+- Render bell button next to each incomplete item
 
 ## Files Summary
 
-### Create
-- `src/lib/whatsappTemplates.ts`
-- `src/components/property/WhatsAppTemplateMenu.tsx`
-- `src/components/property/PropertyBeforeSigningTab.tsx`
-
 ### Modify
-- `src/pages/Contacts.tsx` — use shared WhatsApp utils, add template menu
-- `src/pages/PropertyDetail.tsx` — add "לפני חתימה" tab
-- `src/pages/Dashboard.tsx` — add signing readiness widget
+- `src/pages/PropertyDetail.tsx` — add primary contact query + WhatsApp template menu in header
+- `src/components/property/PropertyBeforeSigningTab.tsx` — add "create reminder" action per checklist item
 
-### Database
-- Migration: create `property_before_signing_items` with RLS + trigger
+### No database changes needed
 
