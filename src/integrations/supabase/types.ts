@@ -126,6 +126,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          onboarding_step: string
           updated_at: string
           user_id: string
           workspace_id: string | null
@@ -134,6 +135,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          onboarding_step?: string
           updated_at?: string
           user_id: string
           workspace_id?: string | null
@@ -142,6 +144,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          onboarding_step?: string
           updated_at?: string
           user_id?: string
           workspace_id?: string | null
