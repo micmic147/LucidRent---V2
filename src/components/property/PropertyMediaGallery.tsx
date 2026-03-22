@@ -225,7 +225,7 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
                   />
                 ) : isVideo(previewItem.mime_type) ? (
                   <video
-                    src={getPublicUrl(previewItem.file_path)}
+                    src={getMediaUrl(previewItem.file_path)}
                     controls
                     className="w-full max-h-[70vh] rounded-t-lg"
                   />
