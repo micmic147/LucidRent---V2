@@ -1,0 +1,124 @@
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { LayoutDashboard, Building2, Users, Settings, GitCompare, MapPin, Mail, Linkedin, HelpCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useWorkspace } from "@/hooks/useWorkspace";
+import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
+import { Button } from "@/components/ui/button";
+import logo from "@/assets/logo-2.png";
+
+const navItems = [
+  { path: "/", label: "ראשי", icon: LayoutDashboard },
+  { path: "/properties", label: "נכסים", icon: Building2 },
+  { path: "/contacts", label: "אנשי קשר", icon: Users },
+  { path: "/map", label: "מפה", icon: MapPin },
+  { path: "/compare", label: "השוואה", icon: GitCompare },
+  { path: "/help", label: "עזרה", icon: HelpCircle },
+  { path: "/settings", label: "הגדרות", icon: Settings },
+];
+
+const AppLayout = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { workspaceId, loading: wsLoading, error: wsError, refresh } = useWorkspace();
+
+  const isActive = (path: string) => {
+    if (path === "/") return location.pathname === "/";
+    return location.pathname.startsWith(path);
+  };
+
+  if (wsLoading) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4">
+        <img src={logo} alt="LucidRent" className="h-12 w-auto animate-pulse" />
+        <p className="text-muted-foreground text-sm">מכינים את סביבת העבודה...</p>
+      </div>
+    );
+  }
+
+  if (wsError || !workspaceId) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4 px-4 text-center">
+        <img src={logo} alt="LucidRent" className="h-12 w-auto" />
+        <p className="text-foreground font-semibold">שגיאה בטעינת סביבת העבודה</p>
+        <p className="text-sm text-muted-foreground">{wsError || "לא נמצאה סביבת עבודה"}</p>
+        <Button onClick={refresh} variant="outline">נסו שוב</Button>
+      </div>
+    );
+  }
+
+  return (
+    <WorkspaceProvider workspaceId={workspaceId}>
+      <div className="min-h-screen bg-background flex flex-col">
+        {/* Top brand bar */}
+        <header className="sticky top-0 z-50 bg-card/95 backdrop-blur-sm border-b border-border/60 shadow-card">
+          <div className="max-w-4xl mx-auto flex items-center justify-between h-14 px-4">
+            <button
+              className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg p-1 -m-1"
+              onClick={() => navigate("/")}
+              aria-label="חזרה לדשבורד"
+            >
+              <img src={logo} alt="LucidRent" className="h-8 w-auto" />
+              <span className="text-base font-bold text-foreground tracking-tight">LucidRent</span>
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 pb-20 px-4 pt-6 max-w-4xl mx-auto w-full">
+          <Outlet />
+        </main>
+
+        {/* Footer */}
+        <footer className="border-t border-border/40 bg-card/50 pb-24" dir="rtl">
+          <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between text-xs text-muted-foreground">
+            <span>© {new Date().getFullYear()} כל הזכויות שמורות, LucidRent</span>
+            <div className="flex items-center gap-2">
+              <a
+                href="mailto:michaelpalmor@gmail.com"
+                className="hover:text-foreground transition-colors p-1.5 rounded-lg hover:bg-muted"
+                title="שלח אימייל"
+              >
+                <Mail className="w-4 h-4" />
+              </a>
+              <a
+                href="https://www.linkedin.com/in/michaelpalmor/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-foreground transition-colors p-1.5 rounded-lg hover:bg-muted"
+                title="LinkedIn"
+              >
+                <Linkedin className="w-4 h-4" />
+              </a>
+            </div>
+          </div>
+        </footer>
+
+        <nav className="fixed bottom-0 inset-x-0 bg-card/95 backdrop-blur-sm border-t border-border/60 shadow-elevated z-50" aria-label="ניווט ראשי">
+          <div className="max-w-4xl mx-auto flex justify-around items-stretch h-16">
+            {navItems.map((item) => {
+              const active = isActive(item.path);
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => navigate(item.path)}
+                  aria-current={active ? "page" : undefined}
+                  aria-label={item.label}
+                  className={cn(
+                    "flex flex-col items-center justify-center gap-0.5 px-2 py-2 rounded-xl transition-all min-w-0 flex-1 min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                    active
+                      ? "text-primary bg-primary/10"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                  )}
+                >
+                  <item.icon className={cn("w-5 h-5 shrink-0", active && "stroke-[2.5]")} />
+                  <span className="text-xs font-medium truncate leading-none">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      </div>
+    </WorkspaceProvider>
+  );
+};
+
+export default AppLayout;
