@@ -247,10 +247,10 @@ const Settings = () => {
           <CardDescription>אנשים שמשתפים את החיפוש הזה</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Active Members */}
           {(() => {
             const active = members?.filter(m => m.invitation_status === "accepted") ?? [];
             const pending = members?.filter(m => m.invitation_status !== "accepted") ?? [];
+            const isOwner = workspace?.owner_user_id === user?.id;
             return (
               <>
                 {active.length > 0 && (
@@ -258,7 +258,12 @@ const Settings = () => {
                     <p className="text-xs font-semibold text-muted-foreground">חברים פעילים</p>
                     {active.map(m => (
                       <div key={m.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted">
-                        <span className="text-sm font-medium">{getMemberName(m.user_id)}</span>
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
+                            {(getMemberName(m.user_id))[0]}
+                          </div>
+                          <span className="text-sm font-medium">{getMemberName(m.user_id)}</span>
+                        </div>
                         <Badge variant="outline" className="text-xs">
                           {m.role === "owner" ? "מנהל" : m.role === "editor" ? "עורך" : "צופה"}
                         </Badge>
@@ -268,15 +273,28 @@ const Settings = () => {
                 )}
                 {pending.length > 0 && (
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold text-muted-foreground">הזמנות ממתינות</p>
+                    <p className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+                      <Clock className="w-3 h-3" />הזמנות ממתינות
+                    </p>
                     {pending.map(m => (
                       <div key={m.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/60 border border-dashed border-border">
                         <span className="text-sm font-medium" dir="ltr">
                           {m.invited_email || getMemberName(m.user_id)}
                         </span>
-                        <Badge variant="outline" className="text-xs text-warning border-warning/30">
-                          ממתין לאישור
-                        </Badge>
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant="outline" className="text-xs text-amber-600 border-amber-300">
+                            ממתין
+                          </Badge>
+                          {isOwner && (
+                            <button
+                              onClick={() => handleCancelInvite(m.id)}
+                              className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                              title="בטל הזמנה"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -297,6 +315,13 @@ const Settings = () => {
               <UserPlus className="w-4 h-4" />{inviting ? "שולח..." : "הזמן"}
             </Button>
           </div>
+          <button
+            onClick={handleCopyInviteLink}
+            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors"
+          >
+            <Copy className="w-3 h-3" />
+            העתק קישור הרשמה לשיתוף ידני
+          </button>
         </CardContent>
       </Card>
 
