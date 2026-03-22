@@ -1,45 +1,49 @@
 
 
-# Replace Switch/Toggle with Explicit Binary Controls
+# Help Center + Onboarding Modal
 
-## Summary
+## Overview
+Add a dedicated Help Center page (`/help`) and a first-time onboarding modal that appears once for new users on the Dashboard. Use `localStorage` for onboarding persistence (no DB migration needed).
 
-The app already has a `YesNoSelector` component (used in PropertyFeaturesSection and CustomFieldsSection) that implements the exact segmented-pill pattern requested. The problem is that **6 other files** still use the raw `Switch` component for binary choices. This plan replaces all inappropriate Switch usages with `YesNoSelector` using contextually appropriate Hebrew labels.
+## New Files
 
-## Files to Modify
+### 1. `src/pages/Help.tsx`
+Full Help Center page with structured Hebrew content sections:
+- **מהי LucidRent?** — product explanation card
+- **מאיפה מתחילים?** — 4-step getting started visual flow with numbered steps
+- **איך משתמשים באפליקציה?** — feature cards (properties, visits, contacts, comparison, map, red flags, follow-ups, before signing) using icons
+- **שאלות נפוצות** — accordion FAQ with ~12 questions using the existing `Accordion` component
+- **טיפים לשימוש חכם** — tips list with checkmark icons
+- **אם משהו לא עובד** — troubleshooting card
 
-### 1. `src/components/map/MapFilters.tsx`
-Replace 4 `Switch` toggles with compact `YesNoSelector` instances using contextual labels. Each filter gets a tight inline layout with the label above and a small YesNoSelector (כן/לא) below, wrapped in a compact chip-like container.
+Design: Cards for sections, accordion for FAQ, clean spacing, RTL, icons from lucide-react.
 
-### 2. `src/pages/VisitForm.tsx`
-Replace `Switch` in the `CheckItem` component and the 3 standalone switches (moistureFound, photosTaken, draftContractRequested) with `YesNoSelector` using כן/לא labels. The CheckItem component's expand-on-yes behavior stays the same.
+### 2. `src/components/OnboardingModal.tsx`
+A multi-step (3 steps) Dialog modal:
+- **Step 1**: Welcome — logo, headline "ברוכים הבאים ל־LucidRent", brief explanation
+- **Step 2**: How to start — 4 numbered steps with icons
+- **Step 3**: Next actions — CTA buttons: "הגדרת העדפות", "הוספת נכס ראשון", "מעבר ללוח הבקרה"
 
-### 3. `src/components/property/PropertyRatingsTab.tsx`
-Replace "הייתי חותם/ת היום?" `Switch` with `YesNoSelector` using כן/לא labels.
+Persistence: check `localStorage.getItem('lucidrent_onboarding_seen')`. Set on dismiss/complete. Step indicators (dots) at the bottom.
 
-### 4. `src/pages/Settings.tsx`
-Replace preference `Switch` toggles (mamad_required, parking_required, elevator_required, etc.) with `YesNoSelector` using כן/לא labels.
+## Modified Files
 
-### 5. `src/pages/FieldSettings.tsx`
-Replace `Switch` for is_required and is_comparable in the new-field dialog with `YesNoSelector` using חובה/לא חובה and כן/לא respectively. Better spacing and layout in the dialog.
+### 3. `src/App.tsx`
+- Import Help page
+- Add route: `<Route path="/help" element={<Help />} />` inside the protected layout
 
-### 6. `src/components/property/PropertyRedFlagsTab.tsx`
-Replace `Switch` for is_resolved with `YesNoSelector` using טופל/לא labels.
+### 4. `src/components/AppLayout.tsx`
+- Add `HelpCircle` icon to nav items: `{ path: "/help", label: "עזרה", icon: HelpCircle }`
 
-## Component: No changes needed to `YesNoSelector`
-The existing component already implements the correct pattern with clear selected/unselected states, RTL support, and contextual coloring (primary for yes, destructive tint for no).
+### 5. `src/pages/Dashboard.tsx`
+- Import and render `<OnboardingModal />` at the top of the Dashboard component
+- The modal self-manages its visibility via localStorage
 
-## What stays as-is
-- `PropertyFeaturesSection` — already uses `YesNoSelector`
-- `CustomFieldsSection` — already uses `YesNoSelector`
-
-## Files Summary
-
-### Modify (6 files)
-- `src/components/map/MapFilters.tsx` — Switch → YesNoSelector for 4 filters
-- `src/pages/VisitForm.tsx` — Switch → YesNoSelector in CheckItem + 3 standalone
-- `src/components/property/PropertyRatingsTab.tsx` — Switch → YesNoSelector for would_sign_today
-- `src/pages/Settings.tsx` — Switch → YesNoSelector for preference toggles
-- `src/pages/FieldSettings.tsx` — Switch → YesNoSelector in new-field dialog
-- `src/components/property/PropertyRedFlagsTab.tsx` — Switch → YesNoSelector for is_resolved
+## Technical Details
+- No database changes — onboarding state stored in localStorage
+- All content hardcoded in Hebrew (no external CMS)
+- FAQ uses existing `Accordion`/`AccordionItem`/`AccordionTrigger`/`AccordionContent` components
+- Help page uses existing `Card` components for visual consistency
+- Onboarding modal uses existing `Dialog` component
+- Step indicators: small dots showing current step
 
