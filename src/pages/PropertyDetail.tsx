@@ -19,9 +19,11 @@ import PropertyDecisionTab from "@/components/property/PropertyDecisionTab";
 import PropertyMediaGallery from "@/components/property/PropertyMediaGallery";
 import PropertyTimelineTab from "@/components/property/PropertyTimelineTab";
 import PropertyFollowUpsTab from "@/components/property/PropertyFollowUpsTab";
+import PropertyCompletenessCard from "@/components/property/PropertyCompletenessCard";
 import CustomFieldsDisplay from "@/components/property/CustomFieldsDisplay";
 import { statusColors, budgetBadgeClass } from "@/lib/constants";
 import { logPropertyEvent } from "@/lib/activityLog";
+import { computeDetailedCompleteness } from "@/lib/scoring";
 import { toast } from "sonner";
 
 const PropertyDetail = () => {
