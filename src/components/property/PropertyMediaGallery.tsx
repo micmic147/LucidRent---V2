@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -52,10 +52,31 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
     enabled: !!propertyId,
   });
 
-  const getPublicUrl = (filePath: string) => {
-    const { data } = supabase.storage.from("property-media").getPublicUrl(filePath);
-    return data.publicUrl;
+  const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
+
+  // Generate signed URLs when media changes
+  const getMediaUrl = (filePath: string) => signedUrls[filePath] || "";
+
+  // Fetch signed URLs for all media items
+  const fetchSignedUrls = async (items: MediaItem[]) => {
+    if (!items.length) return;
+    const paths = items.map(i => i.file_path);
+    const { data, error } = await supabase.storage
+      .from("property-media")
+      .createSignedUrls(paths, 3600);
+    if (error || !data) return;
+    const urlMap: Record<string, string> = {};
+    data.forEach((item) => {
+      if (item.signedUrl) {
+        urlMap[item.path] = item.signedUrl;
+      }
+    });
+    setSignedUrls(urlMap);
   };
+
+  useEffect(() => {
+    if (media?.length) fetchSignedUrls(media);
+  }, [media]);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -171,7 +192,7 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
             >
               {isImage(item.mime_type) ? (
                 <img
-                  src={getPublicUrl(item.file_path)}
+                  src={getMediaUrl(item.file_path)}
                   alt={item.file_name}
                   className="w-full h-full object-cover"
                   loading="lazy"
@@ -202,13 +223,13 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
               <div className="relative">
                 {isImage(previewItem.mime_type) ? (
                   <img
-                    src={getPublicUrl(previewItem.file_path)}
+                    src={getMediaUrl(previewItem.file_path)}
                     alt={previewItem.file_name}
                     className="w-full max-h-[70vh] object-contain rounded-t-lg"
                   />
                 ) : isVideo(previewItem.mime_type) ? (
                   <video
-                    src={getPublicUrl(previewItem.file_path)}
+                    src={getMediaUrl(previewItem.file_path)}
                     controls
                     className="w-full max-h-[70vh] rounded-t-lg"
                   />
