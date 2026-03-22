@@ -17,6 +17,8 @@ import { computeAllScores } from "@/lib/scoring";
 import YesNoSelector from "@/components/ui/yes-no-selector";
 import PropertyFeaturesSection from "@/components/property/PropertyFeaturesSection";
 import CustomFieldsSection from "@/components/property/CustomFieldsSection";
+import CityAutocomplete from "@/components/address/CityAutocomplete";
+import StreetAutocomplete from "@/components/address/StreetAutocomplete";
 const PropertyEdit = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
