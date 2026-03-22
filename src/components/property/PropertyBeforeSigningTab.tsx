@@ -109,6 +109,27 @@ const PropertyBeforeSigningTab = ({ propertyId, workspaceId }: Props) => {
     queryClient.invalidateQueries({ queryKey: ["before-signing", propertyId] });
   };
 
+  const createReminder = async (item: any) => {
+    const dueDate = format(addDays(new Date(), 3), "yyyy-MM-dd");
+    await supabase.from("property_follow_ups").insert({
+      workspace_id: workspaceId,
+      property_id: propertyId,
+      created_by_user_id: user?.id,
+      title_he: item.item_title_he,
+      description_he: `תזכורת מצ׳קליסט לפני חתימה`,
+      reminder_type: "תזכורת לפני חתימה",
+      due_date: dueDate,
+      priority: item.is_required ? "גבוהה" : "בינונית",
+    });
+    await logPropertyEvent(
+      workspaceId, propertyId, "reminder_created",
+      `נוצרה תזכורת: ${item.item_title_he}`, null, user?.id
+    );
+    toast.success("תזכורת נוצרה בהצלחה");
+    queryClient.invalidateQueries({ queryKey: ["follow-ups", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["property-timeline", propertyId] });
+  };
+
   if (isLoading || !seeded) return <p className="text-center py-8 text-muted-foreground">טוען...</p>;
 
   const total = items?.length ?? 0;
