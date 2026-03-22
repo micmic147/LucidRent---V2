@@ -169,8 +169,9 @@ const AddProperty = () => {
         </CardHeader>
         <CardContent>
           <div className="space-y-5">
-            {/* Location */}
-            <div className="space-y-3">
+            {/* Address Module */}
+            <div className="border border-border/60 rounded-lg p-3 space-y-3">
+              <p className="text-xs font-medium text-muted-foreground">כתובת</p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-sm">עיר *</Label>
@@ -181,13 +182,6 @@ const AddProperty = () => {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="rooms" className="text-sm">חדרים *</Label>
-                  <Input id="rooms" type="number" step="0.5" placeholder="3.5" value={rooms} onChange={(e) => setRooms(e.target.value)} dir="ltr" className="h-12" />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2 space-y-1.5">
                   <Label className="text-sm">רחוב</Label>
                   <StreetAutocomplete
                     cityCode={cityCode}
@@ -196,15 +190,16 @@ const AddProperty = () => {
                     onChange={handleStreetChange}
                   />
                 </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="houseNumber" className="text-sm">מספר בית</Label>
                   <Input id="houseNumber" placeholder="15" value={houseNumber} onChange={(e) => setHouseNumber(e.target.value)} dir="ltr" className="h-12" />
                 </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="neighborhood" className="text-sm">שכונה</Label>
-                <Input id="neighborhood" placeholder="פלורנטין" value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} className="h-12" />
+                <div className="space-y-1.5">
+                  <Label htmlFor="neighborhood" className="text-sm">שכונה</Label>
+                  <Input id="neighborhood" placeholder="פלורנטין" value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} className="h-12" />
+                </div>
               </div>
             </div>
 
