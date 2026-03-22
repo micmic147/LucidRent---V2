@@ -178,26 +178,27 @@ const PropertyEdit = () => {
         <CardContent className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1"><Label>כותרת</Label><Input value={form.title ?? ""} onChange={e => set("title", e.target.value)} /></div>
-            <div className="space-y-1">
-              <Label>עיר</Label>
-              <CityAutocomplete
-                value={form.city ?? ""}
-                cityCode={form.city_code ?? null}
-                onChange={handleCityChange}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>רחוב</Label>
-              <StreetAutocomplete
-                cityCode={form.city_code ?? null}
-                value={form.street ?? ""}
-                streetCode={form.street_code ?? null}
-                onChange={handleStreetChange}
-              />
-            </div>
-            <div className="space-y-1"><Label>מספר בית</Label><Input value={form.house_number ?? ""} onChange={e => handleHouseNumberChange(e.target.value)} dir="ltr" /></div>
-            <div className="space-y-1"><Label>שכונה</Label><Input value={form.neighborhood ?? ""} onChange={e => set("neighborhood", e.target.value)} /></div>
             <div className="space-y-1"><Label>חדרים</Label><Input type="number" value={numVal("rooms")} onChange={e => set("rooms", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
+          </div>
+
+          {/* Address Module */}
+          <div className="border border-border/60 rounded-lg p-3 space-y-3">
+            <p className="text-xs font-medium text-muted-foreground">כתובת</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>עיר</Label>
+                <CityAutocomplete value={form.city ?? ""} cityCode={form.city_code ?? null} onChange={handleCityChange} />
+              </div>
+              <div className="space-y-1">
+                <Label>רחוב</Label>
+                <StreetAutocomplete cityCode={form.city_code ?? null} value={form.street ?? ""} streetCode={form.street_code ?? null} onChange={handleStreetChange} />
+              </div>
+              <div className="space-y-1"><Label>מספר בית</Label><Input value={form.house_number ?? ""} onChange={e => handleHouseNumberChange(e.target.value)} dir="ltr" /></div>
+              <div className="space-y-1"><Label>שכונה</Label><Input value={form.neighborhood ?? ""} onChange={e => set("neighborhood", e.target.value)} /></div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1"><Label>חדרי שינה</Label><Input type="number" value={numVal("bedrooms")} onChange={e => set("bedrooms", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
             <div className="space-y-1"><Label>חדרי רחצה</Label><Input type="number" value={numVal("bathrooms")} onChange={e => set("bathrooms", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
             <div className="space-y-1"><Label>שטח (מ"ר)</Label><Input type="number" value={numVal("size_sqm")} onChange={e => set("size_sqm", e.target.value ? Number(e.target.value) : null)} dir="ltr" /></div>
