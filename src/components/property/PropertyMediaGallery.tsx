@@ -219,7 +219,7 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
               <div className="relative">
                 {isImage(previewItem.mime_type) ? (
                   <img
-                    src={getPublicUrl(previewItem.file_path)}
+                    src={getMediaUrl(previewItem.file_path)}
                     alt={previewItem.file_name}
                     className="w-full max-h-[70vh] object-contain rounded-t-lg"
                   />
