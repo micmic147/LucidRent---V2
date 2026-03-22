@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowRight, MapPin, CalendarPlus, Edit, AlertTriangle, BarChart3, Star, Bookmark, Trophy } from "lucide-react";
+import WhatsAppTemplateMenu from "@/components/property/WhatsAppTemplateMenu";
 import PropertyOverviewTab from "@/components/property/PropertyOverviewTab";
 import PropertyBasicDetailsTab from "@/components/property/PropertyBasicDetailsTab";
 import PropertyFinancialsTab from "@/components/property/PropertyFinancialsTab";
@@ -52,6 +53,23 @@ const PropertyDetail = () => {
     queryFn: async () => {
       const { count } = await supabase.from("visits").select("id", { count: "exact", head: true }).eq("property_id", id!);
       return count ?? 0;
+    },
+    enabled: !!id,
+  });
+
+  const { data: primaryContact } = useQuery({
+    queryKey: ["primary-contact", id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("property_contacts")
+        .select("contact_id, contacts(phone, full_name)")
+        .eq("property_id", id!)
+        .eq("is_primary", true)
+        .limit(1)
+        .single();
+      if (!data) return null;
+      const c = data.contacts as any;
+      return { phone: c?.phone, name: c?.full_name };
     },
     enabled: !!id,
   });
@@ -195,7 +213,7 @@ const PropertyDetail = () => {
             )}
           </div>
 
-          <div className="flex gap-2 mt-3">
+          <div className="flex gap-2 mt-3 items-center">
             <Button size="sm" variant="outline" onClick={() => navigate(`/properties/${id}/edit`)} className="gap-1">
               <Edit className="w-4 h-4" />
               ערוך
@@ -204,6 +222,13 @@ const PropertyDetail = () => {
               <CalendarPlus className="w-4 h-4" />
               הוסף ביקור
             </Button>
+            {primaryContact?.phone && (
+              <WhatsAppTemplateMenu
+                phone={primaryContact.phone}
+                contactName={primaryContact.name}
+                propertyAddress={property.address ? `${property.address}${property.city ? `, ${property.city}` : ""}` : undefined}
+              />
+            )}
           </div>
         </CardContent>
       </Card>
