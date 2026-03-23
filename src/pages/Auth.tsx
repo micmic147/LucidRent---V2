@@ -113,6 +113,10 @@ const Auth = () => {
                 <button
                   type="button"
                   onClick={async () => {
+                    if (rateLimitResend()) {
+                      toast.error("נסו שוב בעוד כמה דקות");
+                      return;
+                    }
                     const { error } = await supabase.auth.resend({ type: "signup", email });
                     if (error) toast.error("שגיאה בשליחה חוזרת");
                     else toast.success("המייל נשלח שוב!");
