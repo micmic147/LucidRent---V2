@@ -177,6 +177,7 @@ Deno.serve(async (req) => {
         role: "editor",
         invitation_status: status,
         invited_email: normalizedEmail,
+        invited_nickname: (nickname || "").trim() || null,
         joined_at: isExistingUser ? new Date().toISOString() : null,
       });
 
