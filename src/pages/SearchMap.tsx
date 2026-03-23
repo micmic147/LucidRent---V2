@@ -1,14 +1,11 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Loader2 } from "lucide-react";
 import PropertyMap from "@/components/map/PropertyMap";
 import MapFilters, { type MapFilterState } from "@/components/map/MapFilters";
 import PropertyInfoCard from "@/components/map/PropertyInfoCard";
-import { GOOGLE_MAPS_API_KEY } from "@/lib/constants";
-
-const GOOGLE_MAPS_KEY = GOOGLE_MAPS_API_KEY;
 
 const SearchMap = () => {
   const { workspaceId } = useWorkspaceContext();
@@ -19,6 +16,18 @@ const SearchMap = () => {
     onlyMamad: false,
     onlyLeading: false,
     noRedFlags: false,
+  });
+
+  // Fetch Google Maps API key from edge function
+  const { data: mapsKey, isLoading: keyLoading } = useQuery({
+    queryKey: ["google-maps-key"],
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke("get-maps-key");
+      if (error) throw error;
+      return (data as { key: string }).key || "";
+    },
+    staleTime: Infinity,
+    retry: 1,
   });
 
   const { data: allProperties = [], isLoading } = useQuery({
@@ -48,12 +57,21 @@ const SearchMap = () => {
     return result;
   }, [mappable, filters]);
 
-  if (!GOOGLE_MAPS_KEY) {
+  if (keyLoading) {
+    return (
+      <div className="flex items-center justify-center py-20 text-muted-foreground">
+        <Loader2 className="w-5 h-5 animate-spin ml-2" />
+        <span>טוען מפה...</span>
+      </div>
+    );
+  }
+
+  if (!mapsKey) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-muted-foreground" dir="rtl">
         <AlertTriangle className="w-10 h-10 mb-3 text-warning" />
         <p className="text-lg font-medium">מפתח Google Maps לא הוגדר</p>
-        <p className="text-sm">יש להוסיף את VITE_GOOGLE_MAPS_API_KEY להגדרות הפרויקט</p>
+        <p className="text-sm">יש להוסיף את GOOGLE_MAPS_API_KEY להגדרות הפרויקט</p>
       </div>
     );
   }
@@ -86,7 +104,7 @@ const SearchMap = () => {
               latitude: p.latitude!,
               longitude: p.longitude!,
             }))}
-            apiKey={GOOGLE_MAPS_KEY}
+            apiKey={mapsKey}
           />
         </div>
 
