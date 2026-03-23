@@ -37,7 +37,9 @@ const Settings = () => {
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteNickname, setInviteNickname] = useState("");
   const [inviting, setInviting] = useState(false);
+  const [removeMember, setRemoveMember] = useState<{ id: string; name: string } | null>(null);
 
   const { data: workspace } = useQuery({
     queryKey: ["workspace", workspaceId],
