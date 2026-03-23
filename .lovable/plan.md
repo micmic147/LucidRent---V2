@@ -1,47 +1,72 @@
 
 
-# Fix Plan: Map, Google OAuth 404, and Missing Properties
+# Plan: Property Form Builder Enhancement
 
-## Three Root Causes Found
+## Current State
 
-### Issue 1: Map shows "מפתח Google Maps לא הוגדר"
-**Root cause**: `VITE_GOOGLE_MAPS_API_KEY` is stored as a Lovable Cloud secret, but secrets are only available to edge functions — NOT to the Vite client build. The `.env` file is auto-generated with only `VITE_SUPABASE_*` variables.
+The project already has a solid foundation:
+- `property_field_definitions` table with `is_visible`, `is_active`, `is_comparable`, `is_builtin`, `options_json`, etc.
+- `property_field_values` table for storing custom field values
+- `FieldSettings.tsx` — basic field management (add, delete, reorder, toggle visibility)
+- `CustomFieldsSection.tsx` — renders custom fields in Property Edit form
+- `CustomFieldsDisplay.tsx` — renders custom fields in Property Detail view
+- `AddProperty.tsx` — fully hardcoded, no custom fields
+- `Compare.tsx` — fully hardcoded, no custom fields
 
-**Fix**: Create a tiny edge function `get-maps-key` that returns the `GOOGLE_MAPS_API_KEY` to authenticated users. The client fetches it once on mount instead of reading a non-existent env var.
+## What's Missing
 
-### Issue 2: Google OAuth redirects to 404
-**Root cause**: The PWA service worker intercepts the `/~oauth` callback URL and serves the cached SPA shell. Since no route matches `/~oauth`, the app renders the `NotFound` page.
-
-**Fix**: Add `navigateFallbackDenylist: [/^\/~oauth/]` to the PWA workbox config in `vite.config.ts` so the OAuth callback always hits the network.
-
-### Issue 3: Properties not displayed
-**Root cause**: The `ensure_current_user_workspace` RPC resolves pending invites and sets `joined_at = now()`. Then it picks "most recently joined" workspace. For users who accepted an invite, this always picks the **invited** workspace (which has 0 properties) instead of their **owned** workspace (which has all their data). User `d60bcfa9` owns workspace `bc495e70` (3 properties) but profile points to `f65da17c` (0 properties for them).
-
-**Fix**: Update the RPC to prefer the workspace where the user is `owner` before falling back to most recently joined. Also fix the current data by updating affected profiles.
-
----
+1. **Schema columns**: No `show_in_add_form` or `show_in_detail` granular visibility — only a single `is_visible` toggle
+2. **Add Property**: Custom fields not rendered at all
+3. **Comparison**: Custom comparable fields not included
+4. **Field Settings UI**: No granular visibility toggles per context (add form / detail / comparison)
+5. **Edit field**: No way to edit an existing field's configuration after creation
 
 ## Changes
 
-### A. `vite.config.ts` — Fix Google OAuth 404
-Add `navigateFallbackDenylist: [/^\/~oauth/]` to the workbox config.
+### A. Database Migration
+Add three boolean columns to `property_field_definitions`:
+```sql
+ALTER TABLE property_field_definitions
+  ADD COLUMN show_in_add_form boolean NOT NULL DEFAULT true,
+  ADD COLUMN show_in_detail boolean NOT NULL DEFAULT true,
+  ADD COLUMN show_in_comparison boolean NOT NULL DEFAULT false;
 
-### B. New edge function `supabase/functions/get-maps-key/index.ts`
-Returns `GOOGLE_MAPS_API_KEY` to authenticated users. Simple 20-line function.
+-- Backfill from existing flags
+UPDATE property_field_definitions SET
+  show_in_add_form = is_visible,
+  show_in_detail = is_visible,
+  show_in_comparison = is_comparable;
+```
 
-### C. `src/lib/constants.ts` + `src/pages/SearchMap.tsx` — Fetch map key at runtime
-Remove the broken `import.meta.env.VITE_GOOGLE_MAPS_API_KEY` pattern. Instead, `SearchMap` fetches the key from the edge function on mount.
+### B. `FieldSettings.tsx` — Enhanced Field Manager
+- Add granular visibility toggles: three small chip/badge buttons per field for "טופס", "פירוט", "השוואה"
+- Add an **edit dialog** for existing fields (change label, type, options, category, required)
+- Protect built-in fields from deletion (already done) and type changes
+- Add role check: only workspace owner can access this page
 
-### D. Database migration — Fix workspace resolution RPC
-Update `ensure_current_user_workspace` to prefer owned workspaces. Also fix existing profile data for affected users.
+### C. `AddProperty.tsx` — Render Custom Fields
+- Query `property_field_definitions` where `show_in_add_form = true` and `is_active = true`
+- Render custom fields below the existing hardcoded fields using the same rendering logic from `CustomFieldsSection`
+- After property creation, save custom field values via upsert to `property_field_values`
 
-### E. `src/components/map/PropertyMap.tsx` — No changes needed
+### D. `Compare.tsx` — Include Custom Comparable Fields
+- Query `property_field_definitions` where `show_in_comparison = true` and `is_active = true`
+- Query `property_field_values` for all selected property IDs
+- Append a "שדות מותאמים" group to the comparison table with rows from the custom definitions
+
+### E. `CustomFieldsDisplay.tsx` — Respect `show_in_detail`
+- Filter fields by `show_in_detail = true` in addition to existing `is_active` and `is_visible` filters
+
+### F. Minor: Update generated types usage
+- Remove `as any` casts where the new columns are available in the generated types
+
+## Files Changed
 
 | File | Change |
 |------|--------|
-| `vite.config.ts` | Add `navigateFallbackDenylist` for `/~oauth` |
-| `supabase/functions/get-maps-key/index.ts` | New: return maps API key for authed users |
-| `src/lib/constants.ts` | Remove broken `VITE_GOOGLE_MAPS_API_KEY` usage |
-| `src/pages/SearchMap.tsx` | Fetch map key from edge function |
-| Migration SQL | Fix RPC to prefer owned workspace; fix profile data |
+| Migration SQL | Add `show_in_add_form`, `show_in_detail`, `show_in_comparison` columns |
+| `src/pages/FieldSettings.tsx` | Add granular toggles, edit dialog, owner check |
+| `src/pages/AddProperty.tsx` | Render and save custom fields after property insert |
+| `src/pages/Compare.tsx` | Add custom comparable fields group |
+| `src/components/property/CustomFieldsDisplay.tsx` | Filter by `show_in_detail` |
 
