@@ -1,6 +1,6 @@
 // Shared status colors, budget utilities, severity colors
 
-export const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
+export const GOOGLE_MAPS_API_KEY = ""; // Fetched at runtime via edge function
 
 export const statusColors: Record<string, string> = {
   "חדש": "bg-primary/10 text-primary border-primary/20",
