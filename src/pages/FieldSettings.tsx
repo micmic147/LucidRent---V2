@@ -79,7 +79,7 @@ const FieldSettings = () => {
         .select("*")
         .eq("workspace_id", workspaceId!)
         .order("order_index", { ascending: true });
-      return (data ?? []) as FieldDef[];
+      return (data ?? []) as unknown as FieldDef[];
     },
     enabled: !!workspaceId,
   });

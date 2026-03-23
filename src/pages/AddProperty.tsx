@@ -75,11 +75,11 @@ const AddProperty = () => {
   const { data: customFields } = useQuery({
     queryKey: ["field-definitions-add-form", workspaceId],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data } = await (supabase
         .from("property_field_definitions")
         .select("*")
         .eq("workspace_id", workspaceId!)
-        .eq("is_active", true)
+        .eq("is_active", true) as any)
         .eq("show_in_add_form", true)
         .order("order_index");
       return (data ?? []) as CustomFieldDef[];
