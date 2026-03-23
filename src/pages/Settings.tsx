@@ -163,7 +163,7 @@ const Settings = () => {
     setInviting(true);
     try {
       const { data, error } = await supabase.functions.invoke("invite-partner", {
-        body: { email: trimmed, workspace_id: workspaceId },
+        body: { email: trimmed, workspace_id: workspaceId, nickname: inviteNickname.trim() },
       });
 
       if (error) {
