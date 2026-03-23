@@ -47,7 +47,7 @@ const ResetPassword = () => {
     setLoading(false);
 
     if (error) {
-      toast.error("שגיאה בעדכון הסיסמה: " + error.message);
+      toast.error("שגיאה בעדכון הסיסמה. נסו שוב.");
     } else {
       toast.success("הסיסמה עודכנה בהצלחה!");
       navigate("/");
