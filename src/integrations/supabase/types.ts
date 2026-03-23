@@ -698,6 +698,9 @@ export type Database = {
           label_he: string
           options_json: Json | null
           order_index: number
+          show_in_add_form: boolean
+          show_in_comparison: boolean
+          show_in_detail: boolean
           updated_at: string
           workspace_id: string
         }
@@ -717,6 +720,9 @@ export type Database = {
           label_he: string
           options_json?: Json | null
           order_index?: number
+          show_in_add_form?: boolean
+          show_in_comparison?: boolean
+          show_in_detail?: boolean
           updated_at?: string
           workspace_id: string
         }
@@ -736,6 +742,9 @@ export type Database = {
           label_he?: string
           options_json?: Json | null
           order_index?: number
+          show_in_add_form?: boolean
+          show_in_comparison?: boolean
+          show_in_detail?: boolean
           updated_at?: string
           workspace_id?: string
         }

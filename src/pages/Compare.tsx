@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useState, Fragment } from "react";
+import { useState, Fragment, useMemo } from "react";
 import { GitCompare, AlertTriangle, Star, TrendingDown, HelpCircle, CheckCircle2, Lightbulb } from "lucide-react";
 import { generateComparisonInsights } from "@/lib/scoring";
 
@@ -57,6 +57,34 @@ const Compare = () => {
       return profiles ?? [];
     },
     enabled: !!workspaceId,
+  });
+
+  // Custom comparable fields
+  const { data: customFieldDefs } = useQuery({
+    queryKey: ["field-definitions-comparison", workspaceId],
+    queryFn: async () => {
+      const { data } = await (supabase
+        .from("property_field_definitions")
+        .select("*")
+        .eq("workspace_id", workspaceId!)
+        .eq("is_active", true) as any)
+        .eq("show_in_comparison", true)
+        .order("order_index");
+      return data ?? [];
+    },
+    enabled: !!workspaceId,
+  });
+
+  const { data: customFieldValues } = useQuery({
+    queryKey: ["field-values-comparison", selectedIds],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("property_field_values")
+        .select("*")
+        .in("property_id", selectedIds);
+      return data ?? [];
+    },
+    enabled: selectedIds.length > 0,
   });
 
   const toggleSelect = (id: string) => {
@@ -260,6 +288,44 @@ const Compare = () => {
                 })}
               </tbody>
             ))}
+
+            {/* Custom Comparable Fields */}
+            {(customFieldDefs ?? []).length > 0 && selected.length >= 1 && (
+              <tbody>
+                <tr>
+                  <td colSpan={selected.length + 1} className="pt-4 pb-1 px-2">
+                    <span className="text-xs font-semibold text-primary uppercase tracking-wide">שדות מותאמים</span>
+                  </td>
+                </tr>
+                <tr>
+                  <th className="text-right p-2 bg-muted font-medium text-muted-foreground text-xs sticky right-0 z-10">קריטריון</th>
+                  {selected.map(p => (
+                    <th key={p.id} className="p-2 bg-muted font-medium text-center min-w-[110px] text-xs">
+                      <div className="truncate">{p.title}</div>
+                    </th>
+                  ))}
+                </tr>
+                {(customFieldDefs ?? []).map((fd: any) => (
+                  <tr key={fd.id} className="border-b border-border/50">
+                    <td className="p-2 text-muted-foreground text-xs sticky right-0 bg-background z-10">{fd.label_he}</td>
+                    {selected.map(p => {
+                      const fv = (customFieldValues ?? []).find((v: any) => v.property_id === p.id && v.field_definition_id === fd.id);
+                      let display = "—";
+                      if (fv) {
+                        if (fd.field_type === "boolean") display = fv.value_boolean === true ? "✓" : fv.value_boolean === false ? "✗" : "—";
+                        else if (fd.field_type === "number") display = fv.value_number != null ? String(fv.value_number) : "—";
+                        else if (fd.field_type === "date") display = fv.value_date ? new Date(fv.value_date).toLocaleDateString("he-IL") : "—";
+                        else if (fd.field_type === "multi_select") display = Array.isArray(fv.value_json) ? fv.value_json.join(", ") : "—";
+                        else display = fv.value_text || "—";
+                      }
+                      return (
+                        <td key={p.id} className="p-2 text-center text-xs font-medium">{display}</td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            )}
 
             {/* Personal Ratings */}
             {uniqueRaterIds.length > 0 && selected.length >= 2 && (

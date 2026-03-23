@@ -13,12 +13,12 @@ const CustomFieldsDisplay = ({ propertyId }: Props) => {
   const { data: fields } = useQuery({
     queryKey: ["field-definitions", workspaceId],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data } = await (supabase
         .from("property_field_definitions")
         .select("*")
         .eq("workspace_id", workspaceId!)
-        .eq("is_active", true)
-        .eq("is_visible", true)
+        .eq("is_active", true) as any)
+        .eq("show_in_detail", true)
         .order("order_index");
       return data ?? [];
     },
