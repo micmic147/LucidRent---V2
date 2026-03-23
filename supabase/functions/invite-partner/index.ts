@@ -39,8 +39,8 @@ Deno.serve(async (req) => {
     }
     const callerUserId = callerUser.id;
 
-    const { email, workspace_id } = await req.json();
-    console.log("Invite request:", { email, workspace_id, callerUserId });
+    const { email, workspace_id, nickname } = await req.json();
+    console.log("Invite request:", { email, workspace_id, nickname, callerUserId });
 
     if (!email || !workspace_id) {
       return new Response(
@@ -146,7 +146,7 @@ Deno.serve(async (req) => {
       // User not registered — send invitation email via Supabase Auth
       const { data: inviteData, error: inviteErr } = await adminClient.auth.admin.inviteUserByEmail(normalizedEmail, {
         data: { invited_to_workspace: workspace_id },
-        redirectTo: "https://historai.site",
+        redirectTo: "https://lucid-rent-maps.lovable.app",
       });
 
       if (inviteErr || !inviteData?.user) {
@@ -177,6 +177,7 @@ Deno.serve(async (req) => {
         role: "editor",
         invitation_status: status,
         invited_email: normalizedEmail,
+        invited_nickname: (nickname || "").trim() || null,
         joined_at: isExistingUser ? new Date().toISOString() : null,
       });
 

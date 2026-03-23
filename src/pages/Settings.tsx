@@ -14,6 +14,10 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { UserPlus, Users, Info, Shield, SlidersHorizontal, Home, DollarSign, Settings2, ChevronLeft, Copy, Trash2, Clock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const weightLabels: Record<string, string> = {
   weight_price: "מחיר",
@@ -33,7 +37,9 @@ const Settings = () => {
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteNickname, setInviteNickname] = useState("");
   const [inviting, setInviting] = useState(false);
+  const [removeMember, setRemoveMember] = useState<{ id: string; name: string } | null>(null);
 
   const { data: workspace } = useQuery({
     queryKey: ["workspace", workspaceId],
@@ -157,7 +163,7 @@ const Settings = () => {
     setInviting(true);
     try {
       const { data, error } = await supabase.functions.invoke("invite-partner", {
-        body: { email: trimmed, workspace_id: workspaceId },
+        body: { email: trimmed, workspace_id: workspaceId, nickname: inviteNickname.trim() },
       });
 
       if (error) {
@@ -172,6 +178,7 @@ const Settings = () => {
       } else {
         toast.success(data?.message || "השותף/ה הוזמן/ה בהצלחה!");
         setInviteEmail("");
+        setInviteNickname("");
         queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
       }
     } catch (e) {
@@ -191,6 +198,20 @@ const Settings = () => {
       toast.success("ההזמנה בוטלה");
       queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
     }
+  };
+
+  const handleRemoveMember = async (memberId: string) => {
+    const { error } = await supabase
+      .from("workspace_members")
+      .delete()
+      .eq("id", memberId);
+    if (error) {
+      toast.error("שגיאה בהסרת החבר/ה");
+    } else {
+      toast.success("החבר/ה הוסר/ה מהחיפוש");
+      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+    }
+    setRemoveMember(null);
   };
 
   const handleCopyInviteLink = () => {
@@ -262,11 +283,27 @@ const Settings = () => {
                           <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
                             {(getMemberName(m.user_id))[0]}
                           </div>
-                          <span className="text-sm font-medium">{getMemberName(m.user_id)}</span>
+                          <div>
+                            <span className="text-sm font-medium">{getMemberName(m.user_id)}</span>
+                            {m.invited_email && m.user_id !== user?.id && (
+                              <p className="text-xs text-muted-foreground" dir="ltr">{m.invited_email}</p>
+                            )}
+                          </div>
                         </div>
-                        <Badge variant="outline" className="text-xs">
-                          {m.role === "owner" ? "מנהל" : m.role === "editor" ? "עורך" : "צופה"}
-                        </Badge>
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant="outline" className="text-xs">
+                            {m.role === "owner" ? "מנהל" : m.role === "editor" ? "עורך" : "צופה"}
+                          </Badge>
+                          {isOwner && m.role !== "owner" && (
+                            <button
+                              onClick={() => setRemoveMember({ id: m.id, name: getMemberName(m.user_id) })}
+                              className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                              title="הסר חבר/ה"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -278,9 +315,14 @@ const Settings = () => {
                     </p>
                     {pending.map(m => (
                       <div key={m.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/60 border border-dashed border-border">
-                        <span className="text-sm font-medium" dir="ltr">
-                          {m.invited_email || getMemberName(m.user_id)}
-                        </span>
+                        <div>
+                          {(m as any).invited_nickname && (
+                            <span className="text-sm font-medium">{(m as any).invited_nickname}</span>
+                          )}
+                          <p className={`text-sm ${(m as any).invited_nickname ? "text-muted-foreground text-xs" : "font-medium"}`} dir="ltr">
+                            {m.invited_email || getMemberName(m.user_id)}
+                          </p>
+                        </div>
                         <div className="flex items-center gap-1.5">
                           <Badge variant="outline" className="text-xs text-amber-600 border-amber-300">
                             ממתין
@@ -302,18 +344,26 @@ const Settings = () => {
               </>
             );
           })()}
-          <div className="flex gap-2 pt-1">
+          <div className="space-y-2 pt-1">
+            <div className="flex gap-2">
+              <Input
+                placeholder="אימייל השותף/ה"
+                value={inviteEmail}
+                onChange={e => setInviteEmail(e.target.value)}
+                type="email"
+                dir="ltr"
+                className="h-10"
+              />
+              <Button size="sm" variant="outline" onClick={handleInvite} disabled={inviting} className="gap-1 shrink-0 h-10">
+                <UserPlus className="w-4 h-4" />{inviting ? "שולח..." : "הזמן"}
+              </Button>
+            </div>
             <Input
-              placeholder="אימייל השותף/ה"
-              value={inviteEmail}
-              onChange={e => setInviteEmail(e.target.value)}
-              type="email"
-              dir="ltr"
-              className="h-10"
+              placeholder="כינוי למוזמן/ת (אופציונלי)"
+              value={inviteNickname}
+              onChange={e => setInviteNickname(e.target.value)}
+              className="h-9 text-sm"
             />
-            <Button size="sm" variant="outline" onClick={handleInvite} disabled={inviting} className="gap-1 shrink-0 h-10">
-              <UserPlus className="w-4 h-4" />{inviting ? "שולח..." : "הזמן"}
-            </Button>
           </div>
           <button
             onClick={handleCopyInviteLink}
@@ -324,6 +374,27 @@ const Settings = () => {
           </button>
         </CardContent>
       </Card>
+
+      {/* Remove Member Confirmation */}
+      <AlertDialog open={!!removeMember} onOpenChange={open => !open && setRemoveMember(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>הסרת חבר/ה מהחיפוש</AlertDialogTitle>
+            <AlertDialogDescription>
+              האם להסיר את {removeMember?.name} מהחיפוש? לאחר ההסרה לא תהיה לו/לה גישה לנכסים ולנתונים במרחב החיפוש הזה.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>ביטול</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => removeMember && handleRemoveMember(removeMember.id)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              הסר
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Budget */}
       <Card>
