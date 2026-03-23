@@ -39,8 +39,8 @@ Deno.serve(async (req) => {
     }
     const callerUserId = callerUser.id;
 
-    const { email, workspace_id } = await req.json();
-    console.log("Invite request:", { email, workspace_id, callerUserId });
+    const { email, workspace_id, nickname } = await req.json();
+    console.log("Invite request:", { email, workspace_id, nickname, callerUserId });
 
     if (!email || !workspace_id) {
       return new Response(
