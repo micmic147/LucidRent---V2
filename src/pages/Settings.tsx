@@ -178,6 +178,7 @@ const Settings = () => {
       } else {
         toast.success(data?.message || "השותף/ה הוזמן/ה בהצלחה!");
         setInviteEmail("");
+        setInviteNickname("");
         queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
       }
     } catch (e) {
