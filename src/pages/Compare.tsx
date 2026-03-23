@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useState, Fragment } from "react";
+import { useState, Fragment, useMemo } from "react";
 import { GitCompare, AlertTriangle, Star, TrendingDown, HelpCircle, CheckCircle2, Lightbulb } from "lucide-react";
 import { generateComparisonInsights } from "@/lib/scoring";
 
