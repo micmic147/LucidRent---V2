@@ -149,9 +149,21 @@ const Settings = () => {
     const trimmed = inviteEmail.trim();
     if (!trimmed || !workspaceId || !user) return;
 
+    // Client-side rate limiting
+    if (rateLimitInvite()) {
+      toast.error("יותר מדי הזמנות — נסו שוב בעוד דקה");
+      return;
+    }
+
     // Client-side email validation
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) || trimmed.length > 254) {
       toast.error("כתובת האימייל אינה תקינה");
+      return;
+    }
+
+    // Nickname length limit
+    if (inviteNickname.trim().length > 50) {
+      toast.error("כינוי ארוך מדי (מקסימום 50 תווים)");
       return;
     }
 
