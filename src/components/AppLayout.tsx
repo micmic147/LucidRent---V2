@@ -24,6 +24,7 @@ const AppLayout = () => {
   const { workspaceId, loading: wsLoading, error: wsError, refresh } = useWorkspace();
 
   const { canInstall, promptInstall, dismiss } = usePwaInstall();
+  const { isDark, toggle: toggleTheme } = useTheme();
 
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";
