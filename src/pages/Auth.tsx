@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { translateAuthError } from "@/lib/constants";
+import { rateLimitAuth, rateLimitResend } from "@/lib/rateLimiter";
 import { toast } from "sonner";
 import { ArrowRight } from "lucide-react";
 import logo from "@/assets/logo-2.png";
@@ -29,17 +30,39 @@ const Auth = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+
+    // Client-side rate limiting
+    const action = isLogin ? "login" : "signup";
+    if (rateLimitAuth(action)) {
+      setError("יותר מדי ניסיונות — נסו שוב בעוד דקה");
+      return;
+    }
+
+    // Input length validation
+    if (email.length > 254) {
+      setError("כתובת האימייל ארוכה מדי");
+      return;
+    }
+    if (password.length > 128) {
+      setError("הסיסמה ארוכה מדי");
+      return;
+    }
+    if (!isLogin && displayName.length > 100) {
+      setError("השם ארוך מדי (מקסימום 100 תווים)");
+      return;
+    }
+
     setLoading(true);
 
     if (isLogin) {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) setError(translateAuthError(error.message));
       else navigate("/");
     } else {
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: email.trim(),
         password,
-        options: { data: { display_name: displayName } },
+        options: { data: { display_name: displayName.trim() } },
       });
       if (error) setError(translateAuthError(error.message));
       else if (data.session) navigate("/");
@@ -90,6 +113,10 @@ const Auth = () => {
                 <button
                   type="button"
                   onClick={async () => {
+                    if (rateLimitResend()) {
+                      toast.error("נסו שוב בעוד כמה דקות");
+                      return;
+                    }
                     const { error } = await supabase.auth.resend({ type: "signup", email });
                     if (error) toast.error("שגיאה בשליחה חוזרת");
                     else toast.success("המייל נשלח שוב!");
@@ -177,7 +204,11 @@ const Auth = () => {
                       toast.error("הזינו את כתובת האימייל שלכם קודם");
                       return;
                     }
-                    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+                    if (rateLimitResend()) {
+                      toast.error("נסו שוב בעוד כמה דקות");
+                      return;
+                    }
+                    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
                       redirectTo: `${window.location.origin}/reset-password`,
                     });
                     if (error) toast.error("שגיאה בשליחת מייל לאיפוס סיסמה");

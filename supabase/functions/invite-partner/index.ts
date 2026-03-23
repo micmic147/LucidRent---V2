@@ -40,11 +40,26 @@ Deno.serve(async (req) => {
     const callerUserId = callerUser.id;
 
     const { email, workspace_id, nickname } = await req.json();
-    console.log("Invite request:", { email, workspace_id, nickname, callerUserId });
+    console.log("Invite request:", { workspace_id, callerUserId });
 
     if (!email || !workspace_id) {
       return new Response(
         JSON.stringify({ error: "חסרים פרטים — אימייל ומרחב חיפוש נדרשים" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Input length validation
+    if (typeof email !== "string" || email.length > 254) {
+      return new Response(
+        JSON.stringify({ error: "כתובת האימייל אינה תקינה" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (nickname && (typeof nickname !== "string" || nickname.length > 100)) {
+      return new Response(
+        JSON.stringify({ error: "כינוי ארוך מדי" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -202,7 +217,7 @@ Deno.serve(async (req) => {
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {
-    console.error("Unexpected error:", err);
+    console.error("Unexpected error in invite-partner:", err);
     return new Response(
       JSON.stringify({ error: "שגיאה בלתי צפויה" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

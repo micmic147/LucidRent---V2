@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { UserPlus, Users, Info, Shield, SlidersHorizontal, Home, DollarSign, Settings2, ChevronLeft, Copy, Trash2, Clock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { rateLimitInvite } from "@/lib/rateLimiter";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -148,9 +149,21 @@ const Settings = () => {
     const trimmed = inviteEmail.trim();
     if (!trimmed || !workspaceId || !user) return;
 
+    // Client-side rate limiting
+    if (rateLimitInvite()) {
+      toast.error("יותר מדי הזמנות — נסו שוב בעוד דקה");
+      return;
+    }
+
     // Client-side email validation
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) || trimmed.length > 254) {
       toast.error("כתובת האימייל אינה תקינה");
+      return;
+    }
+
+    // Nickname length limit
+    if (inviteNickname.trim().length > 50) {
+      toast.error("כינוי ארוך מדי (מקסימום 50 תווים)");
       return;
     }
 

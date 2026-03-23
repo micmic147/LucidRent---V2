@@ -135,6 +135,25 @@ const Profile = () => {
 
   const handleSave = async () => {
     if (!user) return;
+
+    // Input validation
+    if (displayName.trim().length > 100) {
+      toast.error("השם ארוך מדי (מקסימום 100 תווים)");
+      return;
+    }
+    if (phone.trim().length > 20) {
+      toast.error("מספר הטלפון ארוך מדי");
+      return;
+    }
+    if (preferredCities.length > 20 || preferredNeighborhoods.length > 30) {
+      toast.error("יותר מדי ערכים ברשימת המועדפים");
+      return;
+    }
+    if (personalNotes.trim().length > 2000) {
+      toast.error("הערות אישיות ארוכות מדי (מקסימום 2000 תווים)");
+      return;
+    }
+
     setSaving(true);
     const { error } = await supabase
       .from("profiles")

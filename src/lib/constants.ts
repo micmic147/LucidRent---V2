@@ -74,6 +74,12 @@ export const translateAuthError = (msg: string): string => {
     "Password should be at least 6 characters": "הסיסמה חייבת להכיל לפחות 6 תווים",
     "Signup requires a valid password": "נדרשת סיסמה תקינה",
     "Unable to validate email address: invalid format": "כתובת האימייל אינה תקינה",
+    "Email rate limit exceeded": "יותר מדי ניסיונות — נסו שוב מאוחר יותר",
+    "For security purposes, you can only request this after": "נסו שוב בעוד מספר דקות",
   };
-  return map[msg] || msg;
+  // Match known errors; never expose raw backend messages
+  for (const [key, value] of Object.entries(map)) {
+    if (msg.includes(key)) return value;
+  }
+  return "אירעה שגיאה — נסו שוב מאוחר יותר";
 };
