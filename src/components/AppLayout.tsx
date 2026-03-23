@@ -80,6 +80,13 @@ const AppLayout = () => {
               <img src={logo} alt="LucidRent" className="h-8 w-auto" />
               <span className="text-base font-bold text-foreground tracking-tight">LucidRent</span>
             </div>
+            <button
+              onClick={() => navigate("/profile")}
+              className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+              aria-label="פרופיל אישי"
+            >
+              <UserCircle className="w-5 h-5" />
+            </button>
           </div>
         </header>
 
