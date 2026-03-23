@@ -127,6 +127,10 @@ export type Database = {
           display_name: string | null
           id: string
           onboarding_step: string
+          personal_notes: string | null
+          phone: string | null
+          preferred_cities: string[] | null
+          preferred_neighborhoods: string[] | null
           updated_at: string
           user_id: string
           workspace_id: string | null
@@ -136,6 +140,10 @@ export type Database = {
           display_name?: string | null
           id?: string
           onboarding_step?: string
+          personal_notes?: string | null
+          phone?: string | null
+          preferred_cities?: string[] | null
+          preferred_neighborhoods?: string[] | null
           updated_at?: string
           user_id: string
           workspace_id?: string | null
@@ -145,6 +153,10 @@ export type Database = {
           display_name?: string | null
           id?: string
           onboarding_step?: string
+          personal_notes?: string | null
+          phone?: string | null
+          preferred_cities?: string[] | null
+          preferred_neighborhoods?: string[] | null
           updated_at?: string
           user_id?: string
           workspace_id?: string | null
