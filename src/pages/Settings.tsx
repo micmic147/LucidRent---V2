@@ -200,6 +200,20 @@ const Settings = () => {
     }
   };
 
+  const handleRemoveMember = async (memberId: string) => {
+    const { error } = await supabase
+      .from("workspace_members")
+      .delete()
+      .eq("id", memberId);
+    if (error) {
+      toast.error("שגיאה בהסרת החבר/ה");
+    } else {
+      toast.success("החבר/ה הוסר/ה מהחיפוש");
+      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+    }
+    setRemoveMember(null);
+  };
+
   const handleCopyInviteLink = () => {
     const link = `${window.location.origin}/auth?mode=signup`;
     navigator.clipboard.writeText(link).then(() => {
