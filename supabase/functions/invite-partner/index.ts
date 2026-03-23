@@ -146,7 +146,7 @@ Deno.serve(async (req) => {
       // User not registered — send invitation email via Supabase Auth
       const { data: inviteData, error: inviteErr } = await adminClient.auth.admin.inviteUserByEmail(normalizedEmail, {
         data: { invited_to_workspace: workspace_id },
-        redirectTo: "https://historai.site",
+        redirectTo: "https://lucid-rent-maps.lovable.app",
       });
 
       if (inviteErr || !inviteData?.user) {
