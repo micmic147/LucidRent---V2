@@ -1370,6 +1370,7 @@ export type Database = {
           id: string
           invitation_status: string
           invited_email: string | null
+          invited_nickname: string | null
           joined_at: string | null
           role: string
           updated_at: string
@@ -1381,6 +1382,7 @@ export type Database = {
           id?: string
           invitation_status?: string
           invited_email?: string | null
+          invited_nickname?: string | null
           joined_at?: string | null
           role?: string
           updated_at?: string
@@ -1392,6 +1394,7 @@ export type Database = {
           id?: string
           invitation_status?: string
           invited_email?: string | null
+          invited_nickname?: string | null
           joined_at?: string | null
           role?: string
           updated_at?: string
