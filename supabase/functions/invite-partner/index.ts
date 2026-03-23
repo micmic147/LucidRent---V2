@@ -217,7 +217,7 @@ Deno.serve(async (req) => {
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {
-    console.error("Unexpected error:", err);
+    console.error("Unexpected error in invite-partner:", err);
     return new Response(
       JSON.stringify({ error: "שגיאה בלתי צפויה" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
