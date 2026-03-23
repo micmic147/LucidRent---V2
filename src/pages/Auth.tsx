@@ -204,7 +204,11 @@ const Auth = () => {
                       toast.error("הזינו את כתובת האימייל שלכם קודם");
                       return;
                     }
-                    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+                    if (rateLimitResend()) {
+                      toast.error("נסו שוב בעוד כמה דקות");
+                      return;
+                    }
+                    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
                       redirectTo: `${window.location.origin}/reset-password`,
                     });
                     if (error) toast.error("שגיאה בשליחת מייל לאיפוס סיסמה");
