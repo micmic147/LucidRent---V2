@@ -1,54 +1,31 @@
 
 
-# Plan: Enhanced User Profile Page
+# Plan: Merge WhatsApp Icons + Add Dark Mode Toggle
 
-## Current State
-- Profile page exists at `/profile` with only name editing and logout
-- No nav link to profile (only reachable via direct URL)
-- `profiles` table has: `user_id`, `workspace_id`, `display_name`, `onboarding_step`
-- No personal phone or preferred locations columns
+## Two Changes
 
-## Changes
+### A. Merge duplicate WhatsApp icons into one unified menu
 
-### A. Database Migration
-Add personal profile columns to `profiles`:
-```sql
-ALTER TABLE profiles
-  ADD COLUMN phone text,
-  ADD COLUMN preferred_cities text[] DEFAULT '{}',
-  ADD COLUMN preferred_neighborhoods text[] DEFAULT '{}',
-  ADD COLUMN personal_notes text;
-```
+**Current state**: In `Contacts.tsx` (line 136-147), there are two separate WhatsApp elements per contact:
+1. A plain `<a>` link with WhatsAppIcon that opens an empty chat
+2. A `WhatsAppTemplateMenu` popover with template options
 
-### B. `src/pages/Profile.tsx` — Full Redesign
-Expand from a minimal name-only card into a proper multi-section profile page:
+**Fix**: Update `WhatsAppTemplateMenu` to include a "הודעה ריקה" (empty message) option at the top of the template list. Then in `Contacts.tsx`, remove the standalone WhatsApp `<a>` link and keep only the single `WhatsAppTemplateMenu`. Same fix in `PropertyDetail.tsx` if applicable.
 
-**Section 1 — פרטים אישיים (Personal Details)**
-- Display name (editable, existing)
-- Email (read-only, shown from auth user)
-- Phone (editable, new)
+### B. Dark mode toggle in header
 
-**Section 2 — אזורים מועדפים (Preferred Locations)**
-- Preferred cities (tag-style input with add/remove)
-- Preferred neighborhoods (tag-style input with add/remove)
+**Current state**: Only light theme CSS variables defined in `index.css`. Tailwind config has `darkMode: ["class"]` already set. No dark theme variables or toggle exist.
 
-**Section 3 — הערות אישיות (Personal Notes)**
-- Free text area for personal notes/preferences
-
-**Section 4 — סביבת עבודה (Workspace Info)**
-- Current workspace name (read-only display)
-
-**Section 5 — חשבון (Account)**
-- Logout button
-
-All sections save independently or via a single save button. Email change is NOT supported (shown read-only) to avoid auth complexity.
-
-### C. `src/components/AppLayout.tsx` — Add Profile Link
-Add a user avatar/icon button in the top header bar that navigates to `/profile`.
+**Fix**:
+1. Add `.dark` CSS variables to `index.css` with appropriate dark palette (dark backgrounds, lighter text, adjusted card/border/muted colors — keeping the green primary intact)
+2. Create a small `useTheme` hook that reads/writes `localStorage` and toggles the `dark` class on `<html>`
+3. Add a Sun/Moon toggle button in `AppLayout.tsx` header, next to the profile icon
 
 | File | Change |
 |------|--------|
-| Migration | Add `phone`, `preferred_cities`, `preferred_neighborhoods`, `personal_notes` to profiles |
-| `src/pages/Profile.tsx` | Full redesign with multiple sections |
-| `src/components/AppLayout.tsx` | Add profile icon in header |
+| `src/components/property/WhatsAppTemplateMenu.tsx` | Add "הודעה ריקה" option that opens empty WhatsApp chat |
+| `src/pages/Contacts.tsx` | Remove standalone WhatsApp `<a>`, keep only `WhatsAppTemplateMenu` |
+| `src/index.css` | Add `.dark` theme variables |
+| `src/hooks/useTheme.ts` | New: theme toggle hook with localStorage persistence |
+| `src/components/AppLayout.tsx` | Add dark mode toggle button in header |
 
