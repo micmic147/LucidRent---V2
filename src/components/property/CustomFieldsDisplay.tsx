@@ -18,7 +18,7 @@ const CustomFieldsDisplay = ({ propertyId }: Props) => {
         .select("*")
         .eq("workspace_id", workspaceId!)
         .eq("is_active", true)
-        .eq("is_visible", true)
+        .eq("show_in_detail", true)
         .order("order_index");
       return data ?? [];
     },

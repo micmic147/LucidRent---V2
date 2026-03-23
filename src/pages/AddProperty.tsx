@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { logPropertyEvent } from "@/lib/activityLog";
 import { useAuth } from "@/contexts/AuthContext";
@@ -9,8 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import YesNoSelector from "@/components/ui/yes-no-selector";
 import { ArrowRight, CheckCircle2, Save, ArrowLeft } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import CityAutocomplete from "@/components/address/CityAutocomplete";
 import StreetAutocomplete from "@/components/address/StreetAutocomplete";
@@ -24,6 +27,26 @@ const sourceOptions = [
   { value: "sign", label: "שלט בבניין" },
   { value: "other", label: "אחר" },
 ];
+
+type CustomFieldDef = {
+  id: string;
+  label_he: string;
+  key_name: string;
+  field_type: string;
+  category: string;
+  is_required: boolean;
+  options_json: any;
+  order_index: number;
+};
+
+type CustomFieldValue = {
+  field_definition_id: string;
+  value_text?: string | null;
+  value_number?: number | null;
+  value_boolean?: boolean | null;
+  value_date?: string | null;
+  value_json?: any;
+};
 
 const AddProperty = () => {
   const { user } = useAuth();
@@ -46,11 +69,27 @@ const AddProperty = () => {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [customValues, setCustomValues] = useState<Record<string, CustomFieldValue>>({});
+
+  // Fetch custom fields for the add form
+  const { data: customFields } = useQuery({
+    queryKey: ["field-definitions-add-form", workspaceId],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("property_field_definitions")
+        .select("*")
+        .eq("workspace_id", workspaceId!)
+        .eq("is_active", true)
+        .eq("show_in_add_form", true)
+        .order("order_index");
+      return (data ?? []) as CustomFieldDef[];
+    },
+    enabled: !!workspaceId,
+  });
 
   const handleCityChange = (name: string, code: number | null) => {
     setCity(name);
     setCityCode(code);
-    // Clear street when city changes
     setStreet("");
     setStreetCode(null);
   };
@@ -65,6 +104,32 @@ const AddProperty = () => {
     return parts.join(" ") || null;
   };
 
+  const updateCustomValue = (fieldId: string, updates: Partial<CustomFieldValue>) => {
+    setCustomValues(prev => ({
+      ...prev,
+      [fieldId]: { ...prev[fieldId], field_definition_id: fieldId, ...updates },
+    }));
+  };
+
+  const saveCustomFieldValues = async (propertyId: string) => {
+    const entries = Object.entries(customValues).filter(([_, v]) => {
+      return v.value_text || v.value_number != null || v.value_boolean != null || v.value_date || v.value_json;
+    });
+    if (entries.length === 0) return;
+
+    for (const [fieldId, val] of entries) {
+      await supabase.from("property_field_values").upsert({
+        property_id: propertyId,
+        field_definition_id: fieldId,
+        value_text: val.value_text ?? null,
+        value_number: val.value_number ?? null,
+        value_boolean: val.value_boolean ?? null,
+        value_date: val.value_date ?? null,
+        value_json: val.value_json ?? null,
+      } as any, { onConflict: "property_id,field_definition_id" });
+    }
+  };
+
   const handleSubmit = async (continueToEdit: boolean) => {
     if (!workspaceId || !user) {
       toast.error("שגיאת מערכת — נסו לרענן את הדף.");
@@ -73,6 +138,26 @@ const AddProperty = () => {
     if (!city.trim()) { toast.error("נא לבחור עיר"); return; }
     if (!rooms) { toast.error("נא למלא מספר חדרים"); return; }
     if (!monthlyRent) { toast.error("נא למלא שכירות חודשית"); return; }
+
+    // Validate required custom fields
+    if (customFields?.length) {
+      for (const field of customFields) {
+        if (!field.is_required) continue;
+        const val = customValues[field.id];
+        const isEmpty =
+          !val ||
+          (field.field_type === "boolean" && val.value_boolean == null) ||
+          (field.field_type === "number" && val.value_number == null) ||
+          (field.field_type === "date" && !val.value_date) ||
+          (field.field_type === "multi_select" && (!Array.isArray(val.value_json) || val.value_json.length === 0)) ||
+          (!["boolean", "number", "date", "multi_select"].includes(field.field_type) && !val.value_text);
+        if (isEmpty) {
+          toast.error(`נא למלא את השדה: ${field.label_he}`);
+          return;
+        }
+      }
+    }
+
     setSaving(true);
 
     let contactId: string | null = null;
@@ -92,7 +177,7 @@ const AddProperty = () => {
       workspace_id: workspaceId,
       created_by_user_id: user.id,
       title,
-      address: address,
+      address,
       city: city || null,
       city_code: cityCode,
       street: street || null,
@@ -114,6 +199,11 @@ const AddProperty = () => {
       return;
     }
 
+    // Save custom field values
+    if (data?.id) {
+      await saveCustomFieldValues(data.id);
+    }
+
     queryClient.invalidateQueries({ queryKey: ["properties"] });
 
     if (data?.id) {
@@ -133,11 +223,117 @@ const AddProperty = () => {
     } else {
       setSaved(true);
       setSavedId(data?.id ?? null);
-      setTimeout(() => {
-        navigate("/properties");
-      }, 1200);
+      setTimeout(() => navigate("/properties"), 1200);
     }
     setSaving(false);
+  };
+
+  const renderCustomField = (field: CustomFieldDef) => {
+    const val = customValues[field.id];
+    const options = Array.isArray(field.options_json) ? field.options_json : [];
+
+    switch (field.field_type) {
+      case "boolean":
+        return (
+          <div className="flex items-center justify-between py-2">
+            <Label>{field.label_he}{field.is_required && <span className="text-destructive mr-1">*</span>}</Label>
+            <YesNoSelector
+              value={val?.value_boolean ?? null}
+              onChange={v => updateCustomValue(field.id, { value_boolean: v })}
+              className="w-[130px]"
+            />
+          </div>
+        );
+      case "number":
+        return (
+          <div className="space-y-1.5">
+            <Label className="text-sm">{field.label_he}{field.is_required && <span className="text-destructive mr-1">*</span>}</Label>
+            <Input
+              type="number"
+              value={val?.value_number ?? ""}
+              onChange={e => updateCustomValue(field.id, { value_number: e.target.value ? Number(e.target.value) : null })}
+              dir="ltr"
+              className="h-12"
+            />
+          </div>
+        );
+      case "date":
+        return (
+          <div className="space-y-1.5">
+            <Label className="text-sm">{field.label_he}{field.is_required && <span className="text-destructive mr-1">*</span>}</Label>
+            <Input
+              type="date"
+              value={val?.value_date ?? ""}
+              onChange={e => updateCustomValue(field.id, { value_date: e.target.value || null })}
+              dir="ltr"
+              className="h-12"
+            />
+          </div>
+        );
+      case "long_text":
+        return (
+          <div className="space-y-1.5">
+            <Label className="text-sm">{field.label_he}{field.is_required && <span className="text-destructive mr-1">*</span>}</Label>
+            <Textarea
+              value={val?.value_text ?? ""}
+              onChange={e => updateCustomValue(field.id, { value_text: e.target.value || null })}
+              rows={3}
+            />
+          </div>
+        );
+      case "single_select":
+        return (
+          <div className="space-y-1.5">
+            <Label className="text-sm">{field.label_he}{field.is_required && <span className="text-destructive mr-1">*</span>}</Label>
+            <Select value={val?.value_text ?? ""} onValueChange={v => updateCustomValue(field.id, { value_text: v || null })}>
+              <SelectTrigger className="h-12"><SelectValue placeholder="—" /></SelectTrigger>
+              <SelectContent>
+                {options.map((opt: any) => (
+                  <SelectItem key={opt.value} value={opt.value}>{opt.label_he}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        );
+      case "multi_select": {
+        const selected: string[] = Array.isArray(val?.value_json) ? val.value_json : [];
+        const toggle = (optVal: string) => {
+          const next = selected.includes(optVal) ? selected.filter(s => s !== optVal) : [...selected, optVal];
+          updateCustomValue(field.id, { value_json: next });
+        };
+        return (
+          <div className="space-y-1.5">
+            <Label className="text-sm">{field.label_he}{field.is_required && <span className="text-destructive mr-1">*</span>}</Label>
+            <div className="flex flex-wrap gap-1.5">
+              {options.map((opt: any) => {
+                const active = selected.includes(opt.value);
+                return (
+                  <Badge
+                    key={opt.value}
+                    variant={active ? "default" : "outline"}
+                    className={`cursor-pointer transition-colors text-xs px-2.5 py-1 ${active ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+                    onClick={() => toggle(opt.value)}
+                  >
+                    {opt.label_he}
+                  </Badge>
+                );
+              })}
+            </div>
+          </div>
+        );
+      }
+      default: // short_text
+        return (
+          <div className="space-y-1.5">
+            <Label className="text-sm">{field.label_he}{field.is_required && <span className="text-destructive mr-1">*</span>}</Label>
+            <Input
+              value={val?.value_text ?? ""}
+              onChange={e => updateCustomValue(field.id, { value_text: e.target.value || null })}
+              className="h-12"
+            />
+          </div>
+        );
+    }
   };
 
   if (saved) {
@@ -151,6 +347,12 @@ const AddProperty = () => {
       </div>
     );
   }
+
+  // Group custom fields by category
+  const customFieldsByCategory = (customFields ?? []).reduce<Record<string, CustomFieldDef[]>>((acc, f) => {
+    (acc[f.category] ??= []).push(f);
+    return acc;
+  }, {});
 
   return (
     <div className="animate-slide-up pb-6">
@@ -175,20 +377,11 @@ const AddProperty = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-sm">עיר *</Label>
-                  <CityAutocomplete
-                    value={city}
-                    cityCode={cityCode}
-                    onChange={handleCityChange}
-                  />
+                  <CityAutocomplete value={city} cityCode={cityCode} onChange={handleCityChange} />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-sm">רחוב</Label>
-                  <StreetAutocomplete
-                    cityCode={cityCode}
-                    value={street}
-                    streetCode={streetCode}
-                    onChange={handleStreetChange}
-                  />
+                  <StreetAutocomplete cityCode={cityCode} value={street} streetCode={streetCode} onChange={handleStreetChange} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -256,24 +449,23 @@ const AddProperty = () => {
               </div>
             </div>
 
+            {/* Custom Fields */}
+            {Object.entries(customFieldsByCategory).map(([cat, catFields]) => (
+              <div key={cat} className="border-t border-border pt-4 space-y-3">
+                <p className="text-xs font-medium text-muted-foreground">שדות מותאמים — {cat}</p>
+                {catFields.map(field => (
+                  <div key={field.id}>{renderCustomField(field)}</div>
+                ))}
+              </div>
+            ))}
+
             {/* Actions */}
             <div className="flex flex-col gap-2 pt-2">
-              <Button
-                type="button"
-                onClick={() => handleSubmit(false)}
-                className="w-full h-12 gap-2 text-base"
-                disabled={saving}
-              >
+              <Button type="button" onClick={() => handleSubmit(false)} className="w-full h-12 gap-2 text-base" disabled={saving}>
                 <Save className="w-4 h-4" />
                 {saving ? "שומר..." : "שמירה מהירה"}
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleSubmit(true)}
-                className="w-full h-12 gap-2 text-base"
-                disabled={saving}
-              >
+              <Button type="button" variant="outline" onClick={() => handleSubmit(true)} className="w-full h-12 gap-2 text-base" disabled={saving}>
                 <ArrowLeft className="w-4 h-4" />
                 שמור והמשך לעריכה
               </Button>
