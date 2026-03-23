@@ -14,6 +14,11 @@ const WhatsAppTemplateMenu = ({ phone, contactName, propertyAddress, userName }:
 
   const ctx: WhatsAppTemplateContext = { contactName, propertyAddress, userName };
 
+  const handleEmpty = () => {
+    const url = buildWhatsAppUrl(phone);
+    if (url) window.open(url, "_blank", "noopener,noreferrer");
+  };
+
   const handleTemplate = (templateId: string) => {
     const template = whatsappTemplates.find(t => t.id === templateId);
     if (!template) return;
@@ -30,6 +35,13 @@ const WhatsAppTemplateMenu = ({ phone, contactName, propertyAddress, userName }:
       </PopoverTrigger>
       <PopoverContent dir="rtl" className="w-56 p-1.5" align="start">
         <p className="text-xs font-medium text-muted-foreground px-2 py-1">שלח הודעת WhatsApp</p>
+        <button
+          onClick={handleEmpty}
+          className="w-full text-right text-sm px-2 py-1.5 rounded hover:bg-muted transition-colors font-medium"
+        >
+          💬 הודעה ריקה
+        </button>
+        <div className="h-px bg-border my-1" />
         {whatsappTemplates.map(t => (
           <button
             key={t.id}
