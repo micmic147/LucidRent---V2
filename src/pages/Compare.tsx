@@ -59,6 +59,34 @@ const Compare = () => {
     enabled: !!workspaceId,
   });
 
+  // Custom comparable fields
+  const { data: customFieldDefs } = useQuery({
+    queryKey: ["field-definitions-comparison", workspaceId],
+    queryFn: async () => {
+      const { data } = await (supabase
+        .from("property_field_definitions")
+        .select("*")
+        .eq("workspace_id", workspaceId!)
+        .eq("is_active", true) as any)
+        .eq("show_in_comparison", true)
+        .order("order_index");
+      return data ?? [];
+    },
+    enabled: !!workspaceId,
+  });
+
+  const { data: customFieldValues } = useQuery({
+    queryKey: ["field-values-comparison", selectedIds],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("property_field_values")
+        .select("*")
+        .in("property_id", selectedIds);
+      return data ?? [];
+    },
+    enabled: selectedIds.length > 0,
+  });
+
   const toggleSelect = (id: string) => {
     setSelectedIds(prev =>
       prev.includes(id) ? prev.filter(x => x !== id) : prev.length < 5 ? [...prev, id] : prev
