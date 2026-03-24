@@ -11,7 +11,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ExternalLink } from "lucide-react";
+import { toast } from "sonner";
+import { computeAllScores } from "@/lib/scoring";
+import YesNoSelector from "@/components/ui/yes-no-selector";
+import PropertyFeaturesSection from "@/components/property/PropertyFeaturesSection";
+import CustomFieldsSection from "@/components/property/CustomFieldsSection";
+import CityAutocomplete from "@/components/address/CityAutocomplete";
+import StreetAutocomplete from "@/components/address/StreetAutocomplete";
+
+const sourceOptions = [
+  { value: "yad2", label: "יד2" },
+  { value: "facebook", label: "פייסבוק" },
+  { value: "madlan", label: "מדלן" },
+  { value: "broker", label: "מתווך" },
+  { value: "friend", label: "חבר/מכר" },
+  { value: "sign", label: "שלט בבניין" },
+  { value: "other", label: "אחר" },
+];
 import { toast } from "sonner";
 import { computeAllScores } from "@/lib/scoring";
 import YesNoSelector from "@/components/ui/yes-no-selector";
