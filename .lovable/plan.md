@@ -1,70 +1,46 @@
 
 
-# Plan: Three Fixes — Source/Contact in Edit, Built-in Field Editing, Logout Button
+# Plan: Fix Four Issues — Delete All Fields, Reorder Arrows, Conditional Sub-fields, Source Card Visibility
 
-## Issue 1: Source, URL, Contact Not Editable After Property Creation
+## Issues Found
 
-The PropertyEdit page is missing fields for `source`, `source_url`, and contact info. These exist on the `properties` table but are only in AddProperty.
+### 1. Delete button missing on built-in fields
+In `FieldSettings.tsx` line 362, delete button only renders for `!field.is_builtin`. User wants ALL fields deletable (or at least hideable/removable).
 
-**Fix**: Add a "מקור ואיש קשר" card to `PropertyEdit.tsx` with:
-- מקור (source) — dropdown: יד2, פייסבוק, מתווך, חברים, אחר
-- קישור למודעה (source_url) — text input
-- Contact association — show linked contact name/phone (read-only with link to contacts page), or allow linking a new contact
+**Fix**: For built-in fields, instead of hard-deleting, set `is_active = false` (soft-delete). Show delete (trash) button on all fields. For built-in fields, the delete action deactivates instead of removing the row. Add a visual indicator or toast clarifying the field was hidden, not permanently deleted.
 
-## Issue 2: Built-in Fields Not Editable in Field Settings
+### 2. Reorder arrows not working
+The `moveField` function (line 192-204) swaps `order_index` values between two fields. But the fields are grouped by category first (line 215-218), then sorted within each group. The `moveField` function sorts ALL fields by order_index and tries to swap — but the swap may cross category boundaries, and the UI renders by category. Also, the `as any` cast on update calls may cause issues.
 
-Currently the edit dialog for built-in fields blocks type changes (`disabled={isBuiltin}`) but also blocks options editing. The `renderFieldDialog` shows the options textarea only for select types, but built-in boolean/number fields can't have their options changed. The real issue: built-in fields like "חלונות כפולים" or "מזגן" should allow:
-- Toggling visibility (already works via chips)
-- Editing label
-- Editing options (for select-type built-in fields like ac_types)
+**Fix**: Make `moveField` work within the same category group. Find the field's position among its category peers and swap with the adjacent peer in that category.
 
-**Fix**: In `FieldSettings.tsx` `renderFieldDialog`, allow options editing for built-in fields that are select-type. The current code already allows label/category/required/visibility editing for built-in fields — just blocks type change. The options textarea already shows for select types. So the main gap is that built-in fields with type `multi_select` or `single_select` should show and allow editing of their options. This already works in the current code — the `disabled={isBuiltin}` only applies to the type selector. Let me verify by re-reading line 253:
+### 3. Conditional sub-fields in Add Property
+The Add Property form renders custom fields (including built-in ones from `property_field_definitions`) but the built-in feature fields with conditional sub-fields (parking_type shows when has_parking=true, etc.) are NOT in AddProperty at all — they only appear in PropertyEdit via `PropertyFeaturesSection`. The custom fields in AddProperty render ALL fields flat without the conditional logic.
 
-```
-<Select ... disabled={isBuiltin}>
-```
+**Fix**: Add `PropertyFeaturesSection` to the AddProperty form (between the contact section and custom fields section). This component already handles the conditional sub-field logic and respects field definitions visibility. Need to create a local form state object and `set`/`numVal`/`boolVal` helpers for it, then include those values in the property insert.
 
-This is correct — type is locked but options are editable. The visibility chips also work for all fields. So the user's complaint may be that built-in fields don't appear in the field definitions list at all (they're hardcoded in AddProperty, not in the `property_field_definitions` table).
-
-**Root cause**: Built-in fields like "חלונות כפולים" and "מזגן" are hardcoded in `PropertyFeaturesSection.tsx` and `AddProperty.tsx`. They are NOT in the `property_field_definitions` table. The Field Settings page only shows rows from that table. So the user literally cannot manage these built-in fields.
-
-**Fix**: Seed built-in field definitions into `property_field_definitions` for each workspace (via migration or on first load), then make AddProperty/PropertyEdit respect the `show_in_add_form` / `is_active` flags for those built-in fields. This is a larger change — but the simpler approach is: allow the Field Settings page to show a "seed built-in fields" action that populates the table with all hardcoded fields, making them manageable.
-
-Actually the simpler practical fix: Add a migration that inserts built-in field definitions for all existing workspaces, marking them `is_builtin = true`. Then modify `PropertyFeaturesSection` to read from field definitions and respect visibility flags.
-
-This is complex. For now, the most impactful approach:
-1. Seed built-in fields into `property_field_definitions` for existing workspaces
-2. Make `PropertyFeaturesSection` filter by `is_active` and `show_in_add_form` from the definitions
-
-## Issue 3: Logout Button in Header
-
-**Fix**: Add a `LogOut` icon button (red-tinted) next to the profile icon in `AppLayout.tsx` header. On click, call `supabase.auth.signOut()` and navigate to `/welcome`.
-
----
+### 4. Source & Contact card not visible in PropertyEdit
+Looking at the code, the Source & Contact card IS in PropertyEdit (lines 194-233). The user says it's not appearing — likely a rendering issue or the card is there but doesn't show because of the screenshot context being from PropertyDetail, not PropertyEdit. Actually re-reading the user's message: "אני לא רואה שנוספה כרטיסיה חדשה" — they may be referring to the Add Property form, not Edit. The source fields already exist in AddProperty (lines 418-435). So this may already be working. Will verify the PropertyEdit code is correct and ensure the card renders.
 
 ## Files Changed
 
 | File | Change |
 |------|--------|
-| `src/pages/PropertyEdit.tsx` | Add source/source_url/contact section |
-| `src/pages/FieldSettings.tsx` | Allow options editing for built-in select fields (already mostly works) |
-| `src/components/property/PropertyFeaturesSection.tsx` | Respect field definitions visibility flags |
-| `src/components/AppLayout.tsx` | Add red logout button in header |
-| Migration SQL | Seed built-in field definitions for existing workspaces |
+| `src/pages/FieldSettings.tsx` | Show delete/deactivate button on ALL fields; fix moveField to work within category |
+| `src/pages/AddProperty.tsx` | Add `PropertyFeaturesSection` with feature form state; include feature values in property insert |
 
 ## Detailed Changes
 
-### A. PropertyEdit — Add Source & Contact Card
-Insert a new Card after "סטטוס והחלטה" with:
-- `source` — Select with options: יד2, פייסבוק, מתווך, חברים, אחר
-- `source_url` — Input (link)
-- Read-only display of primary contact name/phone if linked
+### A. FieldSettings.tsx
+- Remove the `if (field.is_builtin) return;` guard in `deleteField` — instead, for built-in fields, update `is_active = false`
+- Show trash icon on ALL fields (remove the `!field.is_builtin &&` condition)
+- Fix `moveField`: filter fields by the same category before finding swap target
+- Add confirmation toast for built-in field deactivation
 
-### B. Built-in Field Management
-- Create a migration that inserts rows into `property_field_definitions` for each workspace, covering the main hardcoded fields (has_mamad, has_elevator, has_parking, has_ac, ac_types, double_glazed_windows, etc.) with `is_builtin = true`
-- Modify `PropertyFeaturesSection` to query field definitions and hide fields where `show_in_add_form = false` or `is_active = false`
-- This makes built-in fields manageable through the existing Field Settings UI
-
-### C. Logout Button
-Add `LogOut` icon from lucide-react in header, styled with red/destructive color. On click: sign out + navigate to `/welcome`.
+### B. AddProperty.tsx
+- Import `PropertyFeaturesSection`
+- Add feature-related state fields (`has_mamad`, `has_parking`, `has_ac`, etc.) as a `features` object
+- Create `set`, `numVal`, `boolVal` helpers for the features state
+- Render `PropertyFeaturesSection` in the form between contact and custom fields
+- Include all feature values in the property insert call
 
