@@ -17,6 +17,7 @@ import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import CityAutocomplete from "@/components/address/CityAutocomplete";
 import StreetAutocomplete from "@/components/address/StreetAutocomplete";
+import PropertyFeaturesSection from "@/components/property/PropertyFeaturesSection";
 
 const sourceOptions = [
   { value: "yad2", label: "יד2" },
