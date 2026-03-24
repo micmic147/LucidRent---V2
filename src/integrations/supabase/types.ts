@@ -1565,6 +1565,10 @@ export type Database = {
         Args: { _user_id: string; _workspace_id: string }
         Returns: boolean
       }
+      seed_builtin_field_definitions: {
+        Args: { _workspace_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
