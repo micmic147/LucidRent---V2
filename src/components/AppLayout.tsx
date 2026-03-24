@@ -6,6 +6,7 @@ import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 import { Button } from "@/components/ui/button";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { useTheme } from "@/hooks/useTheme";
+import { useAuth } from "@/contexts/AuthContext";
 import logo from "@/assets/logo-2.png";
 
 const navItems = [
