@@ -191,7 +191,49 @@ const PropertyEdit = () => {
         </CardContent>
       </Card>
 
-      {/* Basic Details */}
+      {/* Source & Contact */}
+      <Card>
+        <CardHeader><CardTitle className="text-base">מקור ואיש קשר</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label>מקור</Label>
+              <Select value={form.source ?? ""} onValueChange={v => set("source", v || null)}>
+                <SelectTrigger><SelectValue placeholder="בחרו מקור" /></SelectTrigger>
+                <SelectContent>
+                  {sourceOptions.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label>קישור למודעה</Label>
+              <div className="flex gap-1.5">
+                <Input
+                  type="url"
+                  value={form.source_url ?? ""}
+                  onChange={e => set("source_url", e.target.value || null)}
+                  placeholder="https://..."
+                  dir="ltr"
+                  className="flex-1"
+                />
+                {form.source_url && (
+                  <a href={form.source_url} target="_blank" rel="noopener noreferrer" className="p-2 rounded-md border border-border hover:bg-muted transition-colors shrink-0">
+                    <ExternalLink className="w-4 h-4 text-muted-foreground" />
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+          {primaryContact && (
+            <div className="border border-border/60 rounded-lg p-3 space-y-1">
+              <p className="text-xs text-muted-foreground">איש קשר ראשי</p>
+              <p className="text-sm font-medium">{primaryContact.full_name}</p>
+              {primaryContact.phone && <p className="text-xs text-muted-foreground" dir="ltr">{primaryContact.phone}</p>}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader><CardTitle className="text-base">פרטים בסיסיים</CardTitle></CardHeader>
         <CardContent className="space-y-3">
