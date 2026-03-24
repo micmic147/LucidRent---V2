@@ -199,6 +199,10 @@ const AddProperty = () => {
       source_url: sourceUrl || null,
       primary_contact_id: contactId,
       status: "חדש",
+      // Feature fields
+      ...Object.fromEntries(
+        Object.entries(features).filter(([_, v]) => v !== undefined && v !== "")
+      ),
     }).select("id").single();
 
     if (error) {
