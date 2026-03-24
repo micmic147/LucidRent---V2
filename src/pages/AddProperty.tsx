@@ -73,7 +73,13 @@ const AddProperty = () => {
   const [customValues, setCustomValues] = useState<Record<string, CustomFieldValue>>({});
   const [features, setFeatures] = useState<Record<string, any>>({});
 
-  // Fetch custom fields for the add form
+  // Feature helpers for PropertyFeaturesSection
+  const featureForm = features;
+  const featureSet = (key: string, val: any) => setFeatures(f => ({ ...f, [key]: val }));
+  const featureNumVal = (key: string) => features[key] ?? "";
+  const featureBoolVal = (key: string) => features[key] === true;
+
+  // Fetch custom fields for the add form (excluding built-in ones which are handled by PropertyFeaturesSection)
   const { data: customFields } = useQuery({
     queryKey: ["field-definitions-add-form", workspaceId],
     queryFn: async () => {
@@ -83,6 +89,7 @@ const AddProperty = () => {
         .eq("workspace_id", workspaceId!)
         .eq("is_active", true) as any)
         .eq("show_in_add_form", true)
+        .eq("is_builtin", false)
         .order("order_index");
       return (data ?? []) as CustomFieldDef[];
     },
