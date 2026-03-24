@@ -1,46 +1,113 @@
 
 
-# Plan: Fix Four Issues — Delete All Fields, Reorder Arrows, Conditional Sub-fields, Source Card Visibility
+# Plan: 6 Feature Enhancements for LucidRent
 
-## Issues Found
+## Overview
 
-### 1. Delete button missing on built-in fields
-In `FieldSettings.tsx` line 362, delete button only renders for `!field.is_builtin`. User wants ALL fields deletable (or at least hideable/removable).
+Six features to add: (1) favorite star toggle on property cards, (2) quick notes from property list, (3) smart filtering with price range & rooms, (4) follow-up reminders on dashboard, (5) export to Excel/PDF, (6) cover image thumbnail on property cards.
 
-**Fix**: For built-in fields, instead of hard-deleting, set `is_active = false` (soft-delete). Show delete (trash) button on all fields. For built-in fields, the delete action deactivates instead of removing the row. Add a visual indicator or toast clarifying the field was hidden, not permanently deleted.
+---
 
-### 2. Reorder arrows not working
-The `moveField` function (line 192-204) swaps `order_index` values between two fields. But the fields are grouped by category first (line 215-218), then sorted within each group. The `moveField` function sorts ALL fields by order_index and tries to swap — but the swap may cross category boundaries, and the UI renders by category. Also, the `as any` cast on update calls may cause issues.
+## Feature 1: Favorite Star Toggle on Property Cards
 
-**Fix**: Make `moveField` work within the same category group. Find the field's position among its category peers and swap with the adjacent peer in that category.
+**What exists**: `is_favorite` column already exists on `properties`. PropertyDetail already has a working `togglePriority` function. Properties page already shows the star icon (read-only) and has a favorites filter.
 
-### 3. Conditional sub-fields in Add Property
-The Add Property form renders custom fields (including built-in ones from `property_field_definitions`) but the built-in feature fields with conditional sub-fields (parking_type shows when has_parking=true, etc.) are NOT in AddProperty at all — they only appear in PropertyEdit via `PropertyFeaturesSection`. The custom fields in AddProperty render ALL fields flat without the conditional logic.
-
-**Fix**: Add `PropertyFeaturesSection` to the AddProperty form (between the contact section and custom fields section). This component already handles the conditional sub-field logic and respects field definitions visibility. Need to create a local form state object and `set`/`numVal`/`boolVal` helpers for it, then include those values in the property insert.
-
-### 4. Source & Contact card not visible in PropertyEdit
-Looking at the code, the Source & Contact card IS in PropertyEdit (lines 194-233). The user says it's not appearing — likely a rendering issue or the card is there but doesn't show because of the screenshot context being from PropertyDetail, not PropertyEdit. Actually re-reading the user's message: "אני לא רואה שנוספה כרטיסיה חדשה" — they may be referring to the Add Property form, not Edit. The source fields already exist in AddProperty (lines 418-435). So this may already be working. Will verify the PropertyEdit code is correct and ensure the card renders.
-
-## Files Changed
+**Change**: Add a clickable star button on each property card in `Properties.tsx`. On click (with `e.stopPropagation()` to prevent navigation), toggle `is_favorite` via supabase update and invalidate the query.
 
 | File | Change |
 |------|--------|
-| `src/pages/FieldSettings.tsx` | Show delete/deactivate button on ALL fields; fix moveField to work within category |
-| `src/pages/AddProperty.tsx` | Add `PropertyFeaturesSection` with feature form state; include feature values in property insert |
+| `src/pages/Properties.tsx` | Add star toggle button on each card header, with stopPropagation |
 
-## Detailed Changes
+---
 
-### A. FieldSettings.tsx
-- Remove the `if (field.is_builtin) return;` guard in `deleteField` — instead, for built-in fields, update `is_active = false`
-- Show trash icon on ALL fields (remove the `!field.is_builtin &&` condition)
-- Fix `moveField`: filter fields by the same category before finding swap target
-- Add confirmation toast for built-in field deactivation
+## Feature 2: Quick Notes from Property List
 
-### B. AddProperty.tsx
-- Import `PropertyFeaturesSection`
-- Add feature-related state fields (`has_mamad`, `has_parking`, `has_ac`, etc.) as a `features` object
-- Create `set`, `numVal`, `boolVal` helpers for the features state
-- Render `PropertyFeaturesSection` in the form between contact and custom fields
-- Include all feature values in the property insert call
+**What exists**: `properties.notes` column (summary_notes) exists. No inline note editing from the list.
+
+**Change**: Add a small "note" icon button on each property card. Clicking it opens a Popover with a Textarea pre-filled with `summary_notes`. Save on blur or button click. Use `e.stopPropagation()` to prevent card navigation.
+
+| File | Change |
+|------|--------|
+| `src/pages/Properties.tsx` | Add note icon + Popover with Textarea per card |
+
+---
+
+## Feature 3: Smart Filtering (Price Range, Rooms, City)
+
+**What exists**: Text search, status filter, priority filter, sort — all working. No price range or rooms filter.
+
+**Change**: Add a collapsible "סינון מתקדם" section below the existing filters with:
+- City dropdown (extracted from properties data)
+- Min/max rent inputs (number)
+- Rooms selector (1-6+)
+
+All client-side filtering on the already-loaded properties array.
+
+| File | Change |
+|------|--------|
+| `src/pages/Properties.tsx` | Add advanced filter UI + filtering logic |
+
+---
+
+## Feature 4: Follow-up Reminders on Dashboard
+
+**What exists**: `property_follow_ups` table with `due_date`, `status`. Dashboard already shows "תזכורות פתוחות" section with overdue follow-ups. PropertyFollowUpsTab already manages follow-ups per property.
+
+**This feature is essentially already implemented.** The dashboard shows open follow-ups with due dates and overdue indicators. The only enhancement: add a count badge on the summary strip for upcoming (due within 7 days) reminders, and highlight overdue ones more prominently.
+
+**Change**: Minor — already mostly working. Add a "due today" visual indicator and make the reminders section always visible (even when empty, show "אין תזכורות פתוחות").
+
+| File | Change |
+|------|--------|
+| `src/pages/Dashboard.tsx` | Minor: always show reminders section, add "due today" styling |
+
+---
+
+## Feature 5: Export to Excel/PDF
+
+**Change**: Add an export button on the Properties page that exports the current filtered list to Excel (XLSX). Use a client-side library (`xlsx` / SheetJS) already available or add it. Export columns: title, address, city, status, monthly_rent, rooms, size_sqm, score, budget status, notes.
+
+Also add export from Compare page.
+
+| File | Change |
+|------|--------|
+| `src/pages/Properties.tsx` | Add export button, generate XLSX from filtered data |
+| `src/pages/Compare.tsx` | Add export button for comparison table |
+| `package.json` | Add `xlsx` dependency |
+
+---
+
+## Feature 6: Cover Image Thumbnail on Property Cards
+
+**What exists**: `property_media` table with `is_cover` flag. PropertyMediaGallery handles cover image setting. Storage bucket `property-media` (private, requires signed URLs).
+
+**Change**: 
+- In the Properties page query, also fetch the cover media item for each property (join or separate query)
+- Display the cover image as a small thumbnail in the card header area (behind the gradient, or as a small square in the content area)
+- Use signed URLs (batch fetch for all cover images)
+
+| File | Change |
+|------|--------|
+| `src/pages/Properties.tsx` | Fetch cover media + signed URLs, render thumbnail on cards |
+
+---
+
+## Summary of All Files Changed
+
+| File | Features |
+|------|----------|
+| `src/pages/Properties.tsx` | 1, 2, 3, 5, 6 |
+| `src/pages/Dashboard.tsx` | 4 |
+| `src/pages/Compare.tsx` | 5 |
+| `package.json` | 5 (xlsx dependency) |
+
+No database migrations needed — all required columns and tables already exist.
+
+## Technical Notes
+
+- **No new tables or columns** — everything uses existing schema
+- **All filtering is client-side** since the full property list is already loaded
+- **Cover image** requires a secondary query to `property_media` filtered by `is_cover = true`, then batch signed URL generation
+- **Excel export** uses SheetJS (`xlsx`) library for client-side XLSX generation with Hebrew column headers
+- **Quick notes** uses the existing `summary_notes` column on `properties`
 
