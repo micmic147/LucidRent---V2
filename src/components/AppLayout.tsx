@@ -104,6 +104,13 @@ const AppLayout = () => {
               >
                 <UserCircle className="w-5 h-5" />
               </button>
+              <button
+                onClick={handleLogout}
+                className="p-2 rounded-xl text-destructive/70 hover:text-destructive hover:bg-destructive/10 transition-colors"
+                aria-label="התנתקות"
+              >
+                <LogOut className="w-5 h-5" />
+              </button>
             </div>
           </div>
         </header>
