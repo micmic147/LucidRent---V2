@@ -324,18 +324,33 @@ const Dashboard = () => {
         );
       })()}
 
-      {/* Open Follow-ups */}
-      {(followUps ?? []).length > 0 && (
-        <div className="space-y-2">
-          <h2 className="font-semibold text-sm text-muted-foreground flex items-center gap-1.5">
-            <Bell className="w-4 h-4 text-warning" />תזכורות פתוחות
-          </h2>
-          {(followUps ?? []).slice(0, 5).map((fu: any) => {
-            const overdue = fu.due_date && new Date(fu.due_date) < new Date(now.toDateString());
+      {/* Open Follow-ups — always visible */}
+      <div className="space-y-2">
+        <h2 className="font-semibold text-sm text-muted-foreground flex items-center gap-1.5">
+          <Bell className="w-4 h-4 text-warning" />תזכורות פתוחות
+          {overdueFollowUps.length > 0 && (
+            <Badge variant="outline" className="text-destructive border-destructive/30 text-[10px] px-1.5 py-0 h-4">
+              {overdueFollowUps.length} באיחור
+            </Badge>
+          )}
+        </h2>
+        {(followUps ?? []).length === 0 ? (
+          <Card className="border-dashed">
+            <CardContent className="p-4 text-center">
+              <p className="text-xs text-muted-foreground">אין תזכורות פתוחות 🎉</p>
+            </CardContent>
+          </Card>
+        ) : (
+          (followUps ?? []).slice(0, 5).map((fu: any) => {
+            const todayStr = now.toDateString();
+            const overdue = fu.due_date && new Date(fu.due_date) < new Date(todayStr);
+            const isToday = fu.due_date && new Date(fu.due_date).toDateString() === todayStr;
             return (
               <div
                 key={fu.id}
-                className={`flex items-center justify-between p-3 rounded-lg border bg-card cursor-pointer hover:bg-muted/50 transition-colors ${overdue ? "border-destructive/40" : "border-border"}`}
+                className={`flex items-center justify-between p-3 rounded-lg border bg-card cursor-pointer hover:bg-muted/50 transition-colors ${
+                  overdue ? "border-destructive/40 bg-destructive/5" : isToday ? "border-warning/40 bg-warning/5" : "border-border"
+                }`}
                 onClick={() => navigate(`/properties/${fu.property_id}`)}
               >
                 <div className="min-w-0 flex-1">
@@ -344,16 +359,18 @@ const Dashboard = () => {
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   {fu.due_date && (
-                    <span className={`text-xs ${overdue ? "text-destructive font-medium" : "text-muted-foreground"}`}>
-                      {overdue ? "⚠ " : ""}{new Date(fu.due_date).toLocaleDateString("he-IL")}
+                    <span className={`text-xs font-medium ${
+                      overdue ? "text-destructive" : isToday ? "text-warning" : "text-muted-foreground"
+                    }`}>
+                      {overdue ? "⚠ " : isToday ? "📌 היום" : ""}{!isToday ? new Date(fu.due_date).toLocaleDateString("he-IL") : ""}
                     </span>
                   )}
                 </div>
               </div>
             );
-          })}
-        </div>
-      )}
+          })
+        )}
+      </div>
 
       {/* Signing Readiness */}
       {(() => {

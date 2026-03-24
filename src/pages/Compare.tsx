@@ -5,9 +5,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
 import { useState, Fragment, useMemo } from "react";
-import { GitCompare, AlertTriangle, Star, TrendingDown, HelpCircle, CheckCircle2, Lightbulb } from "lucide-react";
+import { GitCompare, AlertTriangle, Star, TrendingDown, HelpCircle, CheckCircle2, Lightbulb, Download } from "lucide-react";
 import { generateComparisonInsights } from "@/lib/scoring";
+import { budgetLabel } from "@/lib/constants";
+import { toast } from "sonner";
+import * as XLSX from "xlsx";
 
 type Property = Record<string, any>;
 
@@ -214,9 +218,33 @@ const Compare = () => {
 
   const uniqueRaterIds = [...new Set((ratings ?? []).filter(r => selectedIds.includes(r.property_id)).map(r => r.user_id))];
 
+  const exportComparison = () => {
+    if (selected.length < 2) return;
+    const rows: Record<string, any>[] = [];
+    groups.forEach(group => {
+      group.rows.forEach(row => {
+        const r: Record<string, any> = { "קריטריון": row.label };
+        selected.forEach(p => { r[p.title] = formatValue(row.get(p), row.format); });
+        rows.push(r);
+      });
+    });
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "השוואה");
+    XLSX.writeFile(wb, "lucidrent-comparison.xlsx");
+    toast.success("הקובץ יורד...");
+  };
+
   return (
     <div className="space-y-4 animate-slide-up">
-      <h1 className="text-xl font-bold">השוואת דירות</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold">השוואת דירות</h1>
+        {selected.length >= 2 && (
+          <Button size="sm" variant="outline" onClick={exportComparison} className="gap-1">
+            <Download className="w-4 h-4" />ייצוא
+          </Button>
+        )}
+      </div>
 
       {selected.length === 0 && (
         <Card className="border-dashed border-2">
