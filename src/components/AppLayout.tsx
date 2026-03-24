@@ -26,6 +26,12 @@ const AppLayout = () => {
 
   const { canInstall, promptInstall, dismiss } = usePwaInstall();
   const { isDark, toggle: toggleTheme } = useTheme();
+  const { signOut } = useAuth();
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate("/welcome");
+  };
 
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";
