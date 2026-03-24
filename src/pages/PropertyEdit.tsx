@@ -65,6 +65,15 @@ const PropertyEdit = () => {
     enabled: !!id,
   });
 
+  const { data: primaryContact } = useQuery({
+    queryKey: ["primary-contact", property?.primary_contact_id],
+    queryFn: async () => {
+      const { data } = await supabase.from("contacts").select("full_name, phone").eq("id", property!.primary_contact_id!).single();
+      return data;
+    },
+    enabled: !!property?.primary_contact_id,
+  });
+
   useEffect(() => {
     if (property) setForm({ ...property });
   }, [property]);
