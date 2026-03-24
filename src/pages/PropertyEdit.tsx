@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { computeAllScores } from "@/lib/scoring";
 import YesNoSelector from "@/components/ui/yes-no-selector";
@@ -19,6 +19,16 @@ import PropertyFeaturesSection from "@/components/property/PropertyFeaturesSecti
 import CustomFieldsSection from "@/components/property/CustomFieldsSection";
 import CityAutocomplete from "@/components/address/CityAutocomplete";
 import StreetAutocomplete from "@/components/address/StreetAutocomplete";
+
+const sourceOptions = [
+  { value: "yad2", label: "יד2" },
+  { value: "facebook", label: "פייסבוק" },
+  { value: "madlan", label: "מדלן" },
+  { value: "broker", label: "מתווך" },
+  { value: "friend", label: "חבר/מכר" },
+  { value: "sign", label: "שלט בבניין" },
+  { value: "other", label: "אחר" },
+];
 const PropertyEdit = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -53,6 +63,15 @@ const PropertyEdit = () => {
       return data ?? [];
     },
     enabled: !!id,
+  });
+
+  const { data: primaryContact } = useQuery({
+    queryKey: ["primary-contact", property?.primary_contact_id],
+    queryFn: async () => {
+      const { data } = await supabase.from("contacts").select("full_name, phone").eq("id", property!.primary_contact_id!).single();
+      return data;
+    },
+    enabled: !!property?.primary_contact_id,
   });
 
   useEffect(() => {
@@ -172,7 +191,49 @@ const PropertyEdit = () => {
         </CardContent>
       </Card>
 
-      {/* Basic Details */}
+      {/* Source & Contact */}
+      <Card>
+        <CardHeader><CardTitle className="text-base">מקור ואיש קשר</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label>מקור</Label>
+              <Select value={form.source ?? ""} onValueChange={v => set("source", v || null)}>
+                <SelectTrigger><SelectValue placeholder="בחרו מקור" /></SelectTrigger>
+                <SelectContent>
+                  {sourceOptions.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label>קישור למודעה</Label>
+              <div className="flex gap-1.5">
+                <Input
+                  type="url"
+                  value={form.source_url ?? ""}
+                  onChange={e => set("source_url", e.target.value || null)}
+                  placeholder="https://..."
+                  dir="ltr"
+                  className="flex-1"
+                />
+                {form.source_url && (
+                  <a href={form.source_url} target="_blank" rel="noopener noreferrer" className="p-2 rounded-md border border-border hover:bg-muted transition-colors shrink-0">
+                    <ExternalLink className="w-4 h-4 text-muted-foreground" />
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+          {primaryContact && (
+            <div className="border border-border/60 rounded-lg p-3 space-y-1">
+              <p className="text-xs text-muted-foreground">איש קשר ראשי</p>
+              <p className="text-sm font-medium">{primaryContact.full_name}</p>
+              {primaryContact.phone && <p className="text-xs text-muted-foreground" dir="ltr">{primaryContact.phone}</p>}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader><CardTitle className="text-base">פרטים בסיסיים</CardTitle></CardHeader>
         <CardContent className="space-y-3">

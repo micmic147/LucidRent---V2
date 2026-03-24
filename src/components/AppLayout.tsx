@@ -1,11 +1,12 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Building2, Users, Settings, GitCompare, MapPin, Mail, Linkedin, HelpCircle, Download, X, UserCircle, Sun, Moon } from "lucide-react";
+import { LayoutDashboard, Building2, Users, Settings, GitCompare, MapPin, Mail, Linkedin, HelpCircle, Download, X, UserCircle, Sun, Moon, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
 import { Button } from "@/components/ui/button";
 import { usePwaInstall } from "@/hooks/usePwaInstall";
 import { useTheme } from "@/hooks/useTheme";
+import { useAuth } from "@/contexts/AuthContext";
 import logo from "@/assets/logo-2.png";
 
 const navItems = [
@@ -25,6 +26,12 @@ const AppLayout = () => {
 
   const { canInstall, promptInstall, dismiss } = usePwaInstall();
   const { isDark, toggle: toggleTheme } = useTheme();
+  const { signOut } = useAuth();
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate("/welcome");
+  };
 
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";
@@ -96,6 +103,13 @@ const AppLayout = () => {
                 aria-label="פרופיל אישי"
               >
                 <UserCircle className="w-5 h-5" />
+              </button>
+              <button
+                onClick={handleLogout}
+                className="p-2 rounded-xl text-destructive/70 hover:text-destructive hover:bg-destructive/10 transition-colors"
+                aria-label="התנתקות"
+              >
+                <LogOut className="w-5 h-5" />
               </button>
             </div>
           </div>
