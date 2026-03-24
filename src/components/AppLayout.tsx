@@ -1,5 +1,5 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Building2, Users, Settings, GitCompare, MapPin, Mail, Linkedin, HelpCircle, Download, X, UserCircle, Sun, Moon } from "lucide-react";
+import { LayoutDashboard, Building2, Users, Settings, GitCompare, MapPin, Mail, Linkedin, HelpCircle, Download, X, UserCircle, Sun, Moon, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { WorkspaceProvider } from "@/contexts/WorkspaceContext";
