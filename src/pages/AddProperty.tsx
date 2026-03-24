@@ -462,8 +462,13 @@ const AddProperty = () => {
               </div>
             </div>
 
+            {/* Property Features (conditional sub-fields) */}
+            <div className="border-t border-border pt-4">
+              <PropertyFeaturesSection form={featureForm} set={featureSet} numVal={featureNumVal} boolVal={featureBoolVal} />
+            </div>
+
             {/* Custom Fields */}
-            {Object.entries(customFieldsByCategory).map(([cat, catFields]) => (
+            {Object.entries(customFieldsByCategory).length > 0 && Object.entries(customFieldsByCategory).map(([cat, catFields]) => (
               <div key={cat} className="border-t border-border pt-4 space-y-3">
                 <p className="text-xs font-medium text-muted-foreground">שדות מותאמים — {cat}</p>
                 {catFields.map(field => (
