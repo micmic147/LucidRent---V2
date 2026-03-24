@@ -5,9 +5,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
 import { useState, Fragment, useMemo } from "react";
-import { GitCompare, AlertTriangle, Star, TrendingDown, HelpCircle, CheckCircle2, Lightbulb } from "lucide-react";
+import { GitCompare, AlertTriangle, Star, TrendingDown, HelpCircle, CheckCircle2, Lightbulb, Download } from "lucide-react";
 import { generateComparisonInsights } from "@/lib/scoring";
+import { budgetLabel } from "@/lib/constants";
+import { toast } from "sonner";
+import * as XLSX from "xlsx";
 
 type Property = Record<string, any>;
 
