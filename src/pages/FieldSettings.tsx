@@ -375,11 +375,9 @@ const FieldSettings = () => {
                     <button onClick={() => moveField(field, "down")} className="p-1.5 rounded hover:bg-muted transition-colors">
                       <ArrowDown className="w-3.5 h-3.5 text-muted-foreground" />
                     </button>
-                    {!field.is_builtin && (
-                      <button onClick={() => deleteField(field)} className="p-1.5 rounded hover:bg-destructive/10 transition-colors">
-                        <Trash2 className="w-3.5 h-3.5 text-destructive" />
-                      </button>
-                    )}
+                    <button onClick={() => deleteField(field)} className="p-1.5 rounded hover:bg-destructive/10 transition-colors" title={field.is_builtin ? "הסתר שדה" : "מחק שדה"}>
+                      <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                    </button>
                   </div>
                 </div>
               ))}

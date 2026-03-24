@@ -71,6 +71,7 @@ const AddProperty = () => {
   const [saved, setSaved] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [customValues, setCustomValues] = useState<Record<string, CustomFieldValue>>({});
+  const [features, setFeatures] = useState<Record<string, any>>({});
 
   // Fetch custom fields for the add form
   const { data: customFields } = useQuery({
