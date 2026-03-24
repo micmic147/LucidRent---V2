@@ -191,24 +191,40 @@ const FieldSettings = () => {
 
   const moveField = async (field: FieldDef, direction: "up" | "down") => {
     if (!fields) return;
-    const sorted = [...fields].sort((a, b) => a.order_index - b.order_index);
-    const idx = sorted.findIndex(f => f.id === field.id);
+    // Work within the same category
+    const categoryFields = fields
+      .filter(f => f.category === field.category)
+      .sort((a, b) => a.order_index - b.order_index);
+    const idx = categoryFields.findIndex(f => f.id === field.id);
     const swapIdx = direction === "up" ? idx - 1 : idx + 1;
-    if (swapIdx < 0 || swapIdx >= sorted.length) return;
-    const other = sorted[swapIdx];
+    if (swapIdx < 0 || swapIdx >= categoryFields.length) return;
+    const other = categoryFields[swapIdx];
+    const fieldOrder = field.order_index;
+    const otherOrder = other.order_index;
+    // If they have the same order_index, offset them
+    const newFieldOrder = otherOrder;
+    const newOtherOrder = fieldOrder === otherOrder ? fieldOrder + (direction === "up" ? 1 : -1) : fieldOrder;
     await Promise.all([
-      supabase.from("property_field_definitions").update({ order_index: other.order_index } as any).eq("id", field.id),
-      supabase.from("property_field_definitions").update({ order_index: field.order_index } as any).eq("id", other.id),
+      supabase.from("property_field_definitions").update({ order_index: newFieldOrder } as any).eq("id", field.id),
+      supabase.from("property_field_definitions").update({ order_index: newOtherOrder } as any).eq("id", other.id),
     ]);
     queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
   };
 
   const deleteField = async (field: FieldDef) => {
-    if (field.is_builtin) return;
-    const { error } = await supabase.from("property_field_definitions").delete().eq("id", field.id);
-    if (!error) {
-      toast.success("השדה נמחק");
-      queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
+    if (field.is_builtin) {
+      // Soft-delete: deactivate built-in fields
+      const { error } = await supabase.from("property_field_definitions").update({ is_active: false, show_in_add_form: false, show_in_detail: false, show_in_comparison: false } as any).eq("id", field.id);
+      if (!error) {
+        toast.success("השדה הוסתר (ניתן להפעיל מחדש)");
+        queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
+      }
+    } else {
+      const { error } = await supabase.from("property_field_definitions").delete().eq("id", field.id);
+      if (!error) {
+        toast.success("השדה נמחק");
+        queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
+      }
     }
   };
 
@@ -359,11 +375,9 @@ const FieldSettings = () => {
                     <button onClick={() => moveField(field, "down")} className="p-1.5 rounded hover:bg-muted transition-colors">
                       <ArrowDown className="w-3.5 h-3.5 text-muted-foreground" />
                     </button>
-                    {!field.is_builtin && (
-                      <button onClick={() => deleteField(field)} className="p-1.5 rounded hover:bg-destructive/10 transition-colors">
-                        <Trash2 className="w-3.5 h-3.5 text-destructive" />
-                      </button>
-                    )}
+                    <button onClick={() => deleteField(field)} className="p-1.5 rounded hover:bg-destructive/10 transition-colors" title={field.is_builtin ? "הסתר שדה" : "מחק שדה"}>
+                      <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                    </button>
                   </div>
                 </div>
               ))}

@@ -17,6 +17,7 @@ import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import CityAutocomplete from "@/components/address/CityAutocomplete";
 import StreetAutocomplete from "@/components/address/StreetAutocomplete";
+import PropertyFeaturesSection from "@/components/property/PropertyFeaturesSection";
 
 const sourceOptions = [
   { value: "yad2", label: "יד2" },
@@ -70,8 +71,15 @@ const AddProperty = () => {
   const [saved, setSaved] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [customValues, setCustomValues] = useState<Record<string, CustomFieldValue>>({});
+  const [features, setFeatures] = useState<Record<string, any>>({});
 
-  // Fetch custom fields for the add form
+  // Feature helpers for PropertyFeaturesSection
+  const featureForm = features;
+  const featureSet = (key: string, val: any) => setFeatures(f => ({ ...f, [key]: val }));
+  const featureNumVal = (key: string) => features[key] ?? "";
+  const featureBoolVal = (key: string) => features[key] === true;
+
+  // Fetch custom fields for the add form (excluding built-in ones which are handled by PropertyFeaturesSection)
   const { data: customFields } = useQuery({
     queryKey: ["field-definitions-add-form", workspaceId],
     queryFn: async () => {
@@ -81,6 +89,7 @@ const AddProperty = () => {
         .eq("workspace_id", workspaceId!)
         .eq("is_active", true) as any)
         .eq("show_in_add_form", true)
+        .eq("is_builtin", false)
         .order("order_index");
       return (data ?? []) as CustomFieldDef[];
     },
@@ -190,6 +199,10 @@ const AddProperty = () => {
       source_url: sourceUrl || null,
       primary_contact_id: contactId,
       status: "חדש",
+      // Feature fields
+      ...Object.fromEntries(
+        Object.entries(features).filter(([_, v]) => v !== undefined && v !== "")
+      ),
     }).select("id").single();
 
     if (error) {
@@ -449,8 +462,13 @@ const AddProperty = () => {
               </div>
             </div>
 
+            {/* Property Features (conditional sub-fields) */}
+            <div className="border-t border-border pt-4">
+              <PropertyFeaturesSection form={featureForm} set={featureSet} numVal={featureNumVal} boolVal={featureBoolVal} />
+            </div>
+
             {/* Custom Fields */}
-            {Object.entries(customFieldsByCategory).map(([cat, catFields]) => (
+            {Object.entries(customFieldsByCategory).length > 0 && Object.entries(customFieldsByCategory).map(([cat, catFields]) => (
               <div key={cat} className="border-t border-border pt-4 space-y-3">
                 <p className="text-xs font-medium text-muted-foreground">שדות מותאמים — {cat}</p>
                 {catFields.map(field => (
