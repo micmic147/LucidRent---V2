@@ -381,7 +381,7 @@ function PropertyCard({ property, grad, coverUrl, budgetLbl, onNavigate, onToggl
           </button>
 
           {/* Quick note */}
-          <Popover open={noteOpen} onOpenChange={setNoteOpen}>
+          <Popover open={noteOpen} onOpenChange={(open) => { if (!open) { setTimeout(() => setNoteOpen(false), 0); } else { setNoteOpen(true); } }}>
             <PopoverTrigger asChild>
               <button
                 onClick={(e) => { e.stopPropagation(); setNoteOpen(true); }}
