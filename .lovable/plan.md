@@ -1,113 +1,73 @@
 
 
-# Plan: 6 Feature Enhancements for LucidRent
+# Plan: Fix 4 Issues — Export Button, Quick Notes, Cover Images, Partner Management
 
-## Overview
+## Issue 1: Export to Excel button not visible
 
-Six features to add: (1) favorite star toggle on property cards, (2) quick notes from property list, (3) smart filtering with price range & rooms, (4) follow-up reminders on dashboard, (5) export to Excel/PDF, (6) cover image thumbnail on property cards.
+**Root cause**: The export button IS in Properties.tsx (line 187-189) with `<Download>` icon. It exists but may be hard to notice — it's a small outline button with just an icon. For PropertyDetail page, there is NO export button at all.
+
+**Fix**:
+- In `Properties.tsx`: Add "ייצוא" text label next to the Download icon so it's more visible
+- In `PropertyDetail.tsx`: Add an export button in the header actions area (next to "ערוך" and "הוסף ביקור") that exports the single property's data to Excel
+
+## Issue 2: Quick notes not working properly
+
+**Root cause**: The quick notes Popover IS implemented in the PropertyCard component (lines 382-423). Looking at the code, it appears functional. The issue may be that the Popover's click events are being swallowed by the Card's `onClick={onNavigate}`. The `e.stopPropagation()` is on the PopoverTrigger button and PopoverContent, but the Popover `onOpenChange` might also trigger navigation. Will ensure all click handlers properly stop propagation and the Popover opens/closes correctly.
+
+**Fix**: Verify and fix event propagation in the quick notes Popover. Ensure the PopoverTrigger button correctly prevents card navigation when clicked.
+
+## Issue 3: Cover image not displayed properly
+
+**Root cause**: The cover image fetch and signed URL generation code exists (lines 77-105). The image renders as a background behind the gradient with `opacity-30` (line 354). Issues could be:
+1. The `property_media` query might not find cover images if `is_cover` was never set
+2. The signed URL generation uses `item.path` from the response, but Supabase returns `signedUrl` with the path — need to verify the mapping uses the correct key
+3. The image opacity is very low (30%) making it nearly invisible
+
+**Fix**:
+- Increase cover image visibility — use higher opacity or show as a distinct thumbnail
+- Fix the signed URL mapping to ensure correct property-to-URL association
+- Add a fallback placeholder when no cover image exists
+
+## Issue 4: Partner management — rename, re-invite after removal
+
+**Root cause**: 
+- **Rename**: No edit functionality exists for member nickname/display name in Settings.tsx
+- **Re-invite after removal**: The `UNIQUE(workspace_id, user_id)` constraint prevents re-inserting a deleted member. However, since the row is deleted, the constraint shouldn't block. The REAL issue is in `invite-partner/index.ts` lines 119-139: it checks if a member with that `user_id` already exists and blocks with "already a member" error. But if the member was deleted, `maybeSingle()` should return null. The actual problem: when a member is removed from `workspace_members`, their `profiles.workspace_id` still points to this workspace. So when re-inviting, the user lookup finds them, finds no membership row (good), but then tries to insert and it works — UNLESS something else blocks. Let me re-read... Actually, the flow should work. The issue might be that after deletion, the profile's `workspace_id` is still set, so the user is effectively still "in" the workspace from the profile side.
+
+**Fix**:
+- Add an inline edit button for member nickname/display name with a small edit dialog
+- In `handleRemoveMember`, also clear the removed member's `profiles.workspace_id` (set to null) — this requires an edge function since RLS won't allow updating another user's profile
+- Alternatively, update `invite-partner` to handle re-invitation by checking and clearing stale state
 
 ---
 
-## Feature 1: Favorite Star Toggle on Property Cards
-
-**What exists**: `is_favorite` column already exists on `properties`. PropertyDetail already has a working `togglePriority` function. Properties page already shows the star icon (read-only) and has a favorites filter.
-
-**Change**: Add a clickable star button on each property card in `Properties.tsx`. On click (with `e.stopPropagation()` to prevent navigation), toggle `is_favorite` via supabase update and invalidate the query.
+## Files Changed
 
 | File | Change |
 |------|--------|
-| `src/pages/Properties.tsx` | Add star toggle button on each card header, with stopPropagation |
+| `src/pages/Properties.tsx` | Make export button more visible with text label; improve cover image display |
+| `src/pages/PropertyDetail.tsx` | Add single-property export button |
+| `src/pages/Settings.tsx` | Add member nickname edit functionality; improve remove + re-invite flow |
+| `supabase/functions/invite-partner/index.ts` | Allow re-invitation of previously removed members |
 
----
+## Detailed Changes
 
-## Feature 2: Quick Notes from Property List
+### A. Properties.tsx — Export button visibility + Cover images
+- Add "ייצוא" text to the export button
+- Change cover image rendering: show as a visible thumbnail strip at the top of the card with moderate opacity (60-70%), or as a small square thumbnail in the content area
+- Verify signed URL mapping uses the correct index/path correlation
 
-**What exists**: `properties.notes` column (summary_notes) exists. No inline note editing from the list.
+### B. PropertyDetail.tsx — Single property export
+- Import `xlsx` and `Download` icon
+- Add an export button in the actions row that generates an Excel file with the current property's full data (all fields: basic info, financials, ratings, notes, etc.)
 
-**Change**: Add a small "note" icon button on each property card. Clicking it opens a Popover with a Textarea pre-filled with `summary_notes`. Save on blur or button click. Use `e.stopPropagation()` to prevent card navigation.
+### C. Settings.tsx — Partner management improvements
+- Add an edit (pencil) icon next to each member's name
+- On click, show a small inline input or Dialog to update the member's `invited_nickname` via supabase update on `workspace_members`
+- When removing a member, also invoke an edge function or direct update to reset their profile's `workspace_id`
 
-| File | Change |
-|------|--------|
-| `src/pages/Properties.tsx` | Add note icon + Popover with Textarea per card |
-
----
-
-## Feature 3: Smart Filtering (Price Range, Rooms, City)
-
-**What exists**: Text search, status filter, priority filter, sort — all working. No price range or rooms filter.
-
-**Change**: Add a collapsible "סינון מתקדם" section below the existing filters with:
-- City dropdown (extracted from properties data)
-- Min/max rent inputs (number)
-- Rooms selector (1-6+)
-
-All client-side filtering on the already-loaded properties array.
-
-| File | Change |
-|------|--------|
-| `src/pages/Properties.tsx` | Add advanced filter UI + filtering logic |
-
----
-
-## Feature 4: Follow-up Reminders on Dashboard
-
-**What exists**: `property_follow_ups` table with `due_date`, `status`. Dashboard already shows "תזכורות פתוחות" section with overdue follow-ups. PropertyFollowUpsTab already manages follow-ups per property.
-
-**This feature is essentially already implemented.** The dashboard shows open follow-ups with due dates and overdue indicators. The only enhancement: add a count badge on the summary strip for upcoming (due within 7 days) reminders, and highlight overdue ones more prominently.
-
-**Change**: Minor — already mostly working. Add a "due today" visual indicator and make the reminders section always visible (even when empty, show "אין תזכורות פתוחות").
-
-| File | Change |
-|------|--------|
-| `src/pages/Dashboard.tsx` | Minor: always show reminders section, add "due today" styling |
-
----
-
-## Feature 5: Export to Excel/PDF
-
-**Change**: Add an export button on the Properties page that exports the current filtered list to Excel (XLSX). Use a client-side library (`xlsx` / SheetJS) already available or add it. Export columns: title, address, city, status, monthly_rent, rooms, size_sqm, score, budget status, notes.
-
-Also add export from Compare page.
-
-| File | Change |
-|------|--------|
-| `src/pages/Properties.tsx` | Add export button, generate XLSX from filtered data |
-| `src/pages/Compare.tsx` | Add export button for comparison table |
-| `package.json` | Add `xlsx` dependency |
-
----
-
-## Feature 6: Cover Image Thumbnail on Property Cards
-
-**What exists**: `property_media` table with `is_cover` flag. PropertyMediaGallery handles cover image setting. Storage bucket `property-media` (private, requires signed URLs).
-
-**Change**: 
-- In the Properties page query, also fetch the cover media item for each property (join or separate query)
-- Display the cover image as a small thumbnail in the card header area (behind the gradient, or as a small square in the content area)
-- Use signed URLs (batch fetch for all cover images)
-
-| File | Change |
-|------|--------|
-| `src/pages/Properties.tsx` | Fetch cover media + signed URLs, render thumbnail on cards |
-
----
-
-## Summary of All Files Changed
-
-| File | Features |
-|------|----------|
-| `src/pages/Properties.tsx` | 1, 2, 3, 5, 6 |
-| `src/pages/Dashboard.tsx` | 4 |
-| `src/pages/Compare.tsx` | 5 |
-| `package.json` | 5 (xlsx dependency) |
-
-No database migrations needed — all required columns and tables already exist.
-
-## Technical Notes
-
-- **No new tables or columns** — everything uses existing schema
-- **All filtering is client-side** since the full property list is already loaded
-- **Cover image** requires a secondary query to `property_media` filtered by `is_cover = true`, then batch signed URL generation
-- **Excel export** uses SheetJS (`xlsx`) library for client-side XLSX generation with Hebrew column headers
-- **Quick notes** uses the existing `summary_notes` column on `properties`
+### D. invite-partner/index.ts — Re-invite support
+- When checking for existing members (lines 119-139), if a member was previously removed (row doesn't exist), allow re-invitation
+- The current code already handles this correctly for deleted rows. The real fix: when removing a member in Settings.tsx, ensure the `workspace_members` row is fully deleted AND the profile's workspace_id is cleared, so the user can be cleanly re-invited later
+- Add handling in the edge function: if a user exists and has no membership row but their profile still points to this workspace, clean up and proceed with the invite
 
