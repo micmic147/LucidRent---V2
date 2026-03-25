@@ -319,10 +319,35 @@ const Settings = () => {
                       <div key={m.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted">
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
-                            {(getMemberName(m.user_id))[0]}
+                            {(m.invited_nickname || getMemberName(m.user_id))[0]}
                           </div>
                           <div>
-                            <span className="text-sm font-medium">{getMemberName(m.user_id)}</span>
+                            {editingNickname?.id === m.id ? (
+                              <div className="flex items-center gap-1">
+                                <Input
+                                  value={editingNickname.value}
+                                  onChange={e => setEditingNickname({ ...editingNickname, value: e.target.value })}
+                                  className="h-7 text-sm w-32"
+                                  autoFocus
+                                  onKeyDown={e => { if (e.key === "Enter") handleSaveNickname(); if (e.key === "Escape") setEditingNickname(null); }}
+                                />
+                                <button onClick={handleSaveNickname} className="p-0.5 text-primary hover:text-primary/80"><Check className="w-3.5 h-3.5" /></button>
+                                <button onClick={() => setEditingNickname(null)} className="p-0.5 text-muted-foreground hover:text-foreground"><X className="w-3.5 h-3.5" /></button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1">
+                                <span className="text-sm font-medium">{m.invited_nickname || getMemberName(m.user_id)}</span>
+                                {isOwner && m.role !== "owner" && (
+                                  <button
+                                    onClick={() => setEditingNickname({ id: m.id, value: m.invited_nickname || "" })}
+                                    className="p-0.5 text-muted-foreground hover:text-primary transition-colors"
+                                    title="שנה כינוי"
+                                  >
+                                    <Pencil className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            )}
                             {m.invited_email && m.user_id !== user?.id && (
                               <p className="text-xs text-muted-foreground" dir="ltr">{m.invited_email}</p>
                             )}
@@ -334,7 +359,7 @@ const Settings = () => {
                           </Badge>
                           {isOwner && m.role !== "owner" && (
                             <button
-                              onClick={() => setRemoveMember({ id: m.id, name: getMemberName(m.user_id) })}
+                              onClick={() => setRemoveMember({ id: m.id, name: m.invited_nickname || getMemberName(m.user_id) })}
                               className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
                               title="הסר חבר/ה"
                             >
