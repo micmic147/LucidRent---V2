@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowRight, MapPin, CalendarPlus, Edit, AlertTriangle, BarChart3, Star, Bookmark, Trophy } from "lucide-react";
+import { ArrowRight, MapPin, CalendarPlus, Edit, AlertTriangle, BarChart3, Star, Bookmark, Trophy, Download } from "lucide-react";
 import WhatsAppTemplateMenu from "@/components/property/WhatsAppTemplateMenu";
 import PropertyOverviewTab from "@/components/property/PropertyOverviewTab";
 import PropertyBasicDetailsTab from "@/components/property/PropertyBasicDetailsTab";
