@@ -215,6 +215,9 @@ const Settings = () => {
   };
 
   const handleRemoveMember = async (memberId: string) => {
+    // Find the member to get their user_id for profile cleanup
+    const memberToRemove = members?.find(m => m.id === memberId);
+    
     const { error } = await supabase
       .from("workspace_members")
       .delete()
@@ -222,10 +225,31 @@ const Settings = () => {
     if (error) {
       toast.error("שגיאה בהסרת החבר/ה");
     } else {
+      // Clear the removed member's profile workspace_id via edge function
+      if (memberToRemove && memberToRemove.user_id !== user?.id) {
+        await supabase.functions.invoke("invite-partner", {
+          body: { action: "clear_workspace", target_user_id: memberToRemove.user_id, workspace_id: workspaceId },
+        }).catch(() => {});
+      }
       toast.success("החבר/ה הוסר/ה מהחיפוש");
       queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
     }
     setRemoveMember(null);
+  };
+
+  const handleSaveNickname = async () => {
+    if (!editingNickname) return;
+    const { error } = await supabase
+      .from("workspace_members")
+      .update({ invited_nickname: editingNickname.value.trim() || null })
+      .eq("id", editingNickname.id);
+    if (error) {
+      toast.error("שגיאה בעדכון הכינוי");
+    } else {
+      toast.success("הכינוי עודכן");
+      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+    }
+    setEditingNickname(null);
   };
 
   const handleCopyInviteLink = () => {

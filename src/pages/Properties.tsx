@@ -352,7 +352,7 @@ function PropertyCard({ property, grad, coverUrl, budgetLbl, onNavigate, onToggl
           <img
             src={coverUrl}
             alt=""
-            className="absolute inset-0 w-full h-full object-cover opacity-30"
+            className="absolute inset-0 w-full h-full object-cover opacity-60"
             loading="lazy"
           />
         )}

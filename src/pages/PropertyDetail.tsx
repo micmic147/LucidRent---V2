@@ -223,6 +223,24 @@ const PropertyDetail = () => {
               <CalendarPlus className="w-4 h-4" />
               הוסף ביקור
             </Button>
+            <Button size="sm" variant="outline" onClick={() => {
+              const p = property;
+              const rows = [{
+                "שם": p.title, "כתובת": p.address || "", "עיר": p.city || "", "סטטוס": p.status,
+                "שכירות חודשית": p.monthly_rent ? Number(p.monthly_rent) : "", "חדרים": p.rooms ? Number(p.rooms) : "",
+                'שטח (מ"ר)': p.size_sqm ? Number(p.size_sqm) : "", "קומה": p.floor ?? "",
+                "ציון התאמה": p.final_match_score ? Math.round(Number(p.final_match_score)) : "",
+                "תקציב": budgetLabel(p.within_budget_status) || "", "הערות": p.summary_notes || p.notes || "",
+              }];
+              const ws = XLSX.utils.json_to_sheet(rows);
+              const wb = XLSX.utils.book_new();
+              XLSX.utils.book_append_sheet(wb, ws, "נכס");
+              XLSX.writeFile(wb, `${p.title || "property"}.xlsx`);
+              toast.success("הקובץ יורד...");
+            }} className="gap-1">
+              <Download className="w-4 h-4" />
+              ייצוא
+            </Button>
             {primaryContact?.phone && (
               <WhatsAppTemplateMenu
                 phone={primaryContact.phone}
