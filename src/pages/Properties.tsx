@@ -184,8 +184,9 @@ const Properties = () => {
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold">נכסים</h1>
         <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" onClick={exportToExcel} className="gap-1" disabled={filtered.length === 0}>
+          <Button size="sm" variant="outline" onClick={exportToExcel} className="gap-1.5" disabled={filtered.length === 0}>
             <Download className="w-4 h-4" />
+            ייצוא
           </Button>
           <Button size="sm" onClick={() => navigate("/properties/new")} className="gap-1">
             <Plus className="w-4 h-4" />
