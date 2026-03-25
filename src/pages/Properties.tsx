@@ -398,6 +398,8 @@ function PropertyCard({ property, grad, coverUrl, budgetLbl, onNavigate, onToggl
             <PopoverContent
               className="w-64 p-3 space-y-2"
               onClick={(e) => e.stopPropagation()}
+              onPointerDownOutside={(e) => e.preventDefault()}
+              onInteractOutside={(e) => e.preventDefault()}
               side="bottom"
               align="end"
             >
