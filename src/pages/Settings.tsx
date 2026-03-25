@@ -41,6 +41,7 @@ const Settings = () => {
   const [inviteNickname, setInviteNickname] = useState("");
   const [inviting, setInviting] = useState(false);
   const [removeMember, setRemoveMember] = useState<{ id: string; name: string } | null>(null);
+  const [editingNickname, setEditingNickname] = useState<{ id: string; value: string } | null>(null);
 
   const { data: workspace } = useQuery({
     queryKey: ["workspace", workspaceId],
