@@ -23,10 +23,11 @@ import PropertyFollowUpsTab from "@/components/property/PropertyFollowUpsTab";
 import PropertyBeforeSigningTab from "@/components/property/PropertyBeforeSigningTab";
 import PropertyCompletenessCard from "@/components/property/PropertyCompletenessCard";
 import CustomFieldsDisplay from "@/components/property/CustomFieldsDisplay";
-import { statusColors, budgetBadgeClass } from "@/lib/constants";
+import { statusColors, budgetBadgeClass, budgetLabel } from "@/lib/constants";
 import { logPropertyEvent } from "@/lib/activityLog";
 import { computeDetailedCompleteness } from "@/lib/scoring";
 import { toast } from "sonner";
+import * as XLSX from "xlsx";
 
 const PropertyDetail = () => {
   const { id } = useParams<{ id: string }>();
