@@ -12,7 +12,7 @@ import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { UserPlus, Users, Info, Shield, SlidersHorizontal, Home, DollarSign, Settings2, ChevronLeft, Copy, Trash2, Clock } from "lucide-react";
+import { UserPlus, Users, Info, Shield, SlidersHorizontal, Home, DollarSign, Settings2, ChevronLeft, Copy, Trash2, Clock, Pencil, Check, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { rateLimitInvite } from "@/lib/rateLimiter";
 import {
@@ -41,6 +41,7 @@ const Settings = () => {
   const [inviteNickname, setInviteNickname] = useState("");
   const [inviting, setInviting] = useState(false);
   const [removeMember, setRemoveMember] = useState<{ id: string; name: string } | null>(null);
+  const [editingNickname, setEditingNickname] = useState<{ id: string; value: string } | null>(null);
 
   const { data: workspace } = useQuery({
     queryKey: ["workspace", workspaceId],
@@ -214,6 +215,9 @@ const Settings = () => {
   };
 
   const handleRemoveMember = async (memberId: string) => {
+    // Find the member to get their user_id for profile cleanup
+    const memberToRemove = members?.find(m => m.id === memberId);
+    
     const { error } = await supabase
       .from("workspace_members")
       .delete()
@@ -221,10 +225,31 @@ const Settings = () => {
     if (error) {
       toast.error("שגיאה בהסרת החבר/ה");
     } else {
+      // Clear the removed member's profile workspace_id via edge function
+      if (memberToRemove && memberToRemove.user_id !== user?.id) {
+        await supabase.functions.invoke("invite-partner", {
+          body: { action: "clear_workspace", target_user_id: memberToRemove.user_id, workspace_id: workspaceId },
+        }).catch(() => {});
+      }
       toast.success("החבר/ה הוסר/ה מהחיפוש");
       queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
     }
     setRemoveMember(null);
+  };
+
+  const handleSaveNickname = async () => {
+    if (!editingNickname) return;
+    const { error } = await supabase
+      .from("workspace_members")
+      .update({ invited_nickname: editingNickname.value.trim() || null })
+      .eq("id", editingNickname.id);
+    if (error) {
+      toast.error("שגיאה בעדכון הכינוי");
+    } else {
+      toast.success("הכינוי עודכן");
+      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+    }
+    setEditingNickname(null);
   };
 
   const handleCopyInviteLink = () => {
@@ -294,10 +319,35 @@ const Settings = () => {
                       <div key={m.id} className="flex items-center justify-between p-2.5 rounded-lg bg-muted">
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
-                            {(getMemberName(m.user_id))[0]}
+                            {(m.invited_nickname || getMemberName(m.user_id))[0]}
                           </div>
                           <div>
-                            <span className="text-sm font-medium">{getMemberName(m.user_id)}</span>
+                            {editingNickname?.id === m.id ? (
+                              <div className="flex items-center gap-1">
+                                <Input
+                                  value={editingNickname.value}
+                                  onChange={e => setEditingNickname({ ...editingNickname, value: e.target.value })}
+                                  className="h-7 text-sm w-32"
+                                  autoFocus
+                                  onKeyDown={e => { if (e.key === "Enter") handleSaveNickname(); if (e.key === "Escape") setEditingNickname(null); }}
+                                />
+                                <button onClick={handleSaveNickname} className="p-0.5 text-primary hover:text-primary/80"><Check className="w-3.5 h-3.5" /></button>
+                                <button onClick={() => setEditingNickname(null)} className="p-0.5 text-muted-foreground hover:text-foreground"><X className="w-3.5 h-3.5" /></button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1">
+                                <span className="text-sm font-medium">{m.invited_nickname || getMemberName(m.user_id)}</span>
+                                {isOwner && m.role !== "owner" && (
+                                  <button
+                                    onClick={() => setEditingNickname({ id: m.id, value: m.invited_nickname || "" })}
+                                    className="p-0.5 text-muted-foreground hover:text-primary transition-colors"
+                                    title="שנה כינוי"
+                                  >
+                                    <Pencil className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            )}
                             {m.invited_email && m.user_id !== user?.id && (
                               <p className="text-xs text-muted-foreground" dir="ltr">{m.invited_email}</p>
                             )}
@@ -309,7 +359,7 @@ const Settings = () => {
                           </Badge>
                           {isOwner && m.role !== "owner" && (
                             <button
-                              onClick={() => setRemoveMember({ id: m.id, name: getMemberName(m.user_id) })}
+                              onClick={() => setRemoveMember({ id: m.id, name: m.invited_nickname || getMemberName(m.user_id) })}
                               className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
                               title="הסר חבר/ה"
                             >

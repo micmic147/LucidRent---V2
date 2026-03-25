@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowRight, MapPin, CalendarPlus, Edit, AlertTriangle, BarChart3, Star, Bookmark, Trophy } from "lucide-react";
+import { ArrowRight, MapPin, CalendarPlus, Edit, AlertTriangle, BarChart3, Star, Bookmark, Trophy, Download } from "lucide-react";
 import WhatsAppTemplateMenu from "@/components/property/WhatsAppTemplateMenu";
 import PropertyOverviewTab from "@/components/property/PropertyOverviewTab";
 import PropertyBasicDetailsTab from "@/components/property/PropertyBasicDetailsTab";
@@ -23,10 +23,11 @@ import PropertyFollowUpsTab from "@/components/property/PropertyFollowUpsTab";
 import PropertyBeforeSigningTab from "@/components/property/PropertyBeforeSigningTab";
 import PropertyCompletenessCard from "@/components/property/PropertyCompletenessCard";
 import CustomFieldsDisplay from "@/components/property/CustomFieldsDisplay";
-import { statusColors, budgetBadgeClass } from "@/lib/constants";
+import { statusColors, budgetBadgeClass, budgetLabel } from "@/lib/constants";
 import { logPropertyEvent } from "@/lib/activityLog";
 import { computeDetailedCompleteness } from "@/lib/scoring";
 import { toast } from "sonner";
+import * as XLSX from "xlsx";
 
 const PropertyDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -221,6 +222,24 @@ const PropertyDetail = () => {
             <Button size="sm" variant="outline" onClick={() => navigate(`/properties/${id}/visit/new`)} className="gap-1">
               <CalendarPlus className="w-4 h-4" />
               הוסף ביקור
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => {
+              const p = property;
+              const rows = [{
+                "שם": p.title, "כתובת": p.address || "", "עיר": p.city || "", "סטטוס": p.status,
+                "שכירות חודשית": p.monthly_rent ? Number(p.monthly_rent) : "", "חדרים": p.rooms ? Number(p.rooms) : "",
+                'שטח (מ"ר)': p.size_sqm ? Number(p.size_sqm) : "", "קומה": p.floor ?? "",
+                "ציון התאמה": p.final_match_score ? Math.round(Number(p.final_match_score)) : "",
+                "תקציב": budgetLabel(p.within_budget_status) || "", "הערות": p.summary_notes || p.notes || "",
+              }];
+              const ws = XLSX.utils.json_to_sheet(rows);
+              const wb = XLSX.utils.book_new();
+              XLSX.utils.book_append_sheet(wb, ws, "נכס");
+              XLSX.writeFile(wb, `${p.title || "property"}.xlsx`);
+              toast.success("הקובץ יורד...");
+            }} className="gap-1">
+              <Download className="w-4 h-4" />
+              ייצוא
             </Button>
             {primaryContact?.phone && (
               <WhatsAppTemplateMenu

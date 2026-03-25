@@ -184,8 +184,9 @@ const Properties = () => {
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold">נכסים</h1>
         <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" onClick={exportToExcel} className="gap-1" disabled={filtered.length === 0}>
+          <Button size="sm" variant="outline" onClick={exportToExcel} className="gap-1.5" disabled={filtered.length === 0}>
             <Download className="w-4 h-4" />
+            ייצוא
           </Button>
           <Button size="sm" onClick={() => navigate("/properties/new")} className="gap-1">
             <Plus className="w-4 h-4" />
@@ -351,7 +352,7 @@ function PropertyCard({ property, grad, coverUrl, budgetLbl, onNavigate, onToggl
           <img
             src={coverUrl}
             alt=""
-            className="absolute inset-0 w-full h-full object-cover opacity-30"
+            className="absolute inset-0 w-full h-full object-cover opacity-60"
             loading="lazy"
           />
         )}
@@ -380,7 +381,7 @@ function PropertyCard({ property, grad, coverUrl, budgetLbl, onNavigate, onToggl
           </button>
 
           {/* Quick note */}
-          <Popover open={noteOpen} onOpenChange={setNoteOpen}>
+          <Popover open={noteOpen} onOpenChange={(open) => { if (!open) { setTimeout(() => setNoteOpen(false), 0); } else { setNoteOpen(true); } }}>
             <PopoverTrigger asChild>
               <button
                 onClick={(e) => { e.stopPropagation(); setNoteOpen(true); }}
@@ -397,6 +398,8 @@ function PropertyCard({ property, grad, coverUrl, budgetLbl, onNavigate, onToggl
             <PopoverContent
               className="w-64 p-3 space-y-2"
               onClick={(e) => e.stopPropagation()}
+              onPointerDownOutside={(e) => e.preventDefault()}
+              onInteractOutside={(e) => e.preventDefault()}
               side="bottom"
               align="end"
             >

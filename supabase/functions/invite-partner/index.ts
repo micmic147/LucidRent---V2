@@ -31,7 +31,6 @@ Deno.serve(async (req) => {
 
     const { data: { user: callerUser }, error: userError } = await callerClient.auth.getUser();
     if (userError || !callerUser) {
-      console.error("Auth error:", userError);
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -39,7 +38,47 @@ Deno.serve(async (req) => {
     }
     const callerUserId = callerUser.id;
 
-    const { email, workspace_id, nickname } = await req.json();
+    const body = await req.json();
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+
+    // Handle clear_workspace action (used when removing a member)
+    if (body.action === "clear_workspace") {
+      const { target_user_id, workspace_id } = body;
+      if (!target_user_id || !workspace_id) {
+        return new Response(JSON.stringify({ error: "Missing params" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Verify caller is owner
+      const { data: callerMembership } = await adminClient
+        .from("workspace_members")
+        .select("role")
+        .eq("workspace_id", workspace_id)
+        .eq("user_id", callerUserId)
+        .eq("role", "owner")
+        .maybeSingle();
+
+      if (!callerMembership) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Clear the removed user's profile workspace_id if it points to this workspace
+      await adminClient
+        .from("profiles")
+        .update({ workspace_id: null })
+        .eq("user_id", target_user_id)
+        .eq("workspace_id", workspace_id);
+
+      return new Response(JSON.stringify({ success: true }), {
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Original invite flow
+    const { email, workspace_id, nickname } = body;
     console.log("Invite request:", { workspace_id, callerUserId });
 
     if (!email || !workspace_id) {
@@ -49,7 +88,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Input length validation
     if (typeof email !== "string" || email.length > 254) {
       return new Response(
         JSON.stringify({ error: "כתובת האימייל אינה תקינה" }),
@@ -66,16 +104,12 @@ Deno.serve(async (req) => {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    // Basic email validation
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       return new Response(
         JSON.stringify({ error: "כתובת האימייל אינה תקינה" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-
-    // Service role client for admin operations
-    const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
     // Verify caller is owner of the workspace
     const { data: callerMembership } = await adminClient
@@ -115,7 +149,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Check if already a member by email (handles both existing user_id and invited_email)
+    // Check if already a member
     if (targetUser) {
       const { data: existingMember } = await adminClient
         .from("workspace_members")
@@ -138,7 +172,6 @@ Deno.serve(async (req) => {
         }
       }
     } else {
-      // Check by invited_email for users not yet registered
       const { data: existingInvite } = await adminClient
         .from("workspace_members")
         .select("id")
@@ -158,7 +191,6 @@ Deno.serve(async (req) => {
     let inviteMessage: string;
 
     if (!targetUser) {
-      // User not registered — send invitation email via Supabase Auth
       const { data: inviteData, error: inviteErr } = await adminClient.auth.admin.inviteUserByEmail(normalizedEmail, {
         data: { invited_to_workspace: workspace_id },
         redirectTo: "https://lucid-rent-maps.lovable.app",
@@ -179,11 +211,9 @@ Deno.serve(async (req) => {
       inviteMessage = "השותף/ה הוזמן/ה בהצלחה!";
     }
 
-    // For existing users: accepted immediately. For invited: pending until they confirm.
     const isExistingUser = !!targetUser;
     const status = isExistingUser ? "accepted" : "pending";
 
-    // Add as workspace member with invited_email
     const { error: insertErr } = await adminClient
       .from("workspace_members")
       .insert({
