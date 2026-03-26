@@ -22,7 +22,7 @@ const PropertyDecisionTab = ({ property, workspaceId }: Props) => {
   });
 
   const { data: visitCount } = useQuery({
-    queryKey: ["visit-count-decision", property.id],
+    queryKey: ["workspace", workspaceId, "visit-count", property.id],
     queryFn: async () => {
       const { count } = await supabase.from("visits").select("id", { count: "exact", head: true }).eq("property_id", property.id);
       return count ?? 0;
