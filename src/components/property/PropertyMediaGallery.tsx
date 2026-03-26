@@ -122,7 +122,7 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
     await supabase.storage.from("property-media").remove([item.file_path]);
     await supabase.from("property_media").delete().eq("id", item.id);
     toast.success("הקובץ נמחק");
-    queryClient.invalidateQueries({ queryKey: ["property-media", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "property-media", propertyId] });
     setPreviewItem(null);
   };
 
