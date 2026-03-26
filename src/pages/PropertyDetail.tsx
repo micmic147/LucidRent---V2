@@ -40,7 +40,7 @@ const PropertyDetail = () => {
   const queryClient = useQueryClient();
 
   const { data: property, isLoading } = useQuery({
-    queryKey: ["property", id],
+    queryKey: workspaceKeys.property(workspaceId, id!),
     queryFn: async () => {
       const { data } = await supabase
         .from("properties")
@@ -50,19 +50,21 @@ const PropertyDetail = () => {
       return data;
     },
     enabled: !!id && !!workspaceId,
+    ...WORKSPACE_DATA_CACHE,
   });
 
   const { data: visitCount } = useQuery({
-    queryKey: ["visit-count", id],
+    queryKey: workspaceKeys.visitCount(workspaceId, id!),
     queryFn: async () => {
       const { count } = await supabase.from("visits").select("id", { count: "exact", head: true }).eq("property_id", id!);
       return count ?? 0;
     },
     enabled: !!id,
+    ...SUBRESOURCE_CACHE,
   });
 
   const { data: primaryContact } = useQuery({
-    queryKey: ["primary-contact", id],
+    queryKey: workspaceKeys.primaryContact(workspaceId, id!),
     queryFn: async () => {
       const { data } = await supabase
         .from("property_contacts")
@@ -76,10 +78,11 @@ const PropertyDetail = () => {
       return { phone: c?.phone, name: c?.full_name };
     },
     enabled: !!id,
+    ...SUBRESOURCE_CACHE,
   });
 
   const { data: questionStats } = useQuery({
-    queryKey: ["question-stats", id],
+    queryKey: workspaceKeys.questionStats(workspaceId, id!),
     queryFn: async () => {
       const { data } = await supabase.from("property_questions").select("answered").eq("property_id", id!);
       const total = data?.length ?? 0;
@@ -87,6 +90,7 @@ const PropertyDetail = () => {
       return { total, answered };
     },
     enabled: !!id,
+    ...SUBRESOURCE_CACHE,
   });
 
   const togglePriority = async (field: "is_favorite" | "is_shortlisted" | "is_top_candidate") => {
