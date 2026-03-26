@@ -64,7 +64,7 @@ const Properties = () => {
   const [coverUrls, setCoverUrls] = useState<Record<string, string>>({});
 
   const { data: properties, isLoading } = useQuery({
-    queryKey: ["properties", workspaceId],
+    queryKey: workspaceKeys.properties(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("properties")
@@ -74,11 +74,12 @@ const Properties = () => {
       return data ?? [];
     },
     enabled: !!workspaceId,
+    ...WORKSPACE_DATA_CACHE,
   });
 
   // Fetch cover images
   const { data: coverMedia } = useQuery({
-    queryKey: ["cover-media", workspaceId],
+    queryKey: workspaceKeys.coverMedia(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("property_media")
@@ -88,6 +89,7 @@ const Properties = () => {
       return data ?? [];
     },
     enabled: !!workspaceId,
+    ...CONFIG_CACHE,
   });
 
   // Generate signed URLs for cover images
