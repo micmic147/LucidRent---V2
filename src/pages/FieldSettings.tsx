@@ -190,7 +190,7 @@ const FieldSettings = () => {
     const update: Record<string, any> = { [key]: value };
     if (key === "show_in_comparison") update.is_comparable = value;
     const { error } = await supabase.from("property_field_definitions").update(update as any).eq("id", field.id);
-    if (!error) queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
+    if (!error) invalidateFieldDefinitions(queryClient, workspaceId);
   };
 
   const moveField = async (field: FieldDef, direction: "up" | "down") => {
