@@ -106,7 +106,7 @@ const PropertyBeforeSigningTab = ({ propertyId, workspaceId }: Props) => {
       .from("property_before_signing_items" as any)
       .update({ notes } as any)
       .eq("id", itemId);
-    queryClient.invalidateQueries({ queryKey: ["before-signing", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "before-signing", propertyId] });
   };
 
   const createReminder = async (item: any) => {
