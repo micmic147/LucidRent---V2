@@ -32,7 +32,7 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
   const [previewItem, setPreviewItem] = useState<MediaItem | null>(null);
 
   const { data: media, isLoading } = useQuery({
-    queryKey: ["property-media", propertyId, visitId],
+    queryKey: ["workspace", workspaceId, "property-media", propertyId, visitId],
     queryFn: async () => {
       let q = supabase
         .from("property_media")
