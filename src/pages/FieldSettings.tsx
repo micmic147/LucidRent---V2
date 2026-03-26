@@ -212,7 +212,7 @@ const FieldSettings = () => {
       supabase.from("property_field_definitions").update({ order_index: newFieldOrder } as any).eq("id", field.id),
       supabase.from("property_field_definitions").update({ order_index: newOtherOrder } as any).eq("id", other.id),
     ]);
-    queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
+    invalidateFieldDefinitions(queryClient, workspaceId);
   };
 
   const deleteField = async (field: FieldDef) => {
