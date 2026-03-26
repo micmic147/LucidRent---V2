@@ -152,13 +152,13 @@ const Properties = () => {
     e.stopPropagation();
     const { error } = await supabase.from("properties").update({ is_favorite: !current }).eq("id", propertyId);
     if (error) { toast.error("שגיאה בעדכון"); return; }
-    queryClient.invalidateQueries({ queryKey: ["properties", workspaceId] });
+    invalidateProperty(queryClient, workspaceId, propertyId);
   };
 
   const saveNote = async (propertyId: string, note: string) => {
     const { error } = await supabase.from("properties").update({ summary_notes: note }).eq("id", propertyId);
     if (error) { toast.error("שגיאה בשמירת הערה"); return; }
-    queryClient.invalidateQueries({ queryKey: ["properties", workspaceId] });
+    invalidateProperty(queryClient, workspaceId, propertyId);
     toast.success("הערה נשמרה");
   };
 
