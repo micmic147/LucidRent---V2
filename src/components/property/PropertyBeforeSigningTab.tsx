@@ -97,8 +97,8 @@ const PropertyBeforeSigningTab = ({ propertyId, workspaceId }: Props) => {
       );
     }
 
-    queryClient.invalidateQueries({ queryKey: ["before-signing", propertyId] });
-    queryClient.invalidateQueries({ queryKey: ["property-timeline", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "before-signing", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "timeline", propertyId] });
   };
 
   const updateNotes = async (itemId: string, notes: string) => {
