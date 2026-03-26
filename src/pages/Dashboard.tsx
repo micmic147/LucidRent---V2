@@ -43,7 +43,7 @@ const Dashboard = () => {
   });
 
   const { data: properties, isLoading } = useQuery({
-    queryKey: ["properties", workspaceId],
+    queryKey: workspaceKeys.properties(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("properties")
@@ -53,6 +53,7 @@ const Dashboard = () => {
       return data ?? [];
     },
     enabled: !!workspaceId,
+    ...DASHBOARD_CACHE,
   });
 
   const { data: visits } = useQuery({
