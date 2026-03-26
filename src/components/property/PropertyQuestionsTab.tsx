@@ -47,7 +47,7 @@ const PropertyQuestionsTab = ({ propertyId, workspaceId }: Props) => {
       answered_by_user_id: newAnswered ? user?.id : null,
       answer_text: answerText,
     }).eq("id", q.id);
-    queryClient.invalidateQueries({ queryKey: ["property-questions", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "questions", propertyId] });
   };
 
   const saveAnswer = async (qId: string) => {
