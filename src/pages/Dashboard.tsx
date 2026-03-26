@@ -18,6 +18,8 @@ import { shareApp } from "@/lib/shareUtils";
 import { toast } from "sonner";
 import StatusDonut from "@/components/dashboard/StatusDonut";
 import TopPropertiesBar from "@/components/dashboard/TopPropertiesBar";
+import { workspaceKeys, userKeys } from "@/lib/queryKeys";
+import { WORKSPACE_DATA_CACHE, DASHBOARD_CACHE } from "@/lib/queryConfig";
 
 
   const handleShare = async () => {
