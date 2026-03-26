@@ -13,6 +13,9 @@ import { Plus, Users, Phone, Mail, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { normalizePhoneForWhatsApp, isLikelyMobile, WhatsAppIcon } from "@/lib/whatsappTemplates";
 import WhatsAppTemplateMenu from "@/components/property/WhatsAppTemplateMenu";
+import { workspaceKeys } from "@/lib/queryKeys";
+import { WORKSPACE_DATA_CACHE } from "@/lib/queryConfig";
+import { invalidateContacts } from "@/lib/cacheInvalidation";
 
 const Contacts = () => {
   const { workspaceId } = useWorkspaceContext();
