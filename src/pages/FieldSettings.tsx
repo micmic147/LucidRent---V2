@@ -227,7 +227,7 @@ const FieldSettings = () => {
       const { error } = await supabase.from("property_field_definitions").delete().eq("id", field.id);
       if (!error) {
         toast.success("השדה נמחק");
-        queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
+        invalidateFieldDefinitions(queryClient, workspaceId);
       }
     }
   };
