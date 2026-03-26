@@ -14,6 +14,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { ArrowRight, Plus, Lock, ArrowUp, ArrowDown, Trash2, Settings2, Pencil } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { workspaceKeys } from "@/lib/queryKeys";
+import { CONFIG_CACHE } from "@/lib/queryConfig";
+import { invalidateFieldDefinitions } from "@/lib/cacheInvalidation";
 
 type FieldDef = {
   id: string;
