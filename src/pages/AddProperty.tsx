@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { logPropertyEvent } from "@/lib/activityLog";
+import { invalidatePropertyList } from "@/lib/cacheInvalidation";
+import { workspaceKeys } from "@/lib/queryKeys";
+import { CONFIG_CACHE } from "@/lib/queryConfig";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
 import { supabase } from "@/integrations/supabase/client";
