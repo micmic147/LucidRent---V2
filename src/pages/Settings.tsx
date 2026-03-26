@@ -200,7 +200,7 @@ const Settings = () => {
         toast.success(data?.message || "השותף/ה הוזמן/ה בהצלחה!");
         setInviteEmail("");
         setInviteNickname("");
-        queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+        invalidateMembers(queryClient, workspaceId);
       }
     } catch (e) {
       toast.error("שגיאה בשליחת ההזמנה");
