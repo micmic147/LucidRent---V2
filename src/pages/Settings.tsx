@@ -254,7 +254,7 @@ const Settings = () => {
       toast.error("שגיאה בעדכון הכינוי");
     } else {
       toast.success("הכינוי עודכן");
-      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+      invalidateMembers(queryClient, workspaceId);
     }
     setEditingNickname(null);
   };
