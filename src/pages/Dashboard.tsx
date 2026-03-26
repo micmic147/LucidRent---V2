@@ -34,7 +34,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
 
   const { data: profile } = useQuery({
-    queryKey: ["profile", user?.id],
+    queryKey: userKeys.profile(user?.id ?? ""),
     queryFn: async () => {
       const { data } = await supabase.from("profiles").select("display_name").eq("user_id", user!.id).single();
       return data;
