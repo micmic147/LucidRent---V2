@@ -27,7 +27,7 @@ const PropertyQuestionsTab = ({ propertyId, workspaceId }: Props) => {
   const [followUpInputs, setFollowUpInputs] = useState<Record<string, string>>({});
 
   const { data: questions, isLoading } = useQuery({
-    queryKey: ["property-questions", propertyId],
+    queryKey: ["workspace", workspaceId, "questions", propertyId],
     queryFn: async () => {
       const { data } = await supabase
         .from("property_questions")
