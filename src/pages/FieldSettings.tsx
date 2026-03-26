@@ -181,7 +181,7 @@ const FieldSettings = () => {
       toast.error("שגיאה בשמירת שינויים");
     } else {
       toast.success("השדה עודכן");
-      queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
+      invalidateFieldDefinitions(queryClient, workspaceId);
       setEditField(null);
     }
   };
