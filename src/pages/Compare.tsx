@@ -12,6 +12,8 @@ import { generateComparisonInsights } from "@/lib/scoring";
 import { budgetLabel } from "@/lib/constants";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import { workspaceKeys } from "@/lib/queryKeys";
+import { WORKSPACE_DATA_CACHE, CONFIG_CACHE } from "@/lib/queryConfig";
 
 type Property = Record<string, any>;
 
