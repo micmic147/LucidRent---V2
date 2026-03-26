@@ -217,7 +217,7 @@ const Settings = () => {
       toast.error("שגיאה בביטול ההזמנה");
     } else {
       toast.success("ההזמנה בוטלה");
-      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+      invalidateMembers(queryClient, workspaceId);
     }
   };
 
