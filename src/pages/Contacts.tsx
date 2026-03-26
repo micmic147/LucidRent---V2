@@ -57,7 +57,7 @@ const Contacts = () => {
       toast.error("שגיאה בהוספת איש קשר");
     } else {
       toast.success("נוסף!");
-      queryClient.invalidateQueries({ queryKey: ["contacts"] });
+      invalidateContacts(queryClient, workspaceId);
       setOpen(false);
       setName(""); setPhone(""); setEmail(""); setRole(""); setIsBroker(false);
     }
