@@ -28,6 +28,9 @@ import { logPropertyEvent } from "@/lib/activityLog";
 import { computeDetailedCompleteness } from "@/lib/scoring";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import { workspaceKeys } from "@/lib/queryKeys";
+import { WORKSPACE_DATA_CACHE, SUBRESOURCE_CACHE } from "@/lib/queryConfig";
+import { invalidateProperty } from "@/lib/cacheInvalidation";
 
 const PropertyDetail = () => {
   const { id } = useParams<{ id: string }>();
