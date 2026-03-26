@@ -6,6 +6,8 @@ import { AlertTriangle, Loader2 } from "lucide-react";
 import PropertyMap from "@/components/map/PropertyMap";
 import MapFilters, { type MapFilterState } from "@/components/map/MapFilters";
 import PropertyInfoCard from "@/components/map/PropertyInfoCard";
+import { workspaceKeys, referenceKeys } from "@/lib/queryKeys";
+import { WORKSPACE_DATA_CACHE, REFERENCE_CACHE } from "@/lib/queryConfig";
 
 const SearchMap = () => {
   const { workspaceId } = useWorkspaceContext();
