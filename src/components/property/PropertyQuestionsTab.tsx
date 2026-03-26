@@ -58,7 +58,7 @@ const PropertyQuestionsTab = ({ propertyId, workspaceId }: Props) => {
       answered: true,
       answered_by_user_id: user?.id,
     }).eq("id", qId);
-    queryClient.invalidateQueries({ queryKey: ["property-questions", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "questions", propertyId] });
   };
 
   const toggleFollowUp = async (q: any) => {
