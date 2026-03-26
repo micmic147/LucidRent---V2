@@ -147,8 +147,8 @@ const Settings = () => {
     if (error) toast.error("שגיאה בשמירה");
     else {
       toast.success("ההעדפות נשמרו!");
-      queryClient.invalidateQueries({ queryKey: ["workspace-preferences"] });
-      queryClient.invalidateQueries({ queryKey: ["workspace"] });
+      invalidatePreferences(queryClient, workspaceId);
+      invalidateWorkspaceDetail(queryClient, workspaceId);
     }
     setSaving(false);
   };
