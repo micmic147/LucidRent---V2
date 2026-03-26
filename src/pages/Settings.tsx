@@ -19,6 +19,9 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { workspaceKeys } from "@/lib/queryKeys";
+import { CONFIG_CACHE } from "@/lib/queryConfig";
+import { invalidatePreferences, invalidateWorkspaceDetail, invalidateMembers } from "@/lib/cacheInvalidation";
 
 const weightLabels: Record<string, string> = {
   weight_price: "מחיר",
