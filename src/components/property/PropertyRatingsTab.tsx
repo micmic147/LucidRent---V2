@@ -39,7 +39,7 @@ const PropertyRatingsTab = ({ propertyId, workspaceId }: Props) => {
   const [saving, setSaving] = useState(false);
 
   const { data: rating } = useQuery({
-    queryKey: ["user-rating", propertyId, user?.id],
+    queryKey: ["workspace", workspaceId, "user-rating", propertyId, user?.id],
     queryFn: async () => {
       const { data } = await supabase
         .from("user_property_ratings")
