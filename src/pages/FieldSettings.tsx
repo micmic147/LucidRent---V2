@@ -135,7 +135,7 @@ const FieldSettings = () => {
       console.error(error);
     } else {
       toast.success("שדה חדש נוסף!");
-      queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
+      invalidateFieldDefinitions(queryClient, workspaceId);
       setAddOpen(false);
       setNewField(emptyNewField());
     }
