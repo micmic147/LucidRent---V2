@@ -57,16 +57,17 @@ const Dashboard = () => {
   });
 
   const { data: visits } = useQuery({
-    queryKey: ["all-visits", workspaceId],
+    queryKey: workspaceKeys.allVisits(workspaceId),
     queryFn: async () => {
       const { data } = await supabase.from("visits").select("property_id").eq("workspace_id", workspaceId!);
       return data ?? [];
     },
     enabled: !!workspaceId,
+    ...DASHBOARD_CACHE,
   });
 
   const { data: followUps } = useQuery({
-    queryKey: ["dashboard-follow-ups", workspaceId],
+    queryKey: workspaceKeys.dashboardFollowUps(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("property_follow_ups" as any)
@@ -78,10 +79,11 @@ const Dashboard = () => {
       return (data ?? []) as any[];
     },
     enabled: !!workspaceId,
+    ...DASHBOARD_CACHE,
   });
 
   const { data: signingItems } = useQuery({
-    queryKey: ["dashboard-signing", workspaceId],
+    queryKey: workspaceKeys.dashboardSigningItems(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("property_before_signing_items" as any)
@@ -92,6 +94,7 @@ const Dashboard = () => {
       return (data ?? []) as any[];
     },
     enabled: !!workspaceId,
+    ...DASHBOARD_CACHE,
   });
 
   if (isLoading) {
