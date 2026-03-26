@@ -80,7 +80,7 @@ const PropertyRedFlagsTab = ({ propertyId, workspaceId }: Props) => {
     toast.success("דגל נוסף!");
     setCustomTitle("");
     setCustomDesc("");
-    queryClient.invalidateQueries({ queryKey: ["property-red-flags", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "red-flags", propertyId] });
     setDialogOpen(false);
   };
 
