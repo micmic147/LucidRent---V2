@@ -17,6 +17,9 @@ import { statusGradients, budgetBadgeClass, budgetLabel } from "@/lib/constants"
 import ScoreRing from "@/components/property/ScoreRing";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import { workspaceKeys } from "@/lib/queryKeys";
+import { WORKSPACE_DATA_CACHE, CONFIG_CACHE } from "@/lib/queryConfig";
+import { invalidateProperty } from "@/lib/cacheInvalidation";
 
 const statusOptions = [
   { value: "all", label: "כל הסטטוסים" },
