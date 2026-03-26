@@ -239,7 +239,7 @@ const Settings = () => {
         }).catch(() => {});
       }
       toast.success("החבר/ה הוסר/ה מהחיפוש");
-      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+      invalidateMembers(queryClient, workspaceId);
     }
     setRemoveMember(null);
   };
