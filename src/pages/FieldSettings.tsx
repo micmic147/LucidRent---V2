@@ -221,7 +221,7 @@ const FieldSettings = () => {
       const { error } = await supabase.from("property_field_definitions").update({ is_active: false, show_in_add_form: false, show_in_detail: false, show_in_comparison: false } as any).eq("id", field.id);
       if (!error) {
         toast.success("השדה הוסתר (ניתן להפעיל מחדש)");
-        queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
+        invalidateFieldDefinitions(queryClient, workspaceId);
       }
     } else {
       const { error } = await supabase.from("property_field_definitions").delete().eq("id", field.id);
