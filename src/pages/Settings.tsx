@@ -47,34 +47,37 @@ const Settings = () => {
   const [editingNickname, setEditingNickname] = useState<{ id: string; value: string } | null>(null);
 
   const { data: workspace } = useQuery({
-    queryKey: ["workspace", workspaceId],
+    queryKey: workspaceKeys.detail(workspaceId),
     queryFn: async () => {
       const { data } = await supabase.from("workspaces").select("*").eq("id", workspaceId!).single();
       return data;
     },
     enabled: !!workspaceId,
+    ...CONFIG_CACHE,
   });
 
   const { data: prefs, isLoading } = useQuery({
-    queryKey: ["workspace-preferences", workspaceId],
+    queryKey: workspaceKeys.preferences(workspaceId),
     queryFn: async () => {
       const { data } = await supabase.from("workspace_preferences").select("*").eq("workspace_id", workspaceId!).single();
       return data;
     },
     enabled: !!workspaceId,
+    ...CONFIG_CACHE,
   });
 
   const { data: members } = useQuery({
-    queryKey: ["workspace-members", workspaceId],
+    queryKey: workspaceKeys.members(workspaceId),
     queryFn: async () => {
       const { data } = await supabase.from("workspace_members").select("*").eq("workspace_id", workspaceId!);
       return data ?? [];
     },
     enabled: !!workspaceId,
+    ...CONFIG_CACHE,
   });
 
   const { data: memberProfiles } = useQuery({
-    queryKey: ["member-profiles", workspaceId],
+    queryKey: workspaceKeys.memberProfiles(workspaceId),
     queryFn: async () => {
       if (!members?.length) return [];
       const userIds = members.map(m => m.user_id);
@@ -82,6 +85,7 @@ const Settings = () => {
       return data ?? [];
     },
     enabled: !!members?.length,
+    ...CONFIG_CACHE,
   });
 
   const [form, setForm] = useState<any>(null);
