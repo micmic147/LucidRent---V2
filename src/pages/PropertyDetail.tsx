@@ -113,9 +113,7 @@ const PropertyDetail = () => {
     const msg = newVal ? labels[field][0] : labels[field][1];
     await logPropertyEvent(property.workspace_id, id, eventTypes[field], msg, null, user?.id);
     toast.success(msg);
-    queryClient.invalidateQueries({ queryKey: ["property", id] });
-    queryClient.invalidateQueries({ queryKey: ["properties"] });
-    queryClient.invalidateQueries({ queryKey: ["property-timeline", id] });
+    invalidateProperty(queryClient, workspaceId, id);
   };
 
   if (isLoading) return <p className="text-center py-8 text-muted-foreground">טוען...</p>;
