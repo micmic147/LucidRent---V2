@@ -86,7 +86,7 @@ const PropertyRedFlagsTab = ({ propertyId, workspaceId }: Props) => {
 
   const toggleResolved = async (flag: any) => {
     await supabase.from("property_red_flags").update({ is_resolved: !flag.is_resolved }).eq("id", flag.id);
-    queryClient.invalidateQueries({ queryKey: ["property-red-flags", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "red-flags", propertyId] });
   };
 
   return (

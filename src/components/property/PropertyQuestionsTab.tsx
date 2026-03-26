@@ -168,7 +168,7 @@ const PropertyQuestionsTab = ({ propertyId, workspaceId }: Props) => {
                             const note = followUpInputs[q.id];
                             if (!note) return;
                             await supabase.from("property_questions").update({ follow_up_note: note }).eq("id", q.id);
-                            queryClient.invalidateQueries({ queryKey: ["property-questions", propertyId] });
+                            queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "questions", propertyId] });
                           }}
                         >
                           שמור

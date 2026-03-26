@@ -140,7 +140,7 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
       .eq("id", item.id);
 
     toast.success("תמונת כיסוי עודכנה");
-    queryClient.invalidateQueries({ queryKey: ["property-media", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "property-media", propertyId] });
   };
 
   const isImage = (mime: string) => mime.startsWith("image/");

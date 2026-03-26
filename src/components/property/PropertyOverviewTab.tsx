@@ -15,7 +15,7 @@ const boolLabel = (val: boolean | null) => val === true ? "כן" : val === false
 
 const PropertyOverviewTab = ({ property, workspaceId }: Props) => {
   const { data: prefs } = useQuery({
-    queryKey: ["workspace-preferences", workspaceId],
+    queryKey: ["workspace", workspaceId, "preferences"],
     queryFn: async () => {
       const { data } = await supabase.from("workspace_preferences").select("*").eq("workspace_id", workspaceId).single();
       return data;

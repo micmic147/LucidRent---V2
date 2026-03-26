@@ -78,7 +78,7 @@ const PropertyRatingsTab = ({ propertyId, workspaceId }: Props) => {
       await supabase.from("user_property_ratings").insert(payload);
     }
     toast.success("הדירוג נשמר!");
-    queryClient.invalidateQueries({ queryKey: ["user-rating", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "user-rating", propertyId] });
     setSaving(false);
   };
 

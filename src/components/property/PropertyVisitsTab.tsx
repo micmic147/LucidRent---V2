@@ -14,7 +14,7 @@ const PropertyVisitsTab = ({ propertyId, workspaceId }: Props) => {
   const navigate = useNavigate();
 
   const { data: visits, isLoading } = useQuery({
-    queryKey: ["visits", propertyId],
+    queryKey: ["workspace", workspaceId, "visits", propertyId],
     queryFn: async () => {
       const { data } = await supabase
         .from("visits")

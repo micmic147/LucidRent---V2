@@ -126,8 +126,8 @@ const PropertyBeforeSigningTab = ({ propertyId, workspaceId }: Props) => {
       `נוצרה תזכורת: ${item.item_title_he}`, null, user?.id
     );
     toast.success("תזכורת נוצרה בהצלחה");
-    queryClient.invalidateQueries({ queryKey: ["follow-ups", propertyId] });
-    queryClient.invalidateQueries({ queryKey: ["property-timeline", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "follow-ups", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "timeline", propertyId] });
   };
 
   if (isLoading || !seeded) return <p className="text-center py-8 text-muted-foreground">טוען...</p>;

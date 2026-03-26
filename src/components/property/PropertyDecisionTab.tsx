@@ -31,7 +31,7 @@ const PropertyDecisionTab = ({ property, workspaceId }: Props) => {
   });
 
   const { data: questionStats } = useQuery({
-    queryKey: ["question-stats-decision", property.id],
+    queryKey: ["workspace", workspaceId, "question-stats", property.id],
     queryFn: async () => {
       const { data } = await supabase.from("property_questions").select("answered").eq("property_id", property.id);
       const total = data?.length ?? 0;
