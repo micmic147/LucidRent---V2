@@ -96,8 +96,7 @@ const VisitForm = () => {
       console.error(error);
     } else {
       toast.success("הביקור נשמר!");
-      queryClient.invalidateQueries({ queryKey: ["visits", propertyId] });
-      queryClient.invalidateQueries({ queryKey: ["property", propertyId] });
+      invalidateVisits(queryClient, workspaceId!, propertyId!);
 
       // Log timeline event
       if (workspaceId && propertyId) {
