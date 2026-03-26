@@ -42,12 +42,13 @@ const PropertyEdit = () => {
   const [form, setForm] = useState<any>(null);
 
   const { data: property } = useQuery({
-    queryKey: ["property", id],
+    queryKey: workspaceKeys.property(workspaceId, id!),
     queryFn: async () => {
       const { data } = await supabase.from("properties").select("*").eq("id", id!).single();
       return data;
     },
     enabled: !!id,
+    ...WORKSPACE_DATA_CACHE,
   });
 
   const { data: prefs } = useQuery({
