@@ -113,7 +113,7 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
     }
 
     toast.success("הקבצים הועלו בהצלחה!");
-    queryClient.invalidateQueries({ queryKey: ["property-media", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "property-media", propertyId] });
     setUploading(false);
     if (fileRef.current) fileRef.current.value = "";
   };
