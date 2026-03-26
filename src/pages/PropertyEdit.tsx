@@ -62,12 +62,13 @@ const PropertyEdit = () => {
   });
 
   const { data: redFlags } = useQuery({
-    queryKey: ["property-red-flags", id],
+    queryKey: workspaceKeys.redFlags(workspaceId, id!),
     queryFn: async () => {
       const { data } = await supabase.from("property_red_flags").select("*").eq("property_id", id!);
       return data ?? [];
     },
     enabled: !!id,
+    ...SUBRESOURCE_CACHE,
   });
 
   const { data: primaryContact } = useQuery({
