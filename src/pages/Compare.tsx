@@ -12,6 +12,8 @@ import { generateComparisonInsights } from "@/lib/scoring";
 import { budgetLabel } from "@/lib/constants";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import { workspaceKeys } from "@/lib/queryKeys";
+import { WORKSPACE_DATA_CACHE, CONFIG_CACHE } from "@/lib/queryConfig";
 
 type Property = Record<string, any>;
 
@@ -21,7 +23,7 @@ const Compare = () => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const { data: properties } = useQuery({
-    queryKey: ["properties", workspaceId],
+    queryKey: workspaceKeys.properties(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("properties")
@@ -31,28 +33,31 @@ const Compare = () => {
       return data ?? [];
     },
     enabled: !!workspaceId,
+    ...WORKSPACE_DATA_CACHE,
   });
 
   const { data: prefs } = useQuery({
-    queryKey: ["workspace-preferences", workspaceId],
+    queryKey: workspaceKeys.preferences(workspaceId),
     queryFn: async () => {
       const { data } = await supabase.from("workspace_preferences").select("*").eq("workspace_id", workspaceId!).single();
       return data;
     },
     enabled: !!workspaceId,
+    ...CONFIG_CACHE,
   });
 
   const { data: ratings } = useQuery({
-    queryKey: ["all-ratings", workspaceId],
+    queryKey: workspaceKeys.ratings(workspaceId),
     queryFn: async () => {
       const { data } = await supabase.from("user_property_ratings").select("*").eq("workspace_id", workspaceId!);
       return data ?? [];
     },
     enabled: !!workspaceId,
+    ...WORKSPACE_DATA_CACHE,
   });
 
   const { data: memberProfiles } = useQuery({
-    queryKey: ["member-profiles", workspaceId],
+    queryKey: workspaceKeys.memberProfiles(workspaceId),
     queryFn: async () => {
       const { data: members } = await supabase.from("workspace_members").select("user_id").eq("workspace_id", workspaceId!);
       if (!members?.length) return [];

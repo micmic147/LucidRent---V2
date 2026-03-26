@@ -2,6 +2,9 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { logPropertyEvent } from "@/lib/activityLog";
+import { workspaceKeys } from "@/lib/queryKeys";
+import { WORKSPACE_DATA_CACHE, CONFIG_CACHE, SUBRESOURCE_CACHE } from "@/lib/queryConfig";
+import { invalidatePropertyFull } from "@/lib/cacheInvalidation";
 import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,30 +42,33 @@ const PropertyEdit = () => {
   const [form, setForm] = useState<any>(null);
 
   const { data: property } = useQuery({
-    queryKey: ["property", id],
+    queryKey: workspaceKeys.property(workspaceId, id!),
     queryFn: async () => {
       const { data } = await supabase.from("properties").select("*").eq("id", id!).single();
       return data;
     },
     enabled: !!id,
+    ...WORKSPACE_DATA_CACHE,
   });
 
   const { data: prefs } = useQuery({
-    queryKey: ["workspace-preferences", workspaceId],
+    queryKey: workspaceKeys.preferences(workspaceId),
     queryFn: async () => {
       const { data } = await supabase.from("workspace_preferences").select("*").eq("workspace_id", workspaceId!).single();
       return data;
     },
     enabled: !!workspaceId,
+    ...CONFIG_CACHE,
   });
 
   const { data: redFlags } = useQuery({
-    queryKey: ["property-red-flags", id],
+    queryKey: workspaceKeys.redFlags(workspaceId, id!),
     queryFn: async () => {
       const { data } = await supabase.from("property_red_flags").select("*").eq("property_id", id!);
       return data ?? [];
     },
     enabled: !!id,
+    ...SUBRESOURCE_CACHE,
   });
 
   const { data: primaryContact } = useQuery({
@@ -139,9 +145,7 @@ const PropertyEdit = () => {
       if ((window as any).__saveCustomFields) {
         await (window as any).__saveCustomFields();
       }
-      queryClient.invalidateQueries({ queryKey: ["property", id] });
-      queryClient.invalidateQueries({ queryKey: ["properties"] });
-      queryClient.invalidateQueries({ queryKey: ["field-values", id] });
+      invalidatePropertyFull(queryClient, workspaceId, id!);
 
       // Re-geocode if address changed
       const addressChanged = property?.address !== form.address || property?.city !== form.city;

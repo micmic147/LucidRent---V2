@@ -90,7 +90,7 @@ const Profile = () => {
   const [saving, setSaving] = useState(false);
 
   const { data: profile, isLoading: profileLoading } = useQuery({
-    queryKey: ["profile", user?.id],
+    queryKey: ["user", user?.id, "profile"],
     queryFn: async () => {
       const { data } = await supabase
         .from("profiles")
@@ -170,7 +170,7 @@ const Profile = () => {
       toast.error("שגיאה בשמירת הפרופיל");
     } else {
       toast.success("הפרופיל עודכן בהצלחה");
-      queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
+      queryClient.invalidateQueries({ queryKey: ["user", user.id, "profile"] });
     }
   };
 

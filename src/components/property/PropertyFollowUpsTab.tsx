@@ -39,7 +39,7 @@ const PropertyFollowUpsTab = ({ propertyId, workspaceId }: Props) => {
   const [priority, setPriority] = useState("בינונית");
 
   const { data: followUps, isLoading } = useQuery({
-    queryKey: ["property-follow-ups", propertyId],
+    queryKey: ["workspace", workspaceId, "follow-ups", propertyId],
     queryFn: async () => {
       const { data } = await supabase
         .from("property_follow_ups" as any)
@@ -51,9 +51,9 @@ const PropertyFollowUpsTab = ({ propertyId, workspaceId }: Props) => {
   });
 
   const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ["property-follow-ups", propertyId] });
-    queryClient.invalidateQueries({ queryKey: ["property-timeline", propertyId] });
-    queryClient.invalidateQueries({ queryKey: ["dashboard-follow-ups"] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "follow-ups", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "timeline", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "dashboard-follow-ups"] });
   };
 
   const addFollowUp = async () => {

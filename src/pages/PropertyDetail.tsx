@@ -28,6 +28,9 @@ import { logPropertyEvent } from "@/lib/activityLog";
 import { computeDetailedCompleteness } from "@/lib/scoring";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import { workspaceKeys } from "@/lib/queryKeys";
+import { WORKSPACE_DATA_CACHE, SUBRESOURCE_CACHE } from "@/lib/queryConfig";
+import { invalidateProperty } from "@/lib/cacheInvalidation";
 
 const PropertyDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -37,7 +40,7 @@ const PropertyDetail = () => {
   const queryClient = useQueryClient();
 
   const { data: property, isLoading } = useQuery({
-    queryKey: ["property", id],
+    queryKey: workspaceKeys.property(workspaceId, id!),
     queryFn: async () => {
       const { data } = await supabase
         .from("properties")
@@ -47,19 +50,21 @@ const PropertyDetail = () => {
       return data;
     },
     enabled: !!id && !!workspaceId,
+    ...WORKSPACE_DATA_CACHE,
   });
 
   const { data: visitCount } = useQuery({
-    queryKey: ["visit-count", id],
+    queryKey: workspaceKeys.visitCount(workspaceId, id!),
     queryFn: async () => {
       const { count } = await supabase.from("visits").select("id", { count: "exact", head: true }).eq("property_id", id!);
       return count ?? 0;
     },
     enabled: !!id,
+    ...SUBRESOURCE_CACHE,
   });
 
   const { data: primaryContact } = useQuery({
-    queryKey: ["primary-contact", id],
+    queryKey: workspaceKeys.primaryContact(workspaceId, id!),
     queryFn: async () => {
       const { data } = await supabase
         .from("property_contacts")
@@ -73,10 +78,11 @@ const PropertyDetail = () => {
       return { phone: c?.phone, name: c?.full_name };
     },
     enabled: !!id,
+    ...SUBRESOURCE_CACHE,
   });
 
   const { data: questionStats } = useQuery({
-    queryKey: ["question-stats", id],
+    queryKey: workspaceKeys.questionStats(workspaceId, id!),
     queryFn: async () => {
       const { data } = await supabase.from("property_questions").select("answered").eq("property_id", id!);
       const total = data?.length ?? 0;
@@ -84,6 +90,7 @@ const PropertyDetail = () => {
       return { total, answered };
     },
     enabled: !!id,
+    ...SUBRESOURCE_CACHE,
   });
 
   const togglePriority = async (field: "is_favorite" | "is_shortlisted" | "is_top_candidate") => {
@@ -106,9 +113,7 @@ const PropertyDetail = () => {
     const msg = newVal ? labels[field][0] : labels[field][1];
     await logPropertyEvent(property.workspace_id, id, eventTypes[field], msg, null, user?.id);
     toast.success(msg);
-    queryClient.invalidateQueries({ queryKey: ["property", id] });
-    queryClient.invalidateQueries({ queryKey: ["properties"] });
-    queryClient.invalidateQueries({ queryKey: ["property-timeline", id] });
+    invalidateProperty(queryClient, workspaceId, id);
   };
 
   if (isLoading) return <p className="text-center py-8 text-muted-foreground">טוען...</p>;

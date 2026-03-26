@@ -11,7 +11,7 @@ const CustomFieldsDisplay = ({ propertyId }: Props) => {
   const { workspaceId } = useWorkspaceContext();
 
   const { data: fields } = useQuery({
-    queryKey: ["field-definitions", workspaceId],
+    queryKey: ["workspace", workspaceId, "field-definitions"],
     queryFn: async () => {
       const { data } = await (supabase
         .from("property_field_definitions")
@@ -26,7 +26,7 @@ const CustomFieldsDisplay = ({ propertyId }: Props) => {
   });
 
   const { data: values } = useQuery({
-    queryKey: ["field-values", propertyId],
+    queryKey: ["workspace", workspaceId, "field-values", propertyId],
     queryFn: async () => {
       const { data } = await supabase
         .from("property_field_values")

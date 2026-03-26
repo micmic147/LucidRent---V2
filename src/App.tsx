@@ -23,8 +23,18 @@ import SearchMap from "@/pages/SearchMap";
 import Help from "@/pages/Help";
 import ResetPassword from "@/pages/ResetPassword";
 import NotFound from "@/pages/NotFound";
+import { DEFAULT_QUERY_CONFIG } from "@/lib/queryConfig";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: DEFAULT_QUERY_CONFIG.staleTime,
+      gcTime: DEFAULT_QUERY_CONFIG.gcTime,
+      refetchOnWindowFocus: DEFAULT_QUERY_CONFIG.refetchOnWindowFocus,
+      retry: DEFAULT_QUERY_CONFIG.retry,
+    },
+  },
+});
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();

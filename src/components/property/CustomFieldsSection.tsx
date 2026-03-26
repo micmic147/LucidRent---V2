@@ -43,7 +43,7 @@ const CustomFieldsSection = ({ propertyId, onValuesChange }: Props) => {
   const [localValues, setLocalValues] = useState<Record<string, FieldValue>>({});
 
   const { data: fields } = useQuery({
-    queryKey: ["field-definitions", workspaceId],
+    queryKey: ["workspace", workspaceId, "field-definitions"],
     queryFn: async () => {
       const { data } = await supabase
         .from("property_field_definitions")

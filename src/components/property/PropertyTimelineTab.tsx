@@ -54,7 +54,7 @@ function formatDateGroup(dateStr: string): string {
 
 const PropertyTimelineTab = ({ propertyId, workspaceId }: Props) => {
   const { data: events, isLoading } = useQuery({
-    queryKey: ["property-timeline", propertyId],
+    queryKey: ["workspace", workspaceId, "timeline", propertyId],
     queryFn: async () => {
       const { data } = await supabase
         .from("property_activity_events" as any)

@@ -32,7 +32,7 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
   const [previewItem, setPreviewItem] = useState<MediaItem | null>(null);
 
   const { data: media, isLoading } = useQuery({
-    queryKey: ["property-media", propertyId, visitId],
+    queryKey: ["workspace", workspaceId, "property-media", propertyId, visitId],
     queryFn: async () => {
       let q = supabase
         .from("property_media")
@@ -113,7 +113,7 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
     }
 
     toast.success("הקבצים הועלו בהצלחה!");
-    queryClient.invalidateQueries({ queryKey: ["property-media", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "property-media", propertyId] });
     setUploading(false);
     if (fileRef.current) fileRef.current.value = "";
   };
@@ -122,7 +122,7 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
     await supabase.storage.from("property-media").remove([item.file_path]);
     await supabase.from("property_media").delete().eq("id", item.id);
     toast.success("הקובץ נמחק");
-    queryClient.invalidateQueries({ queryKey: ["property-media", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "property-media", propertyId] });
     setPreviewItem(null);
   };
 
@@ -140,7 +140,7 @@ const PropertyMediaGallery = ({ propertyId, workspaceId, visitId }: Props) => {
       .eq("id", item.id);
 
     toast.success("תמונת כיסוי עודכנה");
-    queryClient.invalidateQueries({ queryKey: ["property-media", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "property-media", propertyId] });
   };
 
   const isImage = (mime: string) => mime.startsWith("image/");

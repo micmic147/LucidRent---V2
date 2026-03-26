@@ -27,7 +27,7 @@ const PropertyQuestionsTab = ({ propertyId, workspaceId }: Props) => {
   const [followUpInputs, setFollowUpInputs] = useState<Record<string, string>>({});
 
   const { data: questions, isLoading } = useQuery({
-    queryKey: ["property-questions", propertyId],
+    queryKey: ["workspace", workspaceId, "questions", propertyId],
     queryFn: async () => {
       const { data } = await supabase
         .from("property_questions")
@@ -47,7 +47,7 @@ const PropertyQuestionsTab = ({ propertyId, workspaceId }: Props) => {
       answered_by_user_id: newAnswered ? user?.id : null,
       answer_text: answerText,
     }).eq("id", q.id);
-    queryClient.invalidateQueries({ queryKey: ["property-questions", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "questions", propertyId] });
   };
 
   const saveAnswer = async (qId: string) => {
@@ -58,7 +58,7 @@ const PropertyQuestionsTab = ({ propertyId, workspaceId }: Props) => {
       answered: true,
       answered_by_user_id: user?.id,
     }).eq("id", qId);
-    queryClient.invalidateQueries({ queryKey: ["property-questions", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "questions", propertyId] });
   };
 
   const toggleFollowUp = async (q: any) => {
@@ -67,7 +67,7 @@ const PropertyQuestionsTab = ({ propertyId, workspaceId }: Props) => {
       needs_follow_up: !q.needs_follow_up,
       follow_up_note: !q.needs_follow_up ? note : q.follow_up_note,
     }).eq("id", q.id);
-    queryClient.invalidateQueries({ queryKey: ["property-questions", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "questions", propertyId] });
   };
 
   const grouped = (questions ?? []).reduce((acc, q) => {
@@ -168,7 +168,7 @@ const PropertyQuestionsTab = ({ propertyId, workspaceId }: Props) => {
                             const note = followUpInputs[q.id];
                             if (!note) return;
                             await supabase.from("property_questions").update({ follow_up_note: note }).eq("id", q.id);
-                            queryClient.invalidateQueries({ queryKey: ["property-questions", propertyId] });
+                            queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "questions", propertyId] });
                           }}
                         >
                           שמור

@@ -41,7 +41,7 @@ const PropertyBeforeSigningTab = ({ propertyId, workspaceId }: Props) => {
   const [expandedNotes, setExpandedNotes] = useState<string | null>(null);
 
   const { data: items, isLoading } = useQuery({
-    queryKey: ["before-signing", propertyId],
+    queryKey: ["workspace", workspaceId, "before-signing", propertyId],
     queryFn: async () => {
       const { data } = await supabase
         .from("property_before_signing_items" as any)
@@ -97,8 +97,8 @@ const PropertyBeforeSigningTab = ({ propertyId, workspaceId }: Props) => {
       );
     }
 
-    queryClient.invalidateQueries({ queryKey: ["before-signing", propertyId] });
-    queryClient.invalidateQueries({ queryKey: ["property-timeline", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "before-signing", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "timeline", propertyId] });
   };
 
   const updateNotes = async (itemId: string, notes: string) => {
@@ -106,7 +106,7 @@ const PropertyBeforeSigningTab = ({ propertyId, workspaceId }: Props) => {
       .from("property_before_signing_items" as any)
       .update({ notes } as any)
       .eq("id", itemId);
-    queryClient.invalidateQueries({ queryKey: ["before-signing", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "before-signing", propertyId] });
   };
 
   const createReminder = async (item: any) => {
@@ -126,8 +126,8 @@ const PropertyBeforeSigningTab = ({ propertyId, workspaceId }: Props) => {
       `נוצרה תזכורת: ${item.item_title_he}`, null, user?.id
     );
     toast.success("תזכורת נוצרה בהצלחה");
-    queryClient.invalidateQueries({ queryKey: ["follow-ups", propertyId] });
-    queryClient.invalidateQueries({ queryKey: ["property-timeline", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "follow-ups", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "timeline", propertyId] });
   };
 
   if (isLoading || !seeded) return <p className="text-center py-8 text-muted-foreground">טוען...</p>;

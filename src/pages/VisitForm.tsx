@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { logPropertyEvent } from "@/lib/activityLog";
+import { invalidateVisits, invalidateProperty } from "@/lib/cacheInvalidation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -95,8 +96,7 @@ const VisitForm = () => {
       console.error(error);
     } else {
       toast.success("הביקור נשמר!");
-      queryClient.invalidateQueries({ queryKey: ["visits", propertyId] });
-      queryClient.invalidateQueries({ queryKey: ["property", propertyId] });
+      invalidateVisits(queryClient, workspaceId!, propertyId!);
 
       // Log timeline event
       if (workspaceId && propertyId) {
@@ -109,7 +109,7 @@ const VisitForm = () => {
           label: "עדכן",
           onClick: async () => {
             await supabase.from("properties").update({ status: "בבדיקה" }).eq("id", propertyId);
-            queryClient.invalidateQueries({ queryKey: ["property", propertyId] });
+            invalidateProperty(queryClient, workspaceId!, propertyId!);
             toast.success("הסטטוס עודכן!");
           },
         },

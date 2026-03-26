@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { logPropertyEvent } from "@/lib/activityLog";
+import { invalidatePropertyList } from "@/lib/cacheInvalidation";
+import { workspaceKeys } from "@/lib/queryKeys";
+import { CONFIG_CACHE } from "@/lib/queryConfig";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWorkspaceContext } from "@/contexts/WorkspaceContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -81,7 +84,7 @@ const AddProperty = () => {
 
   // Fetch custom fields for the add form (excluding built-in ones which are handled by PropertyFeaturesSection)
   const { data: customFields } = useQuery({
-    queryKey: ["field-definitions-add-form", workspaceId],
+    queryKey: [...workspaceKeys.fieldDefinitions(workspaceId!), "add-form"],
     queryFn: async () => {
       const { data } = await (supabase
         .from("property_field_definitions")
@@ -94,6 +97,7 @@ const AddProperty = () => {
       return (data ?? []) as CustomFieldDef[];
     },
     enabled: !!workspaceId,
+    ...CONFIG_CACHE,
   });
 
   const handleCityChange = (name: string, code: number | null) => {
@@ -217,7 +221,7 @@ const AddProperty = () => {
       await saveCustomFieldValues(data.id);
     }
 
-    queryClient.invalidateQueries({ queryKey: ["properties"] });
+    invalidatePropertyList(queryClient, workspaceId);
 
     if (data?.id) {
       logPropertyEvent(workspaceId, data.id, "property_created", "הנכס נוסף למערכת", `${title}`, user.id);

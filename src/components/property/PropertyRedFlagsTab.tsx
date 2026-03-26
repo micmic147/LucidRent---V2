@@ -31,7 +31,7 @@ const PropertyRedFlagsTab = ({ propertyId, workspaceId }: Props) => {
   const [customDesc, setCustomDesc] = useState("");
 
   const { data: flags, isLoading } = useQuery({
-    queryKey: ["property-red-flags", propertyId],
+    queryKey: ["workspace", workspaceId, "red-flags", propertyId],
     queryFn: async () => {
       const { data } = await supabase
         .from("property_red_flags")
@@ -62,7 +62,7 @@ const PropertyRedFlagsTab = ({ propertyId, workspaceId }: Props) => {
       description_he: tpl.description_he,
     });
     toast.success("דגל נוסף!");
-    queryClient.invalidateQueries({ queryKey: ["property-red-flags", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "red-flags", propertyId] });
     setDialogOpen(false);
   };
 
@@ -80,13 +80,13 @@ const PropertyRedFlagsTab = ({ propertyId, workspaceId }: Props) => {
     toast.success("דגל נוסף!");
     setCustomTitle("");
     setCustomDesc("");
-    queryClient.invalidateQueries({ queryKey: ["property-red-flags", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "red-flags", propertyId] });
     setDialogOpen(false);
   };
 
   const toggleResolved = async (flag: any) => {
     await supabase.from("property_red_flags").update({ is_resolved: !flag.is_resolved }).eq("id", flag.id);
-    queryClient.invalidateQueries({ queryKey: ["property-red-flags", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "red-flags", propertyId] });
   };
 
   return (

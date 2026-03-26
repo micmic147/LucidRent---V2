@@ -13,7 +13,7 @@ interface Props {
 
 const PropertyDecisionTab = ({ property, workspaceId }: Props) => {
   const { data: prefs } = useQuery({
-    queryKey: ["workspace-preferences", workspaceId],
+    queryKey: ["workspace", workspaceId, "preferences"],
     queryFn: async () => {
       const { data } = await supabase.from("workspace_preferences").select("*").eq("workspace_id", workspaceId).single();
       return data;
@@ -22,7 +22,7 @@ const PropertyDecisionTab = ({ property, workspaceId }: Props) => {
   });
 
   const { data: visitCount } = useQuery({
-    queryKey: ["visit-count-decision", property.id],
+    queryKey: ["workspace", workspaceId, "visit-count", property.id],
     queryFn: async () => {
       const { count } = await supabase.from("visits").select("id", { count: "exact", head: true }).eq("property_id", property.id);
       return count ?? 0;
@@ -31,7 +31,7 @@ const PropertyDecisionTab = ({ property, workspaceId }: Props) => {
   });
 
   const { data: questionStats } = useQuery({
-    queryKey: ["question-stats-decision", property.id],
+    queryKey: ["workspace", workspaceId, "question-stats", property.id],
     queryFn: async () => {
       const { data } = await supabase.from("property_questions").select("answered").eq("property_id", property.id);
       const total = data?.length ?? 0;

@@ -13,6 +13,9 @@ import { Plus, Users, Phone, Mail, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { normalizePhoneForWhatsApp, isLikelyMobile, WhatsAppIcon } from "@/lib/whatsappTemplates";
 import WhatsAppTemplateMenu from "@/components/property/WhatsAppTemplateMenu";
+import { workspaceKeys } from "@/lib/queryKeys";
+import { WORKSPACE_DATA_CACHE } from "@/lib/queryConfig";
+import { invalidateContacts } from "@/lib/cacheInvalidation";
 
 const Contacts = () => {
   const { workspaceId } = useWorkspaceContext();
@@ -26,7 +29,7 @@ const Contacts = () => {
   const [loading, setLoading] = useState(false);
 
   const { data: contacts, isLoading } = useQuery({
-    queryKey: ["contacts", workspaceId],
+    queryKey: workspaceKeys.contacts(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("contacts")
@@ -36,6 +39,7 @@ const Contacts = () => {
       return data ?? [];
     },
     enabled: !!workspaceId,
+    ...WORKSPACE_DATA_CACHE,
   });
 
   const handleAdd = async () => {
@@ -53,7 +57,7 @@ const Contacts = () => {
       toast.error("שגיאה בהוספת איש קשר");
     } else {
       toast.success("נוסף!");
-      queryClient.invalidateQueries({ queryKey: ["contacts"] });
+      invalidateContacts(queryClient, workspaceId);
       setOpen(false);
       setName(""); setPhone(""); setEmail(""); setRole(""); setIsBroker(false);
     }
@@ -66,7 +70,7 @@ const Contacts = () => {
       toast.error("שגיאה במחיקת איש קשר");
     } else {
       toast.success(`${contactName} נמחק`);
-      queryClient.invalidateQueries({ queryKey: ["contacts"] });
+      invalidateContacts(queryClient, workspaceId);
     }
   };
 

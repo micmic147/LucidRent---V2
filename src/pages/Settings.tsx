@@ -19,6 +19,9 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { workspaceKeys } from "@/lib/queryKeys";
+import { CONFIG_CACHE } from "@/lib/queryConfig";
+import { invalidatePreferences, invalidateWorkspaceDetail, invalidateMembers } from "@/lib/cacheInvalidation";
 
 const weightLabels: Record<string, string> = {
   weight_price: "מחיר",
@@ -44,34 +47,37 @@ const Settings = () => {
   const [editingNickname, setEditingNickname] = useState<{ id: string; value: string } | null>(null);
 
   const { data: workspace } = useQuery({
-    queryKey: ["workspace", workspaceId],
+    queryKey: workspaceKeys.detail(workspaceId),
     queryFn: async () => {
       const { data } = await supabase.from("workspaces").select("*").eq("id", workspaceId!).single();
       return data;
     },
     enabled: !!workspaceId,
+    ...CONFIG_CACHE,
   });
 
   const { data: prefs, isLoading } = useQuery({
-    queryKey: ["workspace-preferences", workspaceId],
+    queryKey: workspaceKeys.preferences(workspaceId),
     queryFn: async () => {
       const { data } = await supabase.from("workspace_preferences").select("*").eq("workspace_id", workspaceId!).single();
       return data;
     },
     enabled: !!workspaceId,
+    ...CONFIG_CACHE,
   });
 
   const { data: members } = useQuery({
-    queryKey: ["workspace-members", workspaceId],
+    queryKey: workspaceKeys.members(workspaceId),
     queryFn: async () => {
       const { data } = await supabase.from("workspace_members").select("*").eq("workspace_id", workspaceId!);
       return data ?? [];
     },
     enabled: !!workspaceId,
+    ...CONFIG_CACHE,
   });
 
   const { data: memberProfiles } = useQuery({
-    queryKey: ["member-profiles", workspaceId],
+    queryKey: workspaceKeys.memberProfiles(workspaceId),
     queryFn: async () => {
       if (!members?.length) return [];
       const userIds = members.map(m => m.user_id);
@@ -79,6 +85,7 @@ const Settings = () => {
       return data ?? [];
     },
     enabled: !!members?.length,
+    ...CONFIG_CACHE,
   });
 
   const [form, setForm] = useState<any>(null);
@@ -140,8 +147,8 @@ const Settings = () => {
     if (error) toast.error("שגיאה בשמירה");
     else {
       toast.success("ההעדפות נשמרו!");
-      queryClient.invalidateQueries({ queryKey: ["workspace-preferences"] });
-      queryClient.invalidateQueries({ queryKey: ["workspace"] });
+      invalidatePreferences(queryClient, workspaceId);
+      invalidateWorkspaceDetail(queryClient, workspaceId);
     }
     setSaving(false);
   };
@@ -193,7 +200,7 @@ const Settings = () => {
         toast.success(data?.message || "השותף/ה הוזמן/ה בהצלחה!");
         setInviteEmail("");
         setInviteNickname("");
-        queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+        invalidateMembers(queryClient, workspaceId);
       }
     } catch (e) {
       toast.error("שגיאה בשליחת ההזמנה");
@@ -210,7 +217,7 @@ const Settings = () => {
       toast.error("שגיאה בביטול ההזמנה");
     } else {
       toast.success("ההזמנה בוטלה");
-      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+      invalidateMembers(queryClient, workspaceId);
     }
   };
 
@@ -232,7 +239,7 @@ const Settings = () => {
         }).catch(() => {});
       }
       toast.success("החבר/ה הוסר/ה מהחיפוש");
-      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+      invalidateMembers(queryClient, workspaceId);
     }
     setRemoveMember(null);
   };
@@ -247,7 +254,7 @@ const Settings = () => {
       toast.error("שגיאה בעדכון הכינוי");
     } else {
       toast.success("הכינוי עודכן");
-      queryClient.invalidateQueries({ queryKey: ["workspace-members"] });
+      invalidateMembers(queryClient, workspaceId);
     }
     setEditingNickname(null);
   };

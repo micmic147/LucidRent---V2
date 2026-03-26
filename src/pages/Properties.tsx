@@ -17,6 +17,9 @@ import { statusGradients, budgetBadgeClass, budgetLabel } from "@/lib/constants"
 import ScoreRing from "@/components/property/ScoreRing";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import { workspaceKeys } from "@/lib/queryKeys";
+import { WORKSPACE_DATA_CACHE, CONFIG_CACHE } from "@/lib/queryConfig";
+import { invalidateProperty } from "@/lib/cacheInvalidation";
 
 const statusOptions = [
   { value: "all", label: "כל הסטטוסים" },
@@ -61,7 +64,7 @@ const Properties = () => {
   const [coverUrls, setCoverUrls] = useState<Record<string, string>>({});
 
   const { data: properties, isLoading } = useQuery({
-    queryKey: ["properties", workspaceId],
+    queryKey: workspaceKeys.properties(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("properties")
@@ -71,11 +74,12 @@ const Properties = () => {
       return data ?? [];
     },
     enabled: !!workspaceId,
+    ...WORKSPACE_DATA_CACHE,
   });
 
   // Fetch cover images
   const { data: coverMedia } = useQuery({
-    queryKey: ["cover-media", workspaceId],
+    queryKey: workspaceKeys.coverMedia(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("property_media")
@@ -85,6 +89,7 @@ const Properties = () => {
       return data ?? [];
     },
     enabled: !!workspaceId,
+    ...CONFIG_CACHE,
   });
 
   // Generate signed URLs for cover images
@@ -147,13 +152,13 @@ const Properties = () => {
     e.stopPropagation();
     const { error } = await supabase.from("properties").update({ is_favorite: !current }).eq("id", propertyId);
     if (error) { toast.error("שגיאה בעדכון"); return; }
-    queryClient.invalidateQueries({ queryKey: ["properties", workspaceId] });
+    invalidateProperty(queryClient, workspaceId, propertyId);
   };
 
   const saveNote = async (propertyId: string, note: string) => {
     const { error } = await supabase.from("properties").update({ summary_notes: note }).eq("id", propertyId);
     if (error) { toast.error("שגיאה בשמירת הערה"); return; }
-    queryClient.invalidateQueries({ queryKey: ["properties", workspaceId] });
+    invalidateProperty(queryClient, workspaceId, propertyId);
     toast.success("הערה נשמרה");
   };
 

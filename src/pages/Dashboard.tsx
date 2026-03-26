@@ -18,6 +18,8 @@ import { shareApp } from "@/lib/shareUtils";
 import { toast } from "sonner";
 import StatusDonut from "@/components/dashboard/StatusDonut";
 import TopPropertiesBar from "@/components/dashboard/TopPropertiesBar";
+import { workspaceKeys, userKeys } from "@/lib/queryKeys";
+import { WORKSPACE_DATA_CACHE, DASHBOARD_CACHE } from "@/lib/queryConfig";
 
 
   const handleShare = async () => {
@@ -32,7 +34,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
 
   const { data: profile } = useQuery({
-    queryKey: ["profile", user?.id],
+    queryKey: userKeys.profile(user?.id ?? ""),
     queryFn: async () => {
       const { data } = await supabase.from("profiles").select("display_name").eq("user_id", user!.id).single();
       return data;
@@ -41,7 +43,7 @@ const Dashboard = () => {
   });
 
   const { data: properties, isLoading } = useQuery({
-    queryKey: ["properties", workspaceId],
+    queryKey: workspaceKeys.properties(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("properties")
@@ -51,19 +53,21 @@ const Dashboard = () => {
       return data ?? [];
     },
     enabled: !!workspaceId,
+    ...DASHBOARD_CACHE,
   });
 
   const { data: visits } = useQuery({
-    queryKey: ["all-visits", workspaceId],
+    queryKey: workspaceKeys.allVisits(workspaceId),
     queryFn: async () => {
       const { data } = await supabase.from("visits").select("property_id").eq("workspace_id", workspaceId!);
       return data ?? [];
     },
     enabled: !!workspaceId,
+    ...DASHBOARD_CACHE,
   });
 
   const { data: followUps } = useQuery({
-    queryKey: ["dashboard-follow-ups", workspaceId],
+    queryKey: workspaceKeys.dashboardFollowUps(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("property_follow_ups" as any)
@@ -75,10 +79,11 @@ const Dashboard = () => {
       return (data ?? []) as any[];
     },
     enabled: !!workspaceId,
+    ...DASHBOARD_CACHE,
   });
 
   const { data: signingItems } = useQuery({
-    queryKey: ["dashboard-signing", workspaceId],
+    queryKey: workspaceKeys.dashboardSigningItems(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("property_before_signing_items" as any)
@@ -89,6 +94,7 @@ const Dashboard = () => {
       return (data ?? []) as any[];
     },
     enabled: !!workspaceId,
+    ...DASHBOARD_CACHE,
   });
 
   if (isLoading) {

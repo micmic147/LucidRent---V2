@@ -14,6 +14,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { ArrowRight, Plus, Lock, ArrowUp, ArrowDown, Trash2, Settings2, Pencil } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { workspaceKeys } from "@/lib/queryKeys";
+import { CONFIG_CACHE } from "@/lib/queryConfig";
+import { invalidateFieldDefinitions } from "@/lib/cacheInvalidation";
 
 type FieldDef = {
   id: string;
@@ -72,7 +75,7 @@ const FieldSettings = () => {
   const [newField, setNewField] = useState(emptyNewField());
 
   const { data: fields, isLoading } = useQuery({
-    queryKey: ["field-definitions", workspaceId],
+    queryKey: workspaceKeys.fieldDefinitions(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("property_field_definitions")
@@ -82,6 +85,7 @@ const FieldSettings = () => {
       return (data ?? []) as unknown as FieldDef[];
     },
     enabled: !!workspaceId,
+    ...CONFIG_CACHE,
   });
 
   const generateKeyName = (label: string) => {
@@ -131,7 +135,7 @@ const FieldSettings = () => {
       console.error(error);
     } else {
       toast.success("שדה חדש נוסף!");
-      queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
+      invalidateFieldDefinitions(queryClient, workspaceId);
       setAddOpen(false);
       setNewField(emptyNewField());
     }
@@ -177,7 +181,7 @@ const FieldSettings = () => {
       toast.error("שגיאה בשמירת שינויים");
     } else {
       toast.success("השדה עודכן");
-      queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
+      invalidateFieldDefinitions(queryClient, workspaceId);
       setEditField(null);
     }
   };
@@ -186,7 +190,7 @@ const FieldSettings = () => {
     const update: Record<string, any> = { [key]: value };
     if (key === "show_in_comparison") update.is_comparable = value;
     const { error } = await supabase.from("property_field_definitions").update(update as any).eq("id", field.id);
-    if (!error) queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
+    if (!error) invalidateFieldDefinitions(queryClient, workspaceId);
   };
 
   const moveField = async (field: FieldDef, direction: "up" | "down") => {
@@ -208,7 +212,7 @@ const FieldSettings = () => {
       supabase.from("property_field_definitions").update({ order_index: newFieldOrder } as any).eq("id", field.id),
       supabase.from("property_field_definitions").update({ order_index: newOtherOrder } as any).eq("id", other.id),
     ]);
-    queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
+    invalidateFieldDefinitions(queryClient, workspaceId);
   };
 
   const deleteField = async (field: FieldDef) => {
@@ -217,13 +221,13 @@ const FieldSettings = () => {
       const { error } = await supabase.from("property_field_definitions").update({ is_active: false, show_in_add_form: false, show_in_detail: false, show_in_comparison: false } as any).eq("id", field.id);
       if (!error) {
         toast.success("השדה הוסתר (ניתן להפעיל מחדש)");
-        queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
+        invalidateFieldDefinitions(queryClient, workspaceId);
       }
     } else {
       const { error } = await supabase.from("property_field_definitions").delete().eq("id", field.id);
       if (!error) {
         toast.success("השדה נמחק");
-        queryClient.invalidateQueries({ queryKey: ["field-definitions"] });
+        invalidateFieldDefinitions(queryClient, workspaceId);
       }
     }
   };
