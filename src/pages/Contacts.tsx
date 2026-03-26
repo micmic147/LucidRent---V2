@@ -29,7 +29,7 @@ const Contacts = () => {
   const [loading, setLoading] = useState(false);
 
   const { data: contacts, isLoading } = useQuery({
-    queryKey: ["contacts", workspaceId],
+    queryKey: workspaceKeys.contacts(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("contacts")
@@ -39,6 +39,7 @@ const Contacts = () => {
       return data ?? [];
     },
     enabled: !!workspaceId,
+    ...WORKSPACE_DATA_CACHE,
   });
 
   const handleAdd = async () => {
