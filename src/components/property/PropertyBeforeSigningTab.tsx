@@ -41,7 +41,7 @@ const PropertyBeforeSigningTab = ({ propertyId, workspaceId }: Props) => {
   const [expandedNotes, setExpandedNotes] = useState<string | null>(null);
 
   const { data: items, isLoading } = useQuery({
-    queryKey: ["before-signing", propertyId],
+    queryKey: ["workspace", workspaceId, "before-signing", propertyId],
     queryFn: async () => {
       const { data } = await supabase
         .from("property_before_signing_items" as any)
