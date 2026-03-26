@@ -22,13 +22,13 @@ const SearchMap = () => {
 
   // Fetch Google Maps API key from edge function
   const { data: mapsKey, isLoading: keyLoading } = useQuery({
-    queryKey: ["google-maps-key"],
+    queryKey: referenceKeys.mapsKey(),
     queryFn: async () => {
       const { data, error } = await supabase.functions.invoke("get-maps-key");
       if (error) throw error;
       return (data as { key: string }).key || "";
     },
-    staleTime: Infinity,
+    ...REFERENCE_CACHE,
     retry: 1,
   });
 
