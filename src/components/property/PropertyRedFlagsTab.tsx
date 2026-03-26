@@ -31,7 +31,7 @@ const PropertyRedFlagsTab = ({ propertyId, workspaceId }: Props) => {
   const [customDesc, setCustomDesc] = useState("");
 
   const { data: flags, isLoading } = useQuery({
-    queryKey: ["property-red-flags", propertyId],
+    queryKey: ["workspace", workspaceId, "red-flags", propertyId],
     queryFn: async () => {
       const { data } = await supabase
         .from("property_red_flags")
