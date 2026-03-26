@@ -75,7 +75,7 @@ const FieldSettings = () => {
   const [newField, setNewField] = useState(emptyNewField());
 
   const { data: fields, isLoading } = useQuery({
-    queryKey: ["field-definitions", workspaceId],
+    queryKey: workspaceKeys.fieldDefinitions(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("property_field_definitions")
@@ -85,6 +85,7 @@ const FieldSettings = () => {
       return (data ?? []) as unknown as FieldDef[];
     },
     enabled: !!workspaceId,
+    ...CONFIG_CACHE,
   });
 
   const generateKeyName = (label: string) => {
