@@ -221,7 +221,7 @@ const AddProperty = () => {
       await saveCustomFieldValues(data.id);
     }
 
-    queryClient.invalidateQueries({ queryKey: ["properties"] });
+    invalidatePropertyList(queryClient, workspaceId);
 
     if (data?.id) {
       logPropertyEvent(workspaceId, data.id, "property_created", "הנכס נוסף למערכת", `${title}`, user.id);

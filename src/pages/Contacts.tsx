@@ -70,7 +70,7 @@ const Contacts = () => {
       toast.error("שגיאה במחיקת איש קשר");
     } else {
       toast.success(`${contactName} נמחק`);
-      queryClient.invalidateQueries({ queryKey: ["contacts"] });
+      invalidateContacts(queryClient, workspaceId);
     }
   };
 

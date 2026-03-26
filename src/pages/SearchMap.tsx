@@ -33,7 +33,7 @@ const SearchMap = () => {
   });
 
   const { data: allProperties = [], isLoading } = useQuery({
-    queryKey: ["properties-map", workspaceId],
+    queryKey: workspaceKeys.propertiesMap(workspaceId),
     queryFn: async () => {
       const { data } = await supabase
         .from("properties")
@@ -44,6 +44,7 @@ const SearchMap = () => {
       return data ?? [];
     },
     enabled: !!workspaceId,
+    ...WORKSPACE_DATA_CACHE,
   });
 
   const mappable = allProperties.filter(p => p.latitude != null && p.longitude != null && p.map_visibility !== false);

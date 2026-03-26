@@ -145,9 +145,7 @@ const PropertyEdit = () => {
       if ((window as any).__saveCustomFields) {
         await (window as any).__saveCustomFields();
       }
-      queryClient.invalidateQueries({ queryKey: ["property", id] });
-      queryClient.invalidateQueries({ queryKey: ["properties"] });
-      queryClient.invalidateQueries({ queryKey: ["field-values", id] });
+      invalidatePropertyFull(queryClient, workspaceId, id!);
 
       // Re-geocode if address changed
       const addressChanged = property?.address !== form.address || property?.city !== form.city;

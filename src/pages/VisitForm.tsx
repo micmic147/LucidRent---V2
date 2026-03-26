@@ -109,7 +109,7 @@ const VisitForm = () => {
           label: "עדכן",
           onClick: async () => {
             await supabase.from("properties").update({ status: "בבדיקה" }).eq("id", propertyId);
-            queryClient.invalidateQueries({ queryKey: ["property", propertyId] });
+            invalidateProperty(queryClient, workspaceId!, propertyId!);
             toast.success("הסטטוס עודכן!");
           },
         },
