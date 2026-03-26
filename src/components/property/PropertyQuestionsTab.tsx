@@ -67,7 +67,7 @@ const PropertyQuestionsTab = ({ propertyId, workspaceId }: Props) => {
       needs_follow_up: !q.needs_follow_up,
       follow_up_note: !q.needs_follow_up ? note : q.follow_up_note,
     }).eq("id", q.id);
-    queryClient.invalidateQueries({ queryKey: ["property-questions", propertyId] });
+    queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "questions", propertyId] });
   };
 
   const grouped = (questions ?? []).reduce((acc, q) => {
