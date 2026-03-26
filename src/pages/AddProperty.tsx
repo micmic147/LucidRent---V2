@@ -84,7 +84,7 @@ const AddProperty = () => {
 
   // Fetch custom fields for the add form (excluding built-in ones which are handled by PropertyFeaturesSection)
   const { data: customFields } = useQuery({
-    queryKey: ["field-definitions-add-form", workspaceId],
+    queryKey: [...workspaceKeys.fieldDefinitions(workspaceId!), "add-form"],
     queryFn: async () => {
       const { data } = await (supabase
         .from("property_field_definitions")
@@ -97,6 +97,7 @@ const AddProperty = () => {
       return (data ?? []) as CustomFieldDef[];
     },
     enabled: !!workspaceId,
+    ...CONFIG_CACHE,
   });
 
   const handleCityChange = (name: string, code: number | null) => {
