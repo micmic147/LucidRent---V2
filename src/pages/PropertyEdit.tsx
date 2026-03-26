@@ -52,12 +52,13 @@ const PropertyEdit = () => {
   });
 
   const { data: prefs } = useQuery({
-    queryKey: ["workspace-preferences", workspaceId],
+    queryKey: workspaceKeys.preferences(workspaceId),
     queryFn: async () => {
       const { data } = await supabase.from("workspace_preferences").select("*").eq("workspace_id", workspaceId!).single();
       return data;
     },
     enabled: !!workspaceId,
+    ...CONFIG_CACHE,
   });
 
   const { data: redFlags } = useQuery({
