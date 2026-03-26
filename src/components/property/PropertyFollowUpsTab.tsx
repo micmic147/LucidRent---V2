@@ -39,7 +39,7 @@ const PropertyFollowUpsTab = ({ propertyId, workspaceId }: Props) => {
   const [priority, setPriority] = useState("בינונית");
 
   const { data: followUps, isLoading } = useQuery({
-    queryKey: ["property-follow-ups", propertyId],
+    queryKey: ["workspace", workspaceId, "follow-ups", propertyId],
     queryFn: async () => {
       const { data } = await supabase
         .from("property_follow_ups" as any)
